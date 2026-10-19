@@ -12,6 +12,7 @@
 | `depthsum.py` | the `SUMMARY` lines of `flashrt_depthbench.py` | Mean ± sd per arm and depth of decode tok/s, prompt seconds, prefill tok/s of the new tokens, reused tokens, hit rate and draft acceptance; GPU clock and temperature ranges |
 | `agent_trace.py` | a running `flashrt-server` | An agentic coding session: multi-turn, with read-only `read_file` / `list_dir` tools over a source tree (sw97) |
 | `gsm8k_eval.py` | any OpenAI-compatible server | GSM8K, greedy, thinking off; `--compare` gives both accuracies and McNemar's paired test (sw116) |
+| `bfcl_eval.py` | any OpenAI-compatible server | BFCL's single-turn function-calling categories (pinned gorilla commit, `--fetch`), greedy, thinking off; an AST-style scorer written for flashrt; `--compare` gives per-category accuracy and McNemar's paired test (sw133) |
 | `run.sh` | the whole tree, in plain bash | One-command reproduction on another machine: `preflight`, `build`, `test`, `decode`, `window9`, `kld`, `server` or `all` (sw129) |
 | `reference/` | inputs, not a script | Window 9's token ids, the drafter's vocabulary ranking, the llama.cpp reference patch, the KLD base script and the Strata pin (`reference/README.md`) |
 | `scrub.py` | result files | Replaces machine paths and names with the runbook's placeholders, from the untracked `.scrub.local` |
