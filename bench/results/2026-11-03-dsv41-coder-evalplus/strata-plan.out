@@ -1,0 +1,29 @@
+    These files are DeepSeek-V4.1-Flash ISTA-DAS Coder; they are used where they are.
+Plan for 'ISTA-DAS-Coder 128K':
+  model     DeepSeek-V4.1-Flash ISTA-DAS-Coder, 191 GB   (your files in $MODELS/deepseek-v41-flash-1017-coder/IQ2_XXS)
+  context   128K    pictures on    parallel one at a time
+  download  About 119.6 GB to download: the n-gram table (110.6 GB), the DSpark drafter (8.0 GB), the picture reader (1.0 GB). The drafter is part of the model's prepared data and is fetched even with --dspark off.
+  drafting  DSpark (used when it speeds up answers on this computer)
+  speed     Faster (default on this PC). Faster uses 5 of 6 experts per word: a small quality change, usually not noticeable.
+  placement
+    - DeepSeek-V4.1-Flash, ISTA-DAS Coder: a 191 GB download (72 GB of model, 111 GB n-gram table, 8
+      GB drafter). Quality: ISTA-DAS's coding version, half of the model's experts removed (192 of
+      384 in every layer); against the original model perplexity +48% and KL 0.40 (code and agent
+      work: KL 0.23 and 0.20; 2.00 bpw 0.10 and 0.11).
+    - The n-gram table stays on the SSD and is read a few rows for each word: use an NVMe drive for
+      the model files (a slow disk makes every word slower). The same table serves every ISTA-DAS
+      set, so installing another one downloads it once.
+    - Graphics memory: NVIDIA GeForce RTX 5080 (16 GB). About 811 of the 7,680 experts (7 GB) stay
+      on the card; the other 6,869 (59 GB) are computed on the CPU from RAM, and the ones RAM cannot
+      hold are read from the SSD when a word needs them.
+    - This computer has 62 GB of RAM: Strata keeps the experts you use most in RAM (it sizes this
+      itself) and reads the rest from the SSD. Measured on one R9700 with the RAM capped for the
+      whole run: about 21 tokens a second with 40 GB, 18 with 32 GB, 15 with 24 GB (26 with all the
+      RAM it wanted).
+    - Measured on one Radeon AI PRO R9700 (32 GB) with 251 GB of RAM: answers about 26 tokens a
+      second, a 93,000-token prompt read in 78 s; four of them: about 59 tokens a second. Other
+      computers are slower or faster by what their cards, RAM and drive can do.
+    - DeepSeek engine: installed.
+  tuning    skip    access This computer only, port 8080
+  same as   strata launch --model-path "$MODELS/deepseek-v41-flash-1017-coder/IQ2_XXS" --model ista-das-coder --family deepseek41 --context 128k --vision on --tune skip --access local --port 8080
+Nothing was changed.

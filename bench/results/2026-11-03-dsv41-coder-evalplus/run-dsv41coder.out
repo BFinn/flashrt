@@ -1,0 +1,64 @@
+dsv41coder-humaneval 42/164: 35.2 s per task
+dsv41coder-humaneval 52/164: 24.3 s per task
+dsv41coder-humaneval 62/164: 19.5 s per task
+dsv41coder-humaneval 72/164: 19.3 s per task
+dsv41coder-humaneval 82/164: 19.4 s per task
+dsv41coder-humaneval 92/164: 19.7 s per task
+dsv41coder-humaneval 102/164: 20.0 s per task
+dsv41coder-humaneval 112/164: 20.7 s per task
+dsv41coder-humaneval 122/164: 20.4 s per task
+dsv41coder-humaneval 132/164: 21.7 s per task
+dsv41coder-humaneval 142/164: 21.5 s per task
+dsv41coder-humaneval 152/164: 21.7 s per task
+dsv41coder-humaneval 162/164: 21.4 s per task
+dsv41coder-humaneval: done, 132 tasks this run
+dsv41coder-humaneval.jsonl: base 157/164 = 95.7%, plus 148/164 = 90.2%
+flashnext-humaneval.jsonl: base 158/164 = 96.3% (92.2-98.3); plus 154/164 = 93.9% (89.1-96.7); 1 cut at max tokens; mean 258 tokens
+dsv41coder-humaneval.jsonl: base 157/164 = 95.7% (91.5-97.9); plus 148/164 = 90.2% (84.7-93.9); 3 cut at max tokens; mean 384 tokens
+paired on plus tests over 164: both 146, first only 8, second only 2, neither 8; McNemar exact p = 0.109
+first only: HumanEval/12 HumanEval/127 HumanEval/141 HumanEval/151 HumanEval/54 HumanEval/59 HumanEval/93 HumanEval/99
+second only: HumanEval/108 HumanEval/22
+dsv41coder-mbpp 10/378: 10.8 s per task
+dsv41coder-mbpp 20/378: 12.1 s per task
+dsv41coder-mbpp 30/378: 12.3 s per task
+dsv41coder-mbpp 40/378: 12.2 s per task
+dsv41coder-mbpp 50/378: 11.8 s per task
+dsv41coder-mbpp 60/378: 11.9 s per task
+dsv41coder-mbpp 70/378: 12.1 s per task
+dsv41coder-mbpp 80/378: 12.3 s per task
+dsv41coder-mbpp 90/378: 13.2 s per task
+dsv41coder-mbpp 100/378: 13.2 s per task
+dsv41coder-mbpp 110/378: 14.0 s per task
+dsv41coder-mbpp 120/378: 14.5 s per task
+dsv41coder-mbpp 130/378: 14.6 s per task
+dsv41coder-mbpp 140/378: 14.2 s per task
+dsv41coder-mbpp 150/378: 14.7 s per task
+dsv41coder-mbpp 160/378: 15.1 s per task
+dsv41coder-mbpp 170/378: 15.0 s per task
+dsv41coder-mbpp 180/378: 14.6 s per task
+dsv41coder-mbpp 190/378: 14.5 s per task
+dsv41coder-mbpp 200/378: 14.6 s per task
+dsv41coder-mbpp 210/378: 14.4 s per task
+dsv41coder-mbpp 220/378: 14.3 s per task
+dsv41coder-mbpp 230/378: 14.2 s per task
+dsv41coder-mbpp 240/378: 14.0 s per task
+dsv41coder-mbpp 250/378: 13.8 s per task
+dsv41coder-mbpp 260/378: 14.1 s per task
+dsv41coder-mbpp 270/378: 14.3 s per task
+dsv41coder-mbpp 280/378: 14.4 s per task
+dsv41coder-mbpp 290/378: 14.4 s per task
+dsv41coder-mbpp 300/378: 14.4 s per task
+dsv41coder-mbpp 310/378: 14.4 s per task
+dsv41coder-mbpp 320/378: 14.3 s per task
+dsv41coder-mbpp 330/378: 14.2 s per task
+dsv41coder-mbpp 340/378: 14.2 s per task
+dsv41coder-mbpp 350/378: 14.4 s per task
+dsv41coder-mbpp 360/378: 14.4 s per task
+dsv41coder-mbpp 370/378: 14.3 s per task
+dsv41coder-mbpp: done, 378 tasks this run
+dsv41coder-mbpp.jsonl: base 341/378 = 90.2%, plus 290/378 = 76.7%
+flashnext-mbpp.jsonl: base 345/378 = 91.3% (88.0-93.7); plus 293/378 = 77.5% (73.0-81.4); 2 cut at max tokens; mean 145 tokens
+dsv41coder-mbpp.jsonl: base 341/378 = 90.2% (86.8-92.8); plus 290/378 = 76.7% (72.2-80.7); 7 cut at max tokens; mean 286 tokens
+paired on plus tests over 378: both 274, first only 19, second only 16, neither 69; McNemar exact p = 0.736
+first only: Mbpp/100 Mbpp/161 Mbpp/237 Mbpp/265 Mbpp/285 Mbpp/290 Mbpp/301 Mbpp/306 Mbpp/432 Mbpp/437 Mbpp/459 Mbpp/564 Mbpp/580 Mbpp/626 Mbpp/63 Mbpp/633 Mbpp/781 Mbpp/801 Mbpp/92
+second only: Mbpp/103 Mbpp/137 Mbpp/20 Mbpp/261 Mbpp/286 Mbpp/473 Mbpp/579 Mbpp/611 Mbpp/631 Mbpp/638 Mbpp/67 Mbpp/7 Mbpp/71 Mbpp/754 Mbpp/757 Mbpp/77

@@ -1,0 +1,28 @@
+    These files are DeepSeek-V4.1-Flash ISTA-DAS Coder; they are used where they are.
+    DeepSeek runs on its own engine package, so the Strata engine is not downloaded for it.
+    Preparing DeepSeek-V4.1-Flash ISTA-DAS-Coder from your model files…
+    Getting your model ready
+    Checking your computer
+    Getting the helper packages ready
+    Checking the engine for this PC
+    Getting the model files
+    The model files are on this computer; checking them
+    Preparing your model for Strata (one time)
+    Saving the model's settings
+    DeepSeek-V4.1-Flash ISTA-DAS-Coder is ready.
+    Writing this launch's settings…
+    Settings are saved.
+    Starting the engine and loading the model. The first start can take a few minutes.
+    Loading the model… 15 s
+    The model is loaded and answering.
+    Ready: http://127.0.0.1:8080
+    Strata is serving.
+
+Strata is serving.
+  This computer  http://127.0.0.1:8080/v1
+  Anthropic apps http://127.0.0.1:8080   (Claude Code: ANTHROPIC_BASE_URL, no /v1 at the end)
+  Speed          Full quality: all 6 experts per word
+  Engine log     $STRATA/state/launch/ista-das-coder-16k.engine.log   (follow it: strata logs --follow)
+  Watch it:    strata monitor --url http://127.0.0.1:8080
+  Connect an app:  strata connect opencode      Stop:  strata launch --stop
+  To keep these settings for next time, add --save-preset NAME.

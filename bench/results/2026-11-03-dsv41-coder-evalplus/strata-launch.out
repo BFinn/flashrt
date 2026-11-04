@@ -1,0 +1,23 @@
+    These files are DeepSeek-V4.1-Flash ISTA-DAS Coder; they are used where they are.
+    DeepSeek runs on its own engine package, so the Strata engine is not downloaded for it.
+    Preparing DeepSeek-V4.1-Flash ISTA-DAS-Coder from your model files…
+    Getting your model ready
+    Checking your computer
+    Getting the helper packages ready
+    Checking the engine for this PC
+    Getting the model files
+    Checking that the model files are complete (a few minutes for a big model; nothing is downloaded)
+    Checking that the model files are complete (a few minutes for a big model; nothing is downloaded): 2.1 of 19.8 GB
+    Checking that the model files are complete (a few minutes for a big model; nothing is downloaded): 4.3 of 19.8 GB
+    Checking that the model files are complete (a few minutes for a big model; nothing is downloaded): 6.4 of 19.8 GB
+    Checking that the model files are complete (a few minutes for a big model; nothing is downloaded): 8.6 of 19.8 GB
+    Checking that the model files are complete (a few minutes for a big model; nothing is downloaded): 10.8 of 19.8 GB
+    Checking that the model files are complete (a few minutes for a big model; nothing is downloaded): 12.9 of 19.8 GB
+    Checking that the model files are complete (a few minutes for a big model; nothing is downloaded): 15.0 of 19.8 GB
+    Checking that the model files are complete (a few minutes for a big model; nothing is downloaded): 17.2 of 19.8 GB
+    Checking that the model files are complete (a few minutes for a big model; nothing is downloaded): 19.3 of 19.8 GB
+    Checking that the model files are complete (a few minutes for a big model; nothing is downloaded): 110.6 of 110.6 GB
+    Downloading the model files
+    Checking that the model files are complete (a few minutes for a big model; nothing is downloaded): 8.0 of 8.0 GB
+    Preparing your model for Strata (one time)
+strata: The model could not be installed. The model does not answer sensibly after the preparation: the engine stopped with an error (exit 1): maya-ds4: no CUDA device. delete $STRATA/data/packs/deepseek-v4.1-flash-ista-das-coder and run setup again so the pack is built fresh; if the test fails again, tell us (the log is in $STRATA/data/install) Details: $STRATA/state/launch/ista-das-coder-16k.setup.log
