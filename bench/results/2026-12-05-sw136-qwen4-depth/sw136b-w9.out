@@ -1,0 +1,12 @@
+sw136b-P-plain-r1            depth    1055 | prefill  1195.7 t/s (1055 new, 0.88 s) | decode 148.46 t/s wall, 148.84 engine | gen 384 length | hits 99.7% | vram_max 15340
+sw136b-P-plain-r1: error cudaMalloc idx cells: an illegal memory access was encountered (fatal: the engine exits)
+sw136b-G-spec2-greedy-r1     depth    1055 | prefill  1230.8 t/s (1055 new, 0.86 s) | decode 300.44 t/s wall, 301.12 engine | gen 384 length | drafts 246/278 | hits 99.2% | vram_max 15364
+sw136b-G-spec2-greedy-r1: error cudaMalloc idx cells: an illegal memory access was encountered (fatal: the engine exits)
+sw136b-G-spec2-greedy-r2     depth    1055 | prefill  1233.2 t/s (1055 new, 0.86 s) | decode 299.47 t/s wall, 300.15 engine | gen 384 length | drafts 246/278 | hits 99.2% | vram_max 15364
+sw136b-G-spec2-greedy-r2: error cudaMalloc idx cells: an illegal memory access was encountered (fatal: the engine exits)
+sw136b-P-plain-r2            depth    1055 | prefill  1197.1 t/s (1055 new, 0.88 s) | decode 160.11 t/s wall, 160.51 engine | gen 384 length | hits 99.7% | vram_max 15340
+sw136b-P-plain-r2: error cudaMalloc idx cells: an illegal memory access was encountered (fatal: the engine exits)
+sw136b-P-plain-r3            depth    1055 | prefill  1196.4 t/s (1055 new, 0.88 s) | decode  148.9 t/s wall, 149.28 engine | gen 384 length | hits 99.7% | vram_max 15340
+sw136b-P-plain-r3: error cudaMalloc idx cells: an illegal memory access was encountered (fatal: the engine exits)
+sw136b-G-spec2-greedy-r3     depth    1055 | prefill  1233.9 t/s (1055 new, 0.86 s) | decode 300.35 t/s wall, 301.03 engine | gen 384 length | drafts 246/278 | hits 99.2% | vram_max 15364
+sw136b-G-spec2-greedy-r3: error cudaMalloc idx cells: an illegal memory access was encountered (fatal: the engine exits)

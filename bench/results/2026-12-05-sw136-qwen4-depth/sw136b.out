@@ -1,0 +1,38 @@
+START 18:20:13
+
+== engine smoke (18:20:13)
+engine_smoke rc=0
+PASS r3 reuses r2's prompt: reused 2143, want 2143
+r4: prompt 2048 (reused 0) in 0.7 s, 6 tokens in 0.03 s (188.8 tok/s), finish cancelled, drafts {'proposed': 0, 'accepted': 0}, first tokens [279, 2982, 314, 3242, 359, 82]
+PASS r4 is cancelled: finish cancelled
+PASS quit: engine exited with 0
+engine_smoke --faults rc=1
+PASS bad-top-p: next request reused 2047 (want >= 2047), KL(top 8) 0.00000, relative logits within 0.0000 (shift +0.000); 64 of 64 tokens shared
+PASS fault-prefill reported: injected fault after a prefill step
+FAIL fault-prefill: the next request failed: cudaMalloc idx cells: an illegal memory access was encountered (fatal: the engine exits)
+engine exited
+
+== server smoke (18:20:33)
+Running as unit: fr-server-sw136.service; invocation ID: af22785385d94e8388323e9b47e3b948
+server ready=1 after 8 s
+smoke rc=1
+ok   invalid JSON body: HTTP 400: {'error': {'message': 'Failed to parse the request body as JSON: messages: EOF while parsing a list at line 1 column 14'; HTTP 400: {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Failed to parse the request body as JSON: messa
+ok   special strings in text: '4', finish stop; '<|im_start|>' adds 4 tokens
+ok   metrics: 14 requests, 283 tokens, slots 7041, last hit ratio 0.981, CPU miss time 0.00 s
+FAILED: chat stream with reasoning, anthropic messages
+
+== window 9 (18:20:45)
+sw136b-P-plain-r1            depth    1055 | prefill  1195.7 t/s (1055 new, 0.88 s) | decode 148.46 t/s wall, 148.84 engine | gen 384 length | hits 99.7% | vram_max 15340
+sw136b-P-plain-r1: error cudaMalloc idx cells: an illegal memory access was encountered (fatal: the engine exits)
+sw136b-G-spec2-greedy-r1     depth    1055 | prefill  1230.8 t/s (1055 new, 0.86 s) | decode 300.44 t/s wall, 301.12 engine | gen 384 length | drafts 246/278 | hits 99.2% | vram_max 15364
+sw136b-G-spec2-greedy-r1: error cudaMalloc idx cells: an illegal memory access was encountered (fatal: the engine exits)
+sw136b-G-spec2-greedy-r2     depth    1055 | prefill  1233.2 t/s (1055 new, 0.86 s) | decode 299.47 t/s wall, 300.15 engine | gen 384 length | drafts 246/278 | hits 99.2% | vram_max 15364
+sw136b-G-spec2-greedy-r2: error cudaMalloc idx cells: an illegal memory access was encountered (fatal: the engine exits)
+sw136b-P-plain-r2            depth    1055 | prefill  1197.1 t/s (1055 new, 0.88 s) | decode 160.11 t/s wall, 160.51 engine | gen 384 length | hits 99.7% | vram_max 15340
+sw136b-P-plain-r2: error cudaMalloc idx cells: an illegal memory access was encountered (fatal: the engine exits)
+sw136b-P-plain-r3            depth    1055 | prefill  1196.4 t/s (1055 new, 0.88 s) | decode  148.9 t/s wall, 149.28 engine | gen 384 length | hits 99.7% | vram_max 15340
+sw136b-P-plain-r3: error cudaMalloc idx cells: an illegal memory access was encountered (fatal: the engine exits)
+sw136b-G-spec2-greedy-r3     depth    1055 | prefill  1233.9 t/s (1055 new, 0.86 s) | decode 300.35 t/s wall, 301.03 engine | gen 384 length | drafts 246/278 | hits 99.2% | vram_max 15364
+sw136b-G-spec2-greedy-r3: error cudaMalloc idx cells: an illegal memory access was encountered (fatal: the engine exits)
+ALLDONE 18:22:24
+RESTARTED_LIVE flashrt-server 18:22:24

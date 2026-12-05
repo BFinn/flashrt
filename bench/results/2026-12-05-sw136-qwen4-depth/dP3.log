@@ -1,0 +1,12 @@
+CMD $HOME/src/flashrt/build-qwen4/flashrt-engine $MODELS/qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
+flashrt: GPU weights loaded in 0.7 s
+flashrt: experts read into the host arena and registered in 2.9 s
+flashrt: forward pass set up in 1.1 s
+flashrt: 8 prefill checkpoints of 63.1 MiB in host RAM
+flashrt: buffers and checkpoints allocated in 0.2 s
+flashrt: expert cache and miss server set up in 0.0 s
+flashrt: qwen4exp, 40 layers, expert cache 7649 slots (74.7%), no speculation
+flashrt: prefill of 1054 tokens in chunks of 1054 (12943 MiB free)
+flashrt: prefill of 32792 tokens in chunks of 16384 (12913 MiB free)
+flashrt: prefill of 101260 tokens in chunks of 14592 (12893 MiB free)
+flashrt: prefill of 116707 tokens in chunks of 14592 (12893 MiB free)

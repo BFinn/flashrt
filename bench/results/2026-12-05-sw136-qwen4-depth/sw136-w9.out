@@ -1,0 +1,12 @@
+sw136-P-plain-r1             depth    1055 | prefill  1216.0 t/s (1055 new, 0.87 s) | decode 149.01 t/s wall, 149.38 engine | gen 384 length | hits 99.7% | vram_max 15340
+sw136-P-plain-r1: error moe_block: the reference MoE path (CPU experts) is Q2_0-only; other expert types run on the fast path (decode, windows) or the expert stream (prefill chunks)
+sw136-G-spec2-greedy-r1      depth    1055 | prefill  1257.1 t/s (1055 new, 0.84 s) | decode 300.24 t/s wall, 300.91 engine | gen 384 length | drafts 246/278 | hits 99.2% | vram_max 15364
+sw136-G-spec2-greedy-r1: error moe_block: the reference MoE path (CPU experts) is Q2_0-only; other expert types run on the fast path (decode, windows) or the expert stream (prefill chunks)
+sw136-G-spec2-greedy-r2      depth    1055 | prefill  1264.1 t/s (1055 new, 0.83 s) | decode 300.09 t/s wall, 300.77 engine | gen 384 length | drafts 246/278 | hits 99.2% | vram_max 15364
+sw136-G-spec2-greedy-r2: error moe_block: the reference MoE path (CPU experts) is Q2_0-only; other expert types run on the fast path (decode, windows) or the expert stream (prefill chunks)
+sw136-P-plain-r2             depth    1055 | prefill  1223.4 t/s (1055 new, 0.86 s) | decode 159.98 t/s wall, 160.38 engine | gen 384 length | hits 99.7% | vram_max 15340
+sw136-P-plain-r2: error moe_block: the reference MoE path (CPU experts) is Q2_0-only; other expert types run on the fast path (decode, windows) or the expert stream (prefill chunks)
+sw136-P-plain-r3             depth    1055 | prefill  1214.6 t/s (1055 new, 0.87 s) | decode  148.7 t/s wall, 149.07 engine | gen 384 length | hits 99.7% | vram_max 15340
+sw136-P-plain-r3: error moe_block: the reference MoE path (CPU experts) is Q2_0-only; other expert types run on the fast path (decode, windows) or the expert stream (prefill chunks)
+sw136-G-spec2-greedy-r3      depth    1055 | prefill  1259.6 t/s (1055 new, 0.84 s) | decode 300.27 t/s wall, 300.96 engine | gen 384 length | drafts 246/278 | hits 99.2% | vram_max 15364
+sw136-G-spec2-greedy-r3: error moe_block: the reference MoE path (CPU experts) is Q2_0-only; other expert types run on the fast path (decode, windows) or the expert stream (prefill chunks)

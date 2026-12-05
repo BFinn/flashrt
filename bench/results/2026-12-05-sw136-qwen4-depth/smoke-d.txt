@@ -1,0 +1,21 @@
+ok   models: {"id": "flashrt", "object": "model", "owned_by": "flashrt", "context_length": 65536}
+ok   chat, no thinking: '391', finish stop, {'prompt_tokens': 39, 'completion_tokens': 3, 'total_tokens': 42, 'prompt_tokens_details': {'cached_tokens': 0}}, 1.1 s
+ok   timings: {"cache_n": 0, "prompt_n": 39, "prompt_ms": 1034.876042, "prompt_per_second": 37.68567288950728, "predicted_n": 3, "predicted_ms": 58.169866, "predicted_per_second": 51.57309456411676, "draft_n": 4, "draft_n_accepted": 2, "expert_cache": {"hits": 1360, "misses": 560, "miss_ms": 0.04391999999999997, "slots": 7041}}
+ok   chat stream with reasoning: 351 chars reasoning, content '**Red, yellow, and blue** — the traditional (subtractive) primary colours used i', finish stop, {'prompt_tokens': 29, 'completion_tokens': 161, 'total_tokens': 190, 'prompt_tokens_details': {'cached_tokens': 0}}, 160.2 tok/s after the first token
+ok   tool call: [{'id': 'call_37ab1ff751c5760c858e2499', 'type': 'function', 'function': {'name': 'get_weather', 'arguments': '{"city":"Paris"}'}}], usage {'prompt_tokens': 187, 'completion_tokens': 45, 'total_tokens': 232, 'prompt_tokens_details': {'cached_tokens': 0}}
+ok   tool result turn, prefix reuse: "Here's the current weather in Paris:\n\n- **Temperature:** 18°C\n- **Sky:** Cloudy\n\nA mild, overcast da", cached 233 of 259
+ok   stop string: '1, 2, 3, 4, 5, 6, ', finish stop
+ok   raw completion: ' Paris. The capital of Germany is Berlin'
+ok   anthropic messages: blocks ['thinking', 'text'], ' No. 91 = 7 × 13.\n\n(Note: 91 is a common "false prime" — it looks prime because ', {'input_tokens': 36, 'cache_read_input_tokens': 0, 'output_tokens': 65}
+ok   anthropic stream tool_use: stop tool_use, input {'city': 'Oslo'}, 7 events
+ok   count_tokens: {"input_tokens": 24}
+ok   disconnect cancels: next request answered in 0.1 s: 'OK.'
+ok   disconnect in prefill cancels: 1 cancelled, 0 tokens generated for it; next request answered in 0.0 s
+ok   top_k 65 rejected: HTTP 400: top_k 65 is above 64, the most this engine samples from (0 means 64)
+ok   temperature -1 rejected: HTTP 400: temperature must be >= 0
+ok   n 2 rejected: HTTP 400: n > 1 is not supported (one choice per request)
+ok   top_k 0 accepted: 'OK.'
+ok   invalid JSON body: HTTP 400: {'error': {'message': 'Failed to parse the request body as JSON: messages: EOF while parsing a list at line 1 column 14'; HTTP 400: {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Failed to parse the request body as JSON: messa
+ok   special strings in text: '4', finish stop; '<|im_start|>' adds 4 tokens
+ok   metrics: 14 requests, 411 tokens, slots 7041, last hit ratio 0.980, CPU miss time 0.00 s
+all checks passed

@@ -1,0 +1,16 @@
+# fastbatch.py, two runs on the sw136c build (copied from the terminal; the script printed only)
+# EXTS default, engine args --ctx 8192 --ckpt-tail 0
+a cold reused 0 top [279, 17.753339767456055]
+b ext from 2040: reused 2040 top [279, 18.050765991210938] KL 0.02180
+b ext from 2000: reused 2000 top [279, 18.070158004760742] KL 0.02936
+b ext from 1900: reused 1900 top [2945, 18.075292587280273] KL 0.03875
+b ext from 1800: reused 1800 top [279, 17.933086395263672] KL 0.02165
+a again cold: reused 0 top [279, 17.753339767456055] KL 0.00000
+# EXTS="2047 2046 2044 2040 2032"
+a cold reused 0 top [279, 17.753339767456055]
+b ext from 2047: reused 2047 top [2945, 18.279855728149414] KL 0.07232
+b ext from 2046: reused 2046 top [2945, 18.2668399810791] KL 0.07478
+b ext from 2044: reused 2044 top [2945, 18.109338760375977] KL 0.05148
+b ext from 2040: reused 2040 top [279, 18.050765991210938] KL 0.02180
+b ext from 2032: reused 2032 top [279, 18.08734893798828] KL 0.02977
+a again cold: reused 0 top [279, 17.753339767456055] KL 0.00000

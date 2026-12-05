@@ -169,7 +169,9 @@ struct Session::Impl {
         const size_t eb = expert_blob_bytes(s), keep = size_t(o.reserve_mib) << 20;
         if (free_b < keep + 256 * eb) throw std::runtime_error("not enough VRAM left for the expert cache");
         cache = alloc_expert_cache(s, int((free_b - keep) / eb));
-        host = alloc_moe_fast_host(s, W);
+        // experts other than Q2_0 have no reference (CPU) path: short prefills run on the fast path
+        // in batches of up to 8 rows (moe_fast's window limit), so its host takes 8
+        host = alloc_moe_fast_host(s, s.experts_q2_0() ? W : std::max(W, 8));
         attach_arena(host, s, arena);
         host.pool = pool.get();
         start_doorbell(s, host, cpus[0]);                             // the miss server takes cpus[0]
@@ -464,7 +466,9 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
     const bool chunked = end - from >= m.o.chunk_min;
     // the tail runs as a batch after the chunks, so a checkpoint can sit just before it
     const int tail = chunked && !m.ring.empty() && m.tail_len > 0 && end - from - m.tail_len >= m.o.chunk_min ? m.tail_len : 0;
-    int step = m.o.prefill_batch;
+    // batches (not chunks): the reference path, or for experts it cannot run the fast path
+    const int batch = m.s.experts_q2_0() ? m.o.prefill_batch : m.host.max_window;
+    int step = batch;
     if (chunked) {   // experts stream to the GPU; the expert cache's memory is lent to the chunks
         m.cache_release();
         if (m.mtp) m.mtp->prefill_begin(from, end);   // before the chunk length is picked: its mirror and chunk buffers
@@ -478,9 +482,22 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
     m.fwd->clear_tail_counts();   // the fill after this prompt weighs its last tokens (cache_tail_weight)
     m.fwd->set_prefill_tail(chunked && m.o.cache_tail_weight > 0.0f ? m.o.cache_tail_tokens : 0);
     int last_ckpt = from;
+    const bool q2 = m.s.experts_q2_0();
+    bool restored = false;   // the expert cache is back (a chunked prefill lends it out)
     for (int p = from; p < end;) {
-        const int T = p < end - tail ? std::min(step, end - tail - p) : std::min(m.o.prefill_batch, end - p);
+        // Experts the reference path cannot run: each chunk step is a chunk however short (a fixed
+        // --prefill-chunk can leave a last one of a few tokens), and the tail runs in batches on
+        // the fast path, which needs the expert cache back first. A tail as one more chunk would
+        // stream every layer's experts again for a few tokens (+0.2 s per prompt, sw136d).
+        const bool in_tail = p >= end - tail;
+        if (chunked && in_tail && !q2 && !restored) {
+            m.cache_restore();
+            restored = true;
+        }
+        const int T = in_tail ? std::min(batch, end - p) : std::min(step, end - tail - p);
+        m.fwd->set_force_chunk(chunked && !in_tail && !q2);
         m.fwd->forward(P.data(), T, T, nullptr);
+        m.fwd->set_force_chunk(false);
         m.mtp_catchup(P.data(), p, T);
         p += T;
         if (r.fail_at == 1) throw std::runtime_error("injected fault after a prefill step");
@@ -491,7 +508,7 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
         if (on_progress) on_progress(p, n);
         if (cancel.load()) {
             m.seq.assign(P.begin(), P.begin() + p);
-            if (chunked) m.cache_restore();
+            if (chunked && !restored) m.cache_restore();
             res.finish = "cancelled";
             res.prompt_ms = ms_since(t0);
             return res;
@@ -500,14 +517,18 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
     m.seq.assign(P.begin(), P.end() - 1);
     m.fwd->save_checkpoint();   // the device checkpoint: this prompt's end
     if (m.mtp) m.mtp->save_checkpoint(m.h_carry);
-    if (chunked) m.cache_restore();   // refilled from the prefill's routing counts
-    else if (!m.cache_filled || n - from >= 4096) m.refill_cache();
+    if (chunked) {
+        if (!restored) m.cache_restore();   // refilled from the prefill's routing counts
+    } else if (!m.cache_filled || n - from >= 4096) {
+        m.refill_cache();
+    }
     // tests: the last prompt token on the reference path (every expert on the CPU), so its logits
     // depend on the state after the prompt only, not on which experts the cache holds (a GPU hit
     // and a CPU miss differ in the last bits: up to KL 0.001 at this position, sw95c)
-    if (r.first_top) m.fwd->set_fast_moe(nullptr, nullptr);
+    const bool ref_last = r.first_top && m.s.experts_q2_0();   // other experts have no reference path
+    if (ref_last) m.fwd->set_fast_moe(nullptr, nullptr);
     m.fwd->forward(P.data(), 1, 0, m.logits);
-    if (r.first_top) m.fwd->set_fast_moe(&m.cache, &m.host);
+    if (ref_last) m.fwd->set_fast_moe(&m.cache, &m.host);
     if (r.first_top) {   // tests: the state after the prompt, independent of the sampling path
         std::vector<float> lg(m.s.n_vocab);
         ck(cudaMemcpy(lg.data(), m.logits, lg.size() * 4, cudaMemcpyDeviceToHost), "logits");

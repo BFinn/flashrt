@@ -462,7 +462,7 @@ pub async fn start(st: Arc<AppState>, req: ChatRequest) -> Result<(mpsc::Receive
             "output": {"reasoning": "", "content": "", "tool_calls": [], "unparsed_tool_calls": []},
         })
     });
-    let thinking = !raw && prompt_text.ends_with("<think>\n");
+    let thinking = !raw && opens_reasoning(&prompt_text);
     let (tx, out) = mpsc::channel(512);
     let n_prompt = prompt.len() as u32;
     let types = tool_param_types(req.tools.as_ref());
@@ -665,8 +665,24 @@ pub async fn start(st: Arc<AppState>, req: ChatRequest) -> Result<(mpsc::Receive
     Ok((out, n_prompt))
 }
 
+/// The rendered prompt leaves the model inside its reasoning: the generation prompt ends with
+/// "<think>" (Qwen4: no newline after it) or "<think>\n" (Qwen3.x). With thinking off a template
+/// closes it ("<think></think>", "<think>\n\n</think>\n\n"), and the output is content.
+fn opens_reasoning(prompt_text: &str) -> bool {
+    prompt_text.trim_end_matches('\n').ends_with("<think>")
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn reasoning_opens_with_or_without_a_newline() {
+        assert!(opens_reasoning("<|im_start|>assistant\n<think>\n"));
+        assert!(opens_reasoning("<|im_start|>assistant\n<think>"));
+        assert!(!opens_reasoning("<|im_start|>assistant\n<think></think>"));
+        assert!(!opens_reasoning("<|im_start|>assistant\n<think>\n\n</think>\n\n"));
+        assert!(!opens_reasoning("<|im_start|>assistant\n"));
+    }
+
     use super::*;
     use serde_json::json;
 

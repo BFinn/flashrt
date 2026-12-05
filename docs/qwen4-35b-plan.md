@@ -27,9 +27,19 @@ Progress:
   the GGUF's Q8_0/Q6_K hc weights in place (exact; converting them at load was faster but failed the
   band). At 2K: plain 152.6-153.4 tok/s (KLD 0.016944), MTP spec 2 194-216 tok/s; verify windows
   exact. The server renders Qwen4's template ({% generation %} tags) and accepts its pre-tokenizer.
-- Next: depth runs (1K / 32K / 134K / 250K with Qwen4-tokenized prompts) and the server smoke on this
-  model; then the step's kernel count (1,851 per token, mostly 1-4 us): the shared expert into the
-  routed-expert launch, fewer Q8_1 quantizations, the routed kernels grouped per window.
+- **2026-12-05, sw136** (`bench/results/2026-12-05-sw136-qwen4-depth`): window 9 end to end. Decode
+  without / with the head: 1K 150 / 300, 32K 148 / 190, 134K 142 / 158, 250K 137 / 142 tok/s
+  (Flash-Next sw128: 92 / 105 at 250K). Prefill of a turn's new tokens 6,600-7,200 tok/s; a cold
+  245K prompt in 35.6 s; llama.cpp prefill 1,795-1,859 tok/s. Fixed on the way: short prefills and
+  a prompt's tail took the Q2_0-only reference path; the tail ran while the expert cache was lent to
+  the chunks (illegal address); a 9-64 token chunk step; the server's reasoning split after a bare
+  `<think>`. server_smoke, engine_smoke (plain, head, reuse) pass. Open: chunk boundaries cost a
+  little KLD (0.0168 in one chunk, 0.0172-0.0185 in chunks of 512-1,000), and engine_smoke --faults'
+  0.001 tolerance does not hold for a re-run whose prompt takes another route.
+- Next: the chunk-boundary item; then the step's kernel count (1,851 per token, mostly 1-4 us): the
+  shared expert into the routed-expert launch, fewer Q8_1 quantizations, the routed kernels grouped
+  per window. Answering the owner's question on hand-written assembly starts from an ncu pass over
+  the top decode kernels (achieved bandwidth and stall reasons).
 
 ## 1. What we are dealing with
 

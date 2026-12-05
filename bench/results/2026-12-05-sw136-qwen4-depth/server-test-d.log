@@ -1,0 +1,62 @@
+   Compiling flashrt-server v0.1.0 ($HOME/src/flashrt/server)
+    Finished `release` profile [optimized] target(s) in 4.26s
+     Running unittests src/main.rs ($HOME/src/flashrt/build-qwen4/server-target/release/deps/flashrt_server-426e93ab7dbf50b9)
+
+running 54 tests
+test anthropic::tests::out_of_range_and_mistyped_numbers_are_rejected ... ok
+test anthropic::tests::unsupported_blocks_and_server_tools_are_rejected ... ok
+test anthropic::tests::stream_reports_the_same_usage_as_a_response ... ok
+test chat::tests::raw_section_keeps_whitespace ... ok
+test chat::tests::reasoning_opens_with_or_without_a_newline ... ok
+test chat::tests::request_fields_are_checked_not_truncated ... ok
+test chat::tests::section_stop_strings ... ok
+test chat::tests::section_trims_and_holds_back ... ok
+test chat::tests::timings_follow_the_done_event ... ok
+test chat::tests::tool_call_multiline_value_and_missing_close ... ok
+test chat::tests::tool_call_multibyte_after_function_close ... ok
+test chat::tests::tool_call_untyped_and_unparsable_stay_strings ... ok
+test chat::tests::tool_call_typed_arguments ... ok
+test metrics::tests::an_engine_without_the_new_fields_still_counts ... ok
+test openai::tests::out_of_range_and_mistyped_numbers_are_rejected ... ok
+test metrics::tests::totals_and_last_follow_the_done_events ... ok
+test openai::tests::text_parts_join_and_tool_arguments_parse ... ok
+test openai::tests::rejects_what_would_render_wrong ... ok
+test openai::tests::unimplemented_parameters_are_rejected_not_ignored ... ok
+test template::tests::py_json_matches_python_dumps ... ok
+test template::tests::generation_tags_render_their_body ... ok
+test template::tests::renders_messages_tools_and_python_methods ... ok
+test template::tests::raise_exception_is_the_requests_error_and_other_failures_the_servers ... ok
+test template::tests::template_kwargs_cannot_replace_the_conversation ... ok
+test tokenizer::tests::decoder_holds_incomplete_utf8 ... ok
+test chat::tests::assistant_history_keeps_its_special_tokens ... ok
+test chat::tests::special_in_text_restores_the_special_tokens ... ok
+test tokenizer::tests::model_round_trip ... ok
+test chat::tests::prompts_without_special_strings_tokenize_as_before ... ok
+test trace::tests::civil_dates ... ok
+test chat::tests::special_strings_in_message_text_are_plain_text ... ok
+test chat::tests::tool_results_and_tool_definitions_are_covered ... ok
+test trace::tests::writes_private_lines_per_day ... ok
+test chat::tests::sampling_limits ... ok
+test chat::tests::count_tokens_counts_what_generation_queues ... ok
+test chat::tests::stop_string_limits ... ok
+test tokenizer::tests::escaped_text_tokenizes_as_its_literal_characters ... ok
+test chat::tests::control_and_stray_structure_tokens_are_not_text ... ok
+test tokenizer::tests::rejects_other_pre_tokenizers_and_a_missing_eos ... ok
+test chat::tests::a_template_failure_is_the_servers_error ... ok
+test chat::tests::tool_call_parser_never_panics ... ok
+test chat::tests::client_leaving_while_queued_cancels ... ok
+test tests::bad_bodies_get_the_apis_json_error ... ok
+test openai::tests::completion_stream_usage_and_timings ... ok
+test openai::tests::stream_errors_are_error_objects_on_both_endpoints ... ok
+test openai::tests::stream_frames ... ok
+test engine::tests::shutdown_sends_quit ... ok
+test engine::tests::request_in_flight_gets_an_error_when_the_engine_dies ... ok
+test engine::tests::dead_engine_fails_fast ... ok
+test tokenizer::tests::a_pre_tokenizer_failure_is_an_error_not_lost_text ... ok
+test chat::tests::trace_holds_the_request_the_output_and_the_engine_figures ... ok
+test chat::tests::untokenizable_prompt_is_the_requests_error ... ok
+test tokenizer::tests::heap_bpe_matches_the_scan ... ok
+test chat::tests::client_leaving_a_stream_during_prefill_cancels ... ok
+
+test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+

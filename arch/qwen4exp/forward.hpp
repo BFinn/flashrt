@@ -95,6 +95,9 @@ public:
     // fill_counts(w) is counts() plus the tail scaled to w times counts()' total: an answer's
     // first tokens route more like the prompt's last ones than like its bulk (sw111). 0: off.
     void set_prefill_tail(int tokens) { prefill_tail_ = tokens; }
+    // The next forward() calls run as prefill chunks whatever their length (the expert stream),
+    // e.g. a chunked prefill's last step of a few tokens.
+    void set_force_chunk(bool on) { force_chunk_ = on; }
     void clear_tail_counts() { std::fill(tail_counts_.begin(), tail_counts_.end(), 0u); }
     std::vector<uint32_t> fill_counts(float tail_weight) const;
 
@@ -158,6 +161,12 @@ private:
     void end_step(int T, bool fast, bool db);
     int first_ple_layer() const;
     bool graph_eligible(int T, int out_from, float* logits_dev) const;
+    // The MoE of this call's rows runs on the fast path (cache hits, misses over PCIe or to the CPU):
+    // a decode token, a window, or (experts the reference path cannot run, i.e. not Q2_0) a short
+    // prefill batch of up to the fast host's max_window rows.
+    bool fast_rows(int T) const {
+        return fast_cache_ && (T == 1 || in_window_ || (!s_.experts_q2_0() && T <= fast_host_->max_window));
+    }
     struct Graphs;
     Graphs& capture_graphs(int T, float* logits_dev);
     void drop_graphs();
@@ -199,6 +208,7 @@ private:
     int pos_ = 0;
     const ExpertCache* fast_cache_ = nullptr;
     MoeFastHost* fast_host_ = nullptr;
+    bool force_chunk_ = false;
     CacheManager* cache_mgr_ = nullptr;
     bool have_access_ = false;   // fast_host_->access holds a token's routing
     std::vector<uint32_t> counts_;

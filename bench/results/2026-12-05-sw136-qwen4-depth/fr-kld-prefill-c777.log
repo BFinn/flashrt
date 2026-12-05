@@ -1,0 +1,18 @@
+KV cache: q8_0, hot set 0 blocks per layer
+chunk 0 pos  4662: 566 scored, mean KLD 0.01992, same top 95.41%, 1374.8 tok/s
+chunk 0 pos  5439: 1343 scored, mean KLD 0.01644, same top 94.34%, 1137.4 tok/s
+chunk 0 pos  6216: 2120 scored, mean KLD 0.01678, same top 94.95%, 1005.3 tok/s
+chunk 0 pos  6993: 2897 scored, mean KLD 0.01685, same top 94.79%, 922.7 tok/s
+chunk 0 pos  7770: 3674 scored, mean KLD 0.01629, same top 94.94%, 867.8 tok/s
+chunk 0 pos  8192: 4095 scored, mean KLD 0.01641, same top 94.82%, 829.8 tok/s
+chunk 1 pos  4662: 4661 scored, mean KLD 0.01684, same top 94.79%, 1010.9 tok/s
+chunk 1 pos  5439: 5438 scored, mean KLD 0.01763, same top 94.85%, 969.6 tok/s
+chunk 1 pos  6216: 6215 scored, mean KLD 0.01729, same top 95.06%, 934.5 tok/s
+chunk 1 pos  6993: 6992 scored, mean KLD 0.01789, same top 95.07%, 904.6 tok/s
+chunk 1 pos  7770: 7769 scored, mean KLD 0.01857, same top 95.03%, 879.4 tok/s
+chunk 1 pos  8192: 8190 scored, mean KLD 0.01846, same top 95.01%, 860.1 tok/s
+
+fr_kld: 8190 tokens over 2 chunk(s) of 8192
+  PPL flashrt 5.2777, base 5.2440, ratio 1.00643
+  KLD mean 0.018458, median 0.005497, p99 0.195426, p99.9 0.723085, max 2.136733
+  same top token 95.006%

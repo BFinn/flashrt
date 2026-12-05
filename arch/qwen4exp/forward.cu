@@ -161,7 +161,7 @@ void Forward::reset() {
     pos_ = 0;
     // what a call that threw may have left behind (Session::generate recovers through here)
     window_pos0_ = -1;
-    in_window_ = in_chunk_ = combine_pending_ = have_access_ = false;
+    in_window_ = in_chunk_ = combine_pending_ = have_access_ = force_chunk_ = false;
     if (counts_dev_) ck(cudaMemset(counts_dev_, 0, counts_.size() * 4), "memset routing counts");
 }
 
@@ -213,7 +213,7 @@ void Forward::enqueue_layer(const BlockCtx& c, int il, int T) {
     hc_combine_mix(c, il, 1, x_, blk_, inject_, T, mixed_, inject_);
     if (in_chunk_) moe_block_stream(c, il, mixed_, T, *estream_, blk_, counts_dev_, prefill_tail_ > 0 ? tail_counts_dev_ : nullptr,
                                     moe_host_.tail_from);
-    else if ((T == 1 || in_window_) && fast_cache_) moe_block_fast(c, il, mixed_, *fast_cache_, *fast_host_, blk_, T);
+    else if (fast_rows(T)) moe_block_fast(c, il, mixed_, *fast_cache_, *fast_host_, blk_, T);
     else moe_block(c, il, mixed_, T, moe_host_, blk_);
     if (in_chunk_) combine_pending_ = true;
     else hc_combine(c, x_, blk_, inject_, T);
@@ -472,7 +472,7 @@ int Forward::pick_chunk(int n, int end_pos, size_t free_bytes, int max_chunk) co
 
 void Forward::forward(const int32_t* seq, int T, int out_from, float* logits_dev) {
     if (T < 1) throw std::runtime_error("Forward: bad batch size");
-    in_chunk_ = T > max_batch_;
+    in_chunk_ = T > max_batch_ || force_chunk_;
     if (in_chunk_) begin_chunk(T);
     else use_bufs(dec_);
     const bool graph = graph_eligible(T, out_from, logits_dev);
@@ -480,7 +480,7 @@ void Forward::forward(const int32_t* seq, int T, int out_from, float* logits_dev
     for (int il : s_.qsa_layers)
         if (pos_ + T > kv_[il].capacity) throw std::runtime_error("Forward: KV cache full");
     std::future<void> ple_rows = fetch_ple_rows(seq, T);
-    const bool fast = (T == 1 || in_window_) && fast_cache_;
+    const bool fast = !in_chunk_ && fast_rows(T);
     // rows of this call inside the prompt's last prefill_tail_ tokens count into tail_counts_
     moe_host_.tail_counts = prefill_tail_ > 0 ? &tail_counts_ : nullptr;
     moe_host_.tail_from = prefill_tail_ > 0 && look_n_ > 0 && !fast ? std::max(0, look_n_ - prefill_tail_ - pos_) : (1 << 30);

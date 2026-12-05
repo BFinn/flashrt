@@ -1,0 +1,15 @@
+flashrt: GPU weights loaded in 0.7 s
+flashrt: experts read into the host arena and registered in 2.9 s
+flashrt: forward pass set up in 0.3 s
+flashrt: MTP head loaded in 0.7 s
+flashrt: 8 prefill checkpoints of 63.2 MiB in host RAM
+flashrt: buffers and checkpoints allocated in 0.2 s
+flashrt: expert cache and miss server set up in 0.0 s
+flashrt: qwen4exp, 40 layers, expert cache 7041 slots (68.8%), MTP drafts 2 per round
+2026-12-05T16:13:45.752982Z  INFO flashrt_server::engine: engine ready version=0.1.0 arch=qwen4exp max_context=65536 features=["stop", "sampling", "prefix_reuse", "mtp"]
+2026-12-05T16:13:45.753087Z  INFO flashrt_server: listening on 127.0.0.1:8090
+2026-12-05T16:13:46.795609Z ERROR flashrt_server::chat: r0: engine error: moe_block: the reference MoE path (CPU experts) is Q2_0-only; other expert types run on the fast path (decode, windows) or the expert stream (prefill chunks)
+2026-12-05T16:13:46.840364Z  INFO flashrt_server: shutting down
+2026-12-05T16:13:46.935243Z  INFO flashrt_server::engine: engine output ended
+2026-12-05T16:13:46.935266Z ERROR flashrt_server: the engine is down; exiting in 3 s
+2026-12-05T16:13:47.708954Z  INFO flashrt_server::engine: engine exited: signal: 15 (SIGTERM)

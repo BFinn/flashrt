@@ -1,0 +1,31 @@
+DECODE tok/s (wall clock) (mean +- sd)
+arm                                      1055            32793           134029           250712
+sw136d-P-plain (n=3)             156.7 +- 5.2     150.1 +- 0.1     144.0 +- 0.3     132.7 +- 0.4
+sw136d-G-spec2-greedy (n=3)      299.9 +- 0.3     216.4 +- 0.4     237.4 +- 0.1     146.6 +- 0.1
+
+PROMPT seconds (engine prompt_ms) (mean +- sd)
+arm                                      1055            32793           134029           250712
+sw136d-P-plain (n=3)             0.88 +- 0.01     4.86 +- 0.01    14.29 +- 0.00    17.86 +- 0.01
+sw136d-G-spec2-greedy (n=3)      0.85 +- 0.00     5.03 +- 0.00    14.95 +- 0.01    18.76 +- 0.01
+
+PREFILL tok/s of the new tokens (mean +- sd)
+arm                                      1055            32793           134029           250712
+sw136d-P-plain (n=3)                1205 +- 2        6740 +- 7        7085 +- 1        6535 +- 5
+sw136d-G-spec2-greedy (n=3)         1243 +- 3        6516 +- 1        6771 +- 1        6222 +- 1
+
+REUSED prompt tokens (mean +- sd)
+arm                                      1055            32793           134029           250712
+sw136d-P-plain (n=3)                   0 +- 0           0 +- 0       32768 +- 0      134004 +- 0
+sw136d-G-spec2-greedy (n=3)            0 +- 0           0 +- 0       32768 +- 0      134004 +- 0
+
+EXPERT-CACHE hit rate in the decode, % (mean +- sd)
+arm                                      1055            32793           134029           250712
+sw136d-P-plain (n=3)              99.7 +- 0.0      99.4 +- 0.0      99.3 +- 0.0      98.4 +- 0.0
+sw136d-G-spec2-greedy (n=3)       99.2 +- 0.0      98.2 +- 0.0      98.7 +- 0.0      97.2 +- 0.0
+
+DRAFT acceptance, % (mean +- sd)
+arm                                      1055            32793           134029           250712
+sw136d-P-plain (n=3)                        -                -                -                -
+sw136d-G-spec2-greedy (n=3)       88.5 +- 0.0      70.0 +- 0.0      92.2 +- 0.0      57.9 +- 0.0
+
+GPU at the rows' ends: SM clock 2797-2820 MHz, 51-55 C, 186-229 W

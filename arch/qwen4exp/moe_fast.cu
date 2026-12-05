@@ -1041,6 +1041,7 @@ void moe_block_fast(const BlockCtx& c, int il, const float* x, const ExpertCache
     float* hits_scratch = reinterpret_cast<float*>(miss_n + 8);         // moe_hits_scratch_bytes
     if (size_t(hits_scratch - c.scratch.f32) * 4 + moe_hits_scratch_bytes(K, ff, T, n) > c.scratch.f32_elems * 4)
         throw std::runtime_error("moe_block_fast: scratch too small");
+    if (!cache.slots) throw std::runtime_error("moe_block_fast: the expert cache is released (lent to a chunked prefill)");
     const bool q2 = s.experts_q2_0();
     if (!q2 && (!h.arena_dev || h.pcie_frac < 1.0f || h.pcie_max < K))
         throw std::runtime_error("moe_block_fast: experts other than Q2_0 need every miss on the GPU (attach_arena)");
