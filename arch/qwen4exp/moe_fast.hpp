@@ -77,6 +77,10 @@ void free_moe_fast_host(MoeFastHost& h);   // also stops the miss server
 // parallel with the CPU serving the rest.
 void enable_pcie_misses(MoeFastHost& h, const ExpertArena& arena, float frac, int max_per_layer);
 
+// Sets h.arena; for experts other than Q2_0 (which have no CPU kernel) it also enables PCIe
+// misses for all of them (frac 1, top_k per layer). Call it instead of assigning h.arena.
+void attach_arena(MoeFastHost& h, const Spec& s, const ExpertArena& arena);
+
 // Switches h to doorbell mode: allocates the mailboxes and starts the miss server pinned to
 // `cpu` (the pool's caller CPU; the pool must not be used by another thread meanwhile).
 void start_doorbell(const Spec& s, MoeFastHost& h, int cpu);
@@ -137,7 +141,8 @@ CacheCheck cache_check(const ExpertCache& c, const CacheManager* m);
 // per 64 values inside. scratch holds moe_hits_scratch_bytes(K, ff) bytes. Needs n % 512 == 0,
 // ff % 64 == 0, ff <= 4096.
 // Windows (T tokens): x [T][n], hit_ptr [T][K], hit_n [T], yh [T][K][n].
-size_t moe_hits_scratch_bytes(int K, int ff, int T = 1);
+// n > 0 also covers the ggml-layout path (kernels/cuda/moe_ggml.h) at d_model n.
+size_t moe_hits_scratch_bytes(int K, int ff, int T = 1, int n = 0);
 void moe_hits(const uint8_t* const* hit_ptr, const int32_t* hit_n, int K, const float* x, int n, int ff, void* scratch, float* yh,
               cudaStream_t stream, int T = 1);
 

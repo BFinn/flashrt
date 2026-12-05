@@ -72,7 +72,7 @@ int main(int argc, char** argv) {
     const ExpertShape shape{s.d_model, s.d_ff_expert};
 
     const auto ta = std::chrono::steady_clock::now();
-    ExpertArena arena = arena_alloc(s.n_layer, s.n_expert, expert_bytes(shape), mode, 0);
+    ExpertArena arena = arena_alloc(s.n_layer, s.n_expert, qwen4exp::expert_blob_bytes(s), mode, 0);
     if (!arena.buf.ptr) { std::fprintf(stderr, "arena allocation failed\n"); return 1; }
     const double alloc_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - ta).count();
     std::printf("arena: %d x %d blobs of %zu B (stride %zu), %.2f GiB, pages=%s, mapped in %.2f s\n", s.n_layer,

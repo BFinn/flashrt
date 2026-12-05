@@ -37,6 +37,15 @@ Spec parse(const Gguf& g) {
     const std::string a = "qwen4exp.";
 
     s.n_layer = int(need_int(g, a + "block_count"));
+    // A trunk that also carries its NextN layers (block_count counts them): the last
+    // nextn_predict_layers blocks are the head, recognised by their nextn tensors.
+    if (const GgufValue* v = g.get(a + "nextn_predict_layers"); v && v->as_int() && *v->as_int() > 0) {
+        const int nn = int(*v->as_int());
+        if (g.tensor("blk." + std::to_string(s.n_layer - 1) + ".nextn.eh_proj.weight")) {
+            s.n_nextn_in_trunk = nn;
+            s.n_layer -= nn;
+        }
+    }
     s.d_model = int(need_int(g, a + "embedding_length"));
     s.max_context = int(need_int(g, a + "context_length"));
     s.rms_eps = need_float(g, a + "attention.layer_norm_rms_epsilon");
@@ -81,6 +90,13 @@ Spec parse(const Gguf& g) {
         }
     }
 
+    const char* exps[3] = {"ffn_gate_exps", "ffn_up_exps", "ffn_down_exps"};
+    for (int k = 0; k < 3; ++k) {
+        const GgufTensor* t = g.tensor(std::string("blk.0.") + exps[k] + ".weight");
+        if (!t) throw std::runtime_error(std::string("qwen4exp: blk.0.") + exps[k] + ".weight missing");
+        s.expert_type[k] = t->type;
+    }
+
     const GgufTensor* emb = g.tensor("token_embd.weight");
     if (!emb) throw std::runtime_error("qwen4exp: token_embd.weight missing");
     s.n_vocab = int(emb->dims.at(1));
@@ -88,6 +104,22 @@ Spec parse(const Gguf& g) {
     if (!ple) throw std::runtime_error("qwen4exp: per_layer_token_embd.weight missing");
     s.ple_rows = ple->dims.at(1);
     return s;
+}
+
+bool Spec::experts_q2_0() const {
+    return expert_type[0] == ggml_type::kQ2_0 && expert_type[1] == ggml_type::kQ2_0 && expert_type[2] == ggml_type::kQ2_0;
+}
+
+uint64_t expert_slice_bytes(const Spec& s, int k) {
+    // gate and up are [d_ff rows][d_model cols]; down is [d_model rows][d_ff cols]
+    const int64_t rows = k == 2 ? s.d_model : s.d_ff_expert, cols = k == 2 ? s.d_ff_expert : s.d_model;
+    const uint64_t rb = ggml_type::row_bytes(s.expert_type[k], cols);
+    if (!rb) throw std::runtime_error("qwen4exp: unsupported expert type " + std::to_string(s.expert_type[k]));
+    return uint64_t(rows) * rb;
+}
+
+uint64_t expert_blob_bytes(const Spec& s) {
+    return expert_slice_bytes(s, 0) + expert_slice_bytes(s, 1) + expert_slice_bytes(s, 2);
 }
 
 const char* tier_name(Tier t) {
@@ -108,11 +140,20 @@ WeightPlan plan(const Gguf& g, const Spec& s) {
         std::smatch m;
         if (std::regex_match(t.name, m, blk)) {
             pl.layer = std::stoi(m[1]);
+            if (pl.layer >= s.n_layer) {   // the trunk's NextN layer(s): not loaded from here
+                ++p.skipped_tensors;
+                p.skipped_bytes += t.bytes;
+                continue;
+            }
             const std::string rest = m[2];
             std::smatch e;
             if (std::regex_match(rest, e, exps)) {
                 pl.tier = Tier::HostExperts;
-                if (t.type != ggml_type::kQ2_0) throw std::runtime_error("qwen4exp: expert tensor is not Q2_0: " + t.name);
+                const int k = e[1] == "gate" ? 0 : e[1] == "up" ? 1 : 2;
+                if (t.type != s.expert_type[k])
+                    throw std::runtime_error("qwen4exp: expert slabs of one role differ in type across layers: " + t.name);
+                if (!ggml_type::block_info(t.type).elems)
+                    throw std::runtime_error("qwen4exp: unsupported expert type " + std::to_string(t.type) + ": " + t.name);
                 if (e[1] == "down") expect_dims(t, {s.d_ff_expert, s.d_model, s.n_expert});
                 else expect_dims(t, {s.d_model, s.d_ff_expert, s.n_expert});
                 ++n_exps;

@@ -64,7 +64,8 @@ const uint8_t* read_range(int fd, uint64_t off, size_t len, AlignedBuf& buf, uin
 
 LoadStats load_experts(const Gguf& g, const Spec& s, ExpertArena& arena, int threads) {
     const q2_0::ExpertShape shape{s.d_model, s.d_ff_expert};
-    if (arena.blob_bytes != q2_0::expert_bytes(shape) || arena.n_layer != s.n_layer || arena.n_expert != s.n_expert)
+    const bool q2 = s.experts_q2_0();
+    if (arena.blob_bytes != expert_blob_bytes(s) || arena.n_layer != s.n_layer || arena.n_expert != s.n_expert)
         throw std::runtime_error("load_experts: arena does not match the model");
 
     struct Slabs { const GgufTensor* t[3]; };   // gate, up, down
@@ -77,9 +78,8 @@ LoadStats load_experts(const Gguf& g, const Spec& s, ExpertArena& arena, int thr
             if (!layers[l].t[k]) throw std::runtime_error("missing " + n);
         }
     }
-    // bytes of one expert's slice of each slab, in ggml layout (same size as repacked)
-    const size_t slice[3] = {q2_0::mat_bytes(s.d_ff_expert, s.d_model), q2_0::mat_bytes(s.d_ff_expert, s.d_model),
-                             q2_0::mat_bytes(s.d_model, s.d_ff_expert)};
+    // bytes of one expert's slice of each slab, in ggml layout (Q2_0 repacked is the same size)
+    const size_t slice[3] = {size_t(expert_slice_bytes(s, 0)), size_t(expert_slice_bytes(s, 1)), size_t(expert_slice_bytes(s, 2))};
 
     const int items_per_layer = (s.n_expert + kExpertsPerItem - 1) / kExpertsPerItem;
     const int n_items = s.n_layer * items_per_layer;
@@ -110,9 +110,18 @@ LoadStats load_experts(const Gguf& g, const Spec& s, ExpertArena& arena, int thr
                         src[k] = read_range(fds[tt->shard].get(), tt->file_offset + uint64_t(e0) * slice[k], size_t(ne) * slice[k],
                                             bufs[k], read);
                     }
-                    for (int e = 0; e < ne; ++e)
-                        q2_0::repack_expert(src[0] + size_t(e) * slice[0], src[1] + size_t(e) * slice[1],
-                                            src[2] + size_t(e) * slice[2], shape, arena.blob(l, e0 + e));
+                    for (int e = 0; e < ne; ++e) {
+                        if (q2) {
+                            q2_0::repack_expert(src[0] + size_t(e) * slice[0], src[1] + size_t(e) * slice[1],
+                                                src[2] + size_t(e) * slice[2], shape, arena.blob(l, e0 + e));
+                        } else {   // other types stay in ggml layout: gate | up | down
+                            uint8_t* dst = arena.blob(l, e0 + e);
+                            for (int k = 0; k < 3; ++k) {
+                                std::memcpy(dst, src[k] + size_t(e) * slice[k], slice[k]);
+                                dst += slice[k];
+                            }
+                        }
+                    }
                 }
                 total_read += read;
             } catch (const std::exception& ex) {

@@ -118,6 +118,8 @@ if(FLASHRT_CUDA)
   add_library(flashrt_gemv STATIC kernels/cuda/ggml_gemv.cu kernels/cuda/ggml_shim.cu kernels/cuda/q3r.cu
     # prefill: matrix-matrix products (ggml's MMQ, one file per weight type; cuBLAS for BF16)
     kernels/cuda/ggml_gemm.cu kernels/cuda/moe_q2.cu
+    # decode: routed experts kept in ggml block layout (non-Q2_0 expert types)
+    kernels/cuda/moe_ggml.cu
     kernels/cuda/mmq_q2_0.cu kernels/cuda/mmq_q4_0.cu kernels/cuda/mmq_q5_0.cu kernels/cuda/mmq_q8_0.cu
     kernels/cuda/mmq_q3_k.cu kernels/cuda/mmq_q4_k.cu kernels/cuda/mmq_q5_k.cu kernels/cuda/mmq_q6_k.cu
     kernels/cuda/mmq_iq4_xs.cu kernels/cuda/mmq_iq4_nl.cu)
@@ -171,6 +173,9 @@ if(FLASHRT_CUDA)
   add_executable(test_moe_hits tests/test_moe_hits.cpp)
   target_link_libraries(test_moe_hits PRIVATE flashrt_qwen4exp_gpu flashrt_gemv flashrt_ggml_stubs)   # stubs last
   add_test(NAME moe_hits COMMAND test_moe_hits)
+  add_executable(test_moe_ggml tests/test_moe_ggml.cpp)
+  target_link_libraries(test_moe_ggml PRIVATE flashrt_gemv flashrt_ggml_stubs)   # stubs last
+  add_test(NAME moe_ggml COMMAND test_moe_ggml)
   add_executable(test_moe_q tests/test_moe_q.cpp)
   target_link_libraries(test_moe_q PRIVATE flashrt_gemv flashrt_ggml_stubs)
   add_test(NAME moe_q COMMAND test_moe_q)

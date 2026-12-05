@@ -110,7 +110,7 @@ struct Session::Impl {
         };
         w.load(g, plan, true);
         stage("GPU weights loaded");
-        arena = arena_alloc(s.n_layer, s.n_expert, q2_0::expert_bytes({s.d_model, s.d_ff_expert}), PageMode::THP, 0);
+        arena = arena_alloc(s.n_layer, s.n_expert, expert_blob_bytes(s), PageMode::THP, 0);
         if (!arena.buf.ptr) throw std::runtime_error("expert arena allocation failed");
         load_experts(g, s, arena, 12);
         arena_register(arena);   // now, not in the first long prompt's prefill
@@ -166,11 +166,11 @@ struct Session::Impl {
         // the expert cache takes the VRAM that is left; it is filled after the first prefill
         size_t free_b = 0, total_b = 0;
         ck(cudaMemGetInfo(&free_b, &total_b), "cudaMemGetInfo");
-        const size_t eb = q2_0::expert_bytes({s.d_model, s.d_ff_expert}), keep = size_t(o.reserve_mib) << 20;
+        const size_t eb = expert_blob_bytes(s), keep = size_t(o.reserve_mib) << 20;
         if (free_b < keep + 256 * eb) throw std::runtime_error("not enough VRAM left for the expert cache");
         cache = alloc_expert_cache(s, int((free_b - keep) / eb));
         host = alloc_moe_fast_host(s, W);
-        host.arena = &arena;
+        attach_arena(host, s, arena);
         host.pool = pool.get();
         start_doorbell(s, host, cpus[0]);                             // the miss server takes cpus[0]
         pin_current_thread(cpus[size_t(o.workers) % cpus.size()]);    // this (the enqueue) thread moves off it

@@ -51,10 +51,15 @@ int main(int argc, char** argv) {
     std::printf("\nweight plan\n");
     for (int t = 0; t < 3; ++t)
         std::printf("  %-13s %9.1f MiB\n", qwen4exp::tier_name(qwen4exp::Tier(t)), p.bytes[t] / MiB);
-    const q2_0::ExpertShape es{s.d_model, s.d_ff_expert};
-    std::printf("  one expert: %llu bytes (%s the Q2_0 repacked blob, %zu); %d experts in all\n",
-                (unsigned long long) p.expert_bytes, p.expert_bytes == q2_0::expert_bytes(es) ? "matches" : "DIFFERS FROM",
-                q2_0::expert_bytes(es), p.n_experts_total);
+    const uint64_t blob = qwen4exp::expert_blob_bytes(s);
+    std::printf("  experts: types gate %u, up %u, down %u (ggml ids)%s\n", s.expert_type[0], s.expert_type[1],
+                s.expert_type[2], s.experts_q2_0() ? ", Q2_0 repacked planar" : ", kept in ggml layout");
+    std::printf("  one expert: %llu bytes in the GGUF (%s the blob, %llu); %d experts in all\n",
+                (unsigned long long) p.expert_bytes, p.expert_bytes == blob ? "matches" : "differs from",
+                (unsigned long long) blob, p.n_experts_total);
+    if (s.n_nextn_in_trunk)
+        std::printf("  skipped: %d NextN layer(s) in the trunk, %d tensors, %.1f MiB (the head loads from --mtp)\n",
+                    s.n_nextn_in_trunk, p.skipped_tensors, p.skipped_bytes / MiB);
 
     const double kv_cell = double(qwen4exp::qsa_kv_bytes_per_cell(s));
     const double gdn = double(qwen4exp::gdn_state_bytes(s));
@@ -67,7 +72,7 @@ int main(int argc, char** argv) {
             const long cells = res ? res : ctx;
             const double kv = cells * kv_cell / MiB;
             const double free_mib = vram_mib - overhead_mib - mtp_mib - p.bytes[0] / MiB - gdn / MiB - kv;
-            const long slots = std::max(0L, long(free_mib * MiB / double(p.expert_bytes)));
+            const long slots = std::max(0L, long(free_mib * MiB / double(blob)));
             std::printf("  %9ld  %14s  %9.0f  %12ld  %8.1f%%\n", ctx, res ? ("streamed, " + std::to_string(res)).c_str() : "all",
                         kv, slots, 100.0 * slots / p.n_experts_total);
         }

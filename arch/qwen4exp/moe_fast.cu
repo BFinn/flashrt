@@ -2,6 +2,7 @@
 #include "arch/qwen4exp/moe_fast.hpp"
 
 #include "kernels/cuda/ggml_gemv.h"
+#include "kernels/cuda/moe_ggml.h"
 #include "quant/q2_0/moe_cpu.hpp"
 
 #include "core/platform.hpp"
@@ -548,8 +549,9 @@ __global__ void k_swiglu_1(float* g, const float* u, int n) {   // any number of
 
 }  // namespace
 
-size_t moe_hits_scratch_bytes(int K, int ff, int T) {
-    return size_t(T) * K * (ff / kQB) * (8 + 64) + 256 + size_t(T) * K * (8 + kGroupTok) + 64;   // + the grouped lists
+size_t moe_hits_scratch_bytes(int K, int ff, int T, int n) {
+    const size_t q2 = size_t(T) * K * (ff / kQB) * (8 + 64) + 256 + size_t(T) * K * (8 + kGroupTok) + 64;   // + the grouped lists
+    return n > 0 ? std::max(q2, moe_ggml::scratch_bytes(n, ff, K, T)) : q2;
 }
 
 void moe_hits(const uint8_t* const* hit_ptr, const int32_t* hit_n, int K, const float* x, int n, int ff, void* scratch, float* yh,
@@ -578,7 +580,7 @@ void moe_hits(const uint8_t* const* hit_ptr, const int32_t* hit_n, int K, const 
 ExpertCache alloc_expert_cache(const Spec& s, int n_slots) {
     ExpertCache c;
     c.n_slots = n_slots;
-    c.slot_bytes = q2_0::expert_bytes({s.d_model, s.d_ff_expert});
+    c.slot_bytes = expert_blob_bytes(s);
     ck(cudaMalloc(&c.slots, size_t(n_slots) * c.slot_bytes + gemv::kWeightTailPad), "cudaMalloc expert cache");
     ck(cudaMemset(c.slots, 0, size_t(n_slots) * c.slot_bytes + gemv::kWeightTailPad), "memset expert cache");
     const size_t tn = size_t(s.n_layer) * s.n_expert;
@@ -657,6 +659,11 @@ void enable_pcie_misses(MoeFastHost& h, const ExpertArena& arena, float frac, in
     h.arena_stride = arena.stride;
     h.pcie_frac = frac;
     h.pcie_max = max_per_layer;
+}
+
+void attach_arena(MoeFastHost& h, const Spec& s, const ExpertArena& arena) {
+    h.arena = &arena;
+    if (!s.experts_q2_0()) enable_pcie_misses(h, arena, 1.0f, s.top_k);   // no CPU kernel for these types
 }
 
 struct CacheManager {
@@ -1032,8 +1039,11 @@ void moe_block_fast(const BlockCtx& c, int il, const float* x, const ExpertCache
     int32_t* hit_n = route_dev + size_t(T) * kRouteInts;                // [T] (padded to 8)
     int32_t* miss_n = hit_n + 8;                                        // [T] (padded to 8)
     float* hits_scratch = reinterpret_cast<float*>(miss_n + 8);         // moe_hits_scratch_bytes
-    if (size_t(hits_scratch - c.scratch.f32) * 4 + moe_hits_scratch_bytes(K, ff, T) > c.scratch.f32_elems * 4)
+    if (size_t(hits_scratch - c.scratch.f32) * 4 + moe_hits_scratch_bytes(K, ff, T, n) > c.scratch.f32_elems * 4)
         throw std::runtime_error("moe_block_fast: scratch too small");
+    const bool q2 = s.experts_q2_0();
+    if (!q2 && (!h.arena_dev || h.pcie_frac < 1.0f || h.pcie_max < K))
+        throw std::runtime_error("moe_block_fast: experts other than Q2_0 need every miss on the GPU (attach_arena)");
 
     // 1. routing (with the shared expert's gate logit when both are BF16), and the input for the CPU
     const LinearOut rg[2] = {{&c.w.layer(il, "ffn_gate_inp.weight"), logits}, {&c.w.layer(il, "ffn_gate_inp_shexp.weight"), gate}};
@@ -1051,7 +1061,8 @@ void moe_block_fast(const BlockCtx& c, int il, const float* x, const ExpertCache
     }
 
     // 2. GPU: cache hits (fused gate+up, then down) and the shared expert
-    moe_hits(hit_ptr, hit_n, K, x, n, ff, hits_scratch, yh, c.stream, T);
+    if (q2) moe_hits(hit_ptr, hit_n, K, x, n, ff, hits_scratch, yh, c.stream, T);
+    else moe_ggml::hits(s.expert_type, hit_ptr, hit_n, K, T, x, n, ff, hits_scratch, yh, c.stream);
     {
         const GpuTensor* ws[2] = {&c.w.layer(il, "ffn_gate_shexp.weight"), &c.w.layer(il, "ffn_up_shexp.weight")};
         float* ys[2] = {sg, su};

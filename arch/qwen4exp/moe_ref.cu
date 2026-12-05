@@ -105,6 +105,9 @@ __global__ void k_swiglu(float* g, const float* u, int n) {
 
 void moe_block(const BlockCtx& c, int il, const float* x, int T, MoeHost& h, float* out, MoeTrace* trace) {
     const Spec& s = c.s;
+    if (!s.experts_q2_0())
+        throw std::runtime_error("moe_block: the reference MoE path (CPU experts) is Q2_0-only; other expert types run on the fast "
+                                 "path (decode, windows) or the expert stream (prefill chunks)");
     const int n = s.d_model, E = s.n_expert, K = s.top_k, ff = s.d_ff_shared;
     float* logits = c.scratch.f32;                 // [T][E]
     float* sg = logits + size_t(T) * E;            // [T][ff]

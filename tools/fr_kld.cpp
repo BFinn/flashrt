@@ -123,7 +123,7 @@ int main(int argc, char** argv) {
     const WeightPlan plan = qwen4exp::plan(g, s);
     GpuWeights w;
     w.load(g, plan);
-    ExpertArena arena = arena_alloc(s.n_layer, s.n_expert, q2_0::expert_bytes({s.d_model, s.d_ff_expert}), PageMode::THP, 0);
+    ExpertArena arena = arena_alloc(s.n_layer, s.n_expert, expert_blob_bytes(s), PageMode::THP, 0);
     if (!arena.buf.ptr) { std::fprintf(stderr, "arena allocation failed\n"); return 1; }
     load_experts(g, s, arena, 12);
     const std::vector<int> cpus = physical_cpus();
@@ -176,7 +176,7 @@ int main(int argc, char** argv) {
                 fwd.release_chunk_buffers();   // the expert cache takes that VRAM
                 size_t free_b = 0, total_b = 0;
                 ck(cudaMemGetInfo(&free_b, &total_b), "cudaMemGetInfo");
-                const size_t eb = q2_0::expert_bytes({s.d_model, s.d_ff_expert});
+                const size_t eb = expert_blob_bytes(s);
                 const size_t keep = size_t(reserve_mib) << 20;
                 if (free_b < keep + 256 * eb) throw std::runtime_error("not enough VRAM left for the expert cache");
                 const int slots = int((free_b - keep) / eb);
@@ -190,7 +190,7 @@ int main(int argc, char** argv) {
                 expert_cache_fill(s, cache, arena, order, fwd.stream());
                 if (!host.doorbell) {
                     host = alloc_moe_fast_host(s, std::max(1, window));
-                    host.arena = &arena;
+                    attach_arena(host, s, arena);
                     host.pool = &pool;
                     start_doorbell(s, host, cpus[0]);
                     pin_current_thread(cpus[8 % cpus.size()]);
