@@ -1,0 +1,18 @@
+expert arena registered in 0.4 s
+KV cache: q8_0
+VRAM before prefill: 13335 MiB free
+prefill chunk: 2048 tokens (auto; estimated 1761 MiB)
+  chunk at      0: 2048 tokens in 0.48 s (4241 tok/s)
+prefill: 2048 tokens in 0.5 s (4240.8 tok/s, chunks of 2048, experts streamed to the GPU)
+VRAM after prefill: 4169 MiB used, 11671 MiB free (chunk buffers 1576 MiB)
+expert cache: 8037 slots (78.5% of experts), filled in 0.3 s from 13317 MiB free
+adaptive cache: decayed LFU, admit 1.00, margin 1.20, swap budget 64, seed scale 0.030 (set up in 0.0 s)
+decode: 128 tokens at depth 2048 in 0.89 s: 143.96 tok/s (fast path, doorbell), window 1, hit rate 99.81%, swaps 30
+decode: 128 tokens at depth 2176 in 0.89 s: 144.60 tok/s (fast path, doorbell), window 2, hit rate 99.90%, swaps 50
+decode: 128 tokens at depth 2304 in 0.89 s: 144.49 tok/s (fast path, doorbell), window 3, hit rate 99.87%, swaps 77
+expert cache hit rate 99.86% (122708 hits, 172 misses: 0 on the CPU, 172 read over PCIe)
+host per token: 6.25 ms waiting for routing, 0.01 ms running misses
+misses per layer: count (share of layers) and mean host miss time
+   0 : 100.0%     0.2 us
+CUDA graphs: on (1 capture(s))
+tokens: 279 2982 314 6278 243693 16355 1116 321 1179 310 279 9897 1116 3043 279 6278 3177 314 25701 641 733 220 22 18

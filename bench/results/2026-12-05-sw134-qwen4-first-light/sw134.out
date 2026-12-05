@@ -1,0 +1,76 @@
+checksums OK 07:31:19
+flashrt da1227d; llama.cpp 8b8de44c
+
+== prompt ids (llama.cpp's tokenizer for this GGUF) (07:31:19)
+297193 ids
+START 07:31:22
+
+== ctest (07:31:22)
+gpu    =  58.56 sec*proc (14 tests)
+
+Total Test time (real) =  62.40 sec
+
+== fr_inspect (07:32:25)
+qwen4exp: 40 layers (10 QSA, 30 GDN), d_model 2048, vocab 248320, context 1048576
+  QSA: 16 heads, 2 kv heads, head dim 256/256, block 4 cells, indexer 4 heads x 128, top-2048 cells
+  GDN: conv 4, 16 groups, inner 4096, state 128, 32 value heads
+  MoE: 256 experts, top-8, expert ff 512, shared ff 512
+  hyper-connections: 4 streams, rank 256; PLE layers 1, 3-gram, 16 heads x 128 dims, 160003584 rows
+
+weight plan
+  vram-dense       2349.0 MiB
+  host-experts    16640.0 MiB
+  ssd-ple         10986.6 MiB
+  experts: types gate 23, up 23, down 12 (ggml ids), kept in ggml layout
+  one expert: 1703936 bytes in the GGUF (matches the blob, 1703936); 10240 experts in all
+  skipped: 1 NextN layer(s) in the trunk, 30 tensors, 566.4 MiB (the head loads from --mtp)
+
+VRAM budget (estimate): 16303 MiB total, 900 overhead, 0 MTP head, 2349.0 dense, 62.8 GDN state, 10880 B of QSA KV per cell
+    context      KV in VRAM     KV MiB  expert slots     of all
+      32768             all        340          7785      76.0%
+      32768  streamed, 4096         42          7968      77.8%
+     131072             all       1360          7157      69.9%
+     131072  streamed, 4096         42          7968      77.8%
+     262144             all       2720          6320      61.7%
+     262144  streamed, 4096         42          7968      77.8%
+
+== llama.cpp KLD base (FP16 KV, experts on the CPU) (07:32:25)
+0.41.645.021 I Final estimate: PPL = 5.2491 +/- 0.14007
+
+== llama.cpp llama-bench (07:33:08)
+n-cpu-moe 8 rc=1
+| model                          |       size |     params | backend    | ngl |  n_cpu_moe |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ---------: | --: | --------------: | -------------------: |
+n-cpu-moe 10 rc=0
+| qwen4exp 35B.A3B IQ4_XS - 4.25 bpw |  29.83 GiB |    56.38 B | CUDA       |  99 |         10 |   1 |           tg128 |        110.02 ± 0.19 |
+
+build: 8b8de44c (2316)
+n-cpu-moe 12 rc=0
+| qwen4exp 35B.A3B IQ4_XS - 4.25 bpw |  29.83 GiB |    56.38 B | CUDA       |  99 |         12 |   1 |           tg128 |        104.01 ± 0.87 |
+
+build: 8b8de44c (2316)
+experts on CPU rc=0
+| qwen4exp 35B.A3B IQ4_XS - 4.25 bpw |  29.83 GiB |    56.38 B | CUDA       |  99 |   1 | ffn_.*_exps=CPU       |           tg128 |         53.68 ± 0.09 |
+
+build: 8b8de44c (2316)
+
+== flashrt decode at 2K (07:33:52)
+$HOME/src/flashrt/bench/results/2026-12-05-sw134-qwen4-first-light/sw134.sh: line 55: 2361907 Aborted                 timeout 1200 $FRQ/fr_bench $Q --ids wiki.ids.txt --n-prompt 2048 --prefill-chunk auto --gen 128 --windows 3 --kv q8 > fr-decode-2k.log 2>&1
+rc=134
+expert arena registered in 0.6 s
+KV cache: q8_0
+VRAM before prefill: 13335 MiB free
+prefill chunk: 2048 tokens (auto; estimated 1761 MiB)
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  GpuWeights: no tensor blk.0.hc_attn_down.weight
+timeout: the monitored command dumped core
+
+== flashrt KLD gate (07:34:02)
+$HOME/src/flashrt/bench/results/2026-12-05-sw134-qwen4-first-light/sw134.sh: line 60: 2362073 Aborted                 timeout 1800 $FRQ/fr_kld $Q kl8k-f16.bin --ctx 8192 --chunks 2 --batch 64 --fast --kv q8 > fr-kld.log 2>&1
+rc=134
+KV cache: q8_0, hot set 0 blocks per layer
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  GpuWeights: no tensor blk.0.hc_attn_down.weight
+timeout: the monitored command dumped core
+ALLDONE
+RESTARTED_LIVE flashrt-server 07:34:10

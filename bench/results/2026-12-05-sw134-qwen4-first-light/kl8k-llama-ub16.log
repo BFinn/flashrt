@@ -1,0 +1,81 @@
+0.00.492.363 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+0.00.501.035 W model has unused tensor blk.40.hc_attn_norm.weight (size = 32768 bytes) -- ignoring
+0.00.501.038 W model has unused tensor blk.40.hc_attn_up.weight (size = 1441792 bytes) -- ignoring
+0.00.501.049 W model has unused tensor blk.40.hc_attn_down_inject.weight (size = 1464320 bytes) -- ignoring
+0.00.501.080 W model has unused tensor blk.40.hc_ffn_norm.weight (size = 32768 bytes) -- ignoring
+0.00.501.083 W model has unused tensor blk.40.hc_ffn_up.weight (size = 1441792 bytes) -- ignoring
+0.00.501.093 W model has unused tensor blk.40.hc_ffn_down_inject.weight (size = 1464320 bytes) -- ignoring
+0.00.501.136 W model has unused tensor blk.40.attn_q.weight (size = 11534336 bytes) -- ignoring
+0.00.501.147 W model has unused tensor blk.40.attn_k.weight (size = 720896 bytes) -- ignoring
+0.00.501.159 W model has unused tensor blk.40.attn_v.weight (size = 720896 bytes) -- ignoring
+0.00.501.177 W model has unused tensor blk.40.attn_output.weight (size = 5767168 bytes) -- ignoring
+0.00.501.188 W model has unused tensor blk.40.attn_q_norm.weight (size = 1024 bytes) -- ignoring
+0.00.501.190 W model has unused tensor blk.40.attn_k_norm.weight (size = 1024 bytes) -- ignoring
+0.00.501.192 W model has unused tensor blk.40.indexer.q_proj.weight (size = 2097152 bytes) -- ignoring
+0.00.501.203 W model has unused tensor blk.40.indexer.k_proj.weight (size = 524288 bytes) -- ignoring
+0.00.501.215 W model has unused tensor blk.40.indexer.q_norm.weight (size = 512 bytes) -- ignoring
+0.00.501.217 W model has unused tensor blk.40.indexer.k_norm.weight (size = 512 bytes) -- ignoring
+0.00.501.218 W model has unused tensor blk.40.ffn_gate_inp.weight (size = 2097152 bytes) -- ignoring
+0.00.501.229 W model has unused tensor blk.40.ffn_down_exps.weight (size = 184549376 bytes) -- ignoring
+0.00.501.250 W model has unused tensor blk.40.ffn_gate_exps.weight (size = 184549376 bytes) -- ignoring
+0.00.501.261 W model has unused tensor blk.40.ffn_up_exps.weight (size = 184549376 bytes) -- ignoring
+0.00.501.273 W model has unused tensor blk.40.ffn_gate_inp_shexp.weight (size = 8192 bytes) -- ignoring
+0.00.501.284 W model has unused tensor blk.40.ffn_gate_shexp.weight (size = 720896 bytes) -- ignoring
+0.00.501.295 W model has unused tensor blk.40.ffn_up_shexp.weight (size = 720896 bytes) -- ignoring
+0.00.501.306 W model has unused tensor blk.40.ffn_down_shexp.weight (size = 720896 bytes) -- ignoring
+0.00.501.317 W model has unused tensor blk.40.nextn.eh_proj.weight (size = 5767168 bytes) -- ignoring
+0.00.501.329 W model has unused tensor blk.40.nextn.enorm.weight (size = 8192 bytes) -- ignoring
+0.00.501.331 W model has unused tensor blk.40.nextn.hnorm.weight (size = 32768 bytes) -- ignoring
+0.00.501.333 W model has unused tensor blk.40.nextn.hc_head_norm.weight (size = 32768 bytes) -- ignoring
+0.00.501.335 W model has unused tensor blk.40.nextn.hc_head_down.weight (size = 1441792 bytes) -- ignoring
+0.00.501.345 W model has unused tensor blk.40.nextn.hc_head_up.weight (size = 1441792 bytes) -- ignoring
+0.01.668.175 I cmn          init: llama threadpool init, n_threads = 12
+0.01.668.204 I 
+0.01.668.282 I system_info: n_threads = 12 (n_threads_batch = 12) / 24 | CUDA : ARCHS = 1200 | USE_GRAPHS = 1 | FA_QUANTS = q4_0-q4_0,q8_0-q8_0,f16-f16,bf16-bf16,f8_e4m3-f8_e4m3 | NATIVE_FP8 = 1 | BLACKWELL_NATIVE_FP4 = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VBMI = 1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.02.221.312 I kl_divergence: computing over 2 chunks, n_ctx=8192, batch_size=16, n_seq=1
+0.49.385.252 I kl_divergence: 47.16 seconds per pass - ETA 1.57 minutes
+
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+   1       7.5478 ±    0.3067       0.00804 ±    0.00410       0.01593 ±    0.00059     3.237 ±  0.148 %    94.921 ±  0.343 %
+   2       5.2652 ±    0.1407       0.00403 ±    0.00278       0.01768 ±    0.00068     3.736 ±  0.134 %    94.945 ±  0.242 %
+
+====== Perplexity statistics ======
+Mean PPL(Q)                   :   5.265193 ±   0.140677
+Mean PPL(base)                :   5.243993 ±   0.139565
+Cor(ln(PPL(Q)), ln(PPL(base))):  99.46%
+Mean ln(PPL(Q)/PPL(base))     :   0.004034 ±   0.002783
+Mean PPL(Q)/PPL(base)         :   1.004043 ±   0.002794
+Mean PPL(Q)-PPL(base)         :   0.021199 ±   0.014656
+
+====== KL divergence statistics ======
+Mean    KLD:   0.017678 ±   0.000682
+Maximum KLD:   3.226987
+99.9%   KLD:   0.542250
+99.0%   KLD:   0.192025
+95.0%   KLD:   0.070409
+90.0%   KLD:   0.039471
+Median  KLD:   0.005335
+10.0%   KLD:   0.000024
+ 5.0%   KLD:   0.000005
+ 1.0%   KLD:  -0.000000
+ 0.1%   KLD:  -0.000013
+Minimum KLD:  -0.000053
+
+====== Token probability statistics ======
+Mean    Δp: -0.031 ± 0.041 %
+Maximum Δp: 63.434%
+99.9%   Δp: 28.164%
+99.0%   Δp: 11.046%
+95.0%   Δp:  4.390%
+90.0%   Δp:  2.447%
+75.0%   Δp:  0.415%
+Median  Δp:  0.000%
+25.0%   Δp: -0.468%
+10.0%   Δp: -2.537%
+ 5.0%   Δp: -4.612%
+ 1.0%   Δp: -11.544%
+ 0.1%   Δp: -28.865%
+Minimum Δp: -53.400%
+RMS Δp    :  3.736 ± 0.134 %
+Same top p: 94.945 ± 0.242 %
+

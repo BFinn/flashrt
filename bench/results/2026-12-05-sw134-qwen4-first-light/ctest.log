@@ -1,0 +1,51 @@
+Test project $HOME/src/flashrt/build-qwen4
+      Start  1: moe_hits
+ 1/21 Test  #1: moe_hits .........................   Passed    0.50 sec
+      Start  2: moe_ggml
+ 2/21 Test  #2: moe_ggml .........................   Passed    0.52 sec
+      Start  3: moe_q
+ 3/21 Test  #3: moe_q ............................   Passed    0.31 sec
+      Start  4: gemm
+ 4/21 Test  #4: gemm .............................   Passed    1.82 sec
+      Start  5: gdn
+ 5/21 Test  #5: gdn ..............................   Passed    0.78 sec
+      Start  6: gdn_decode
+ 6/21 Test  #6: gdn_decode .......................   Passed    0.39 sec
+      Start  7: linear_multi
+ 7/21 Test  #7: linear_multi .....................   Passed    0.52 sec
+      Start  8: hc_decode
+ 8/21 Test  #8: hc_decode ........................   Passed    0.52 sec
+      Start  9: route_topk
+ 9/21 Test  #9: route_topk .......................   Passed    0.64 sec
+      Start 10: idx_select
+10/21 Test #10: idx_select .......................   Passed    1.74 sec
+      Start 11: argmax
+11/21 Test #11: argmax ...........................   Passed    0.30 sec
+      Start 12: moe_q2
+12/21 Test #12: moe_q2 ...........................   Passed    3.34 sec
+      Start 13: mtp_convert
+13/21 Test #13: mtp_convert ......................   Passed    1.70 sec
+      Start 14: sample
+14/21 Test #14: sample ...........................   Passed    1.44 sec
+      Start 15: spec_sample
+15/21 Test #15: spec_sample ......................   Passed   44.56 sec
+      Start 16: cpu_pool
+16/21 Test #16: cpu_pool .........................   Passed    2.86 sec
+      Start 17: q2_0
+17/21 Test #17: q2_0 .............................   Passed    0.06 sec
+      Start 18: moe_cpu
+18/21 Test #18: moe_cpu ..........................   Passed    0.05 sec
+      Start 19: json
+19/21 Test #19: json .............................   Passed    0.00 sec
+      Start 20: gguf
+20/21 Test #20: gguf .............................   Passed    0.00 sec
+      Start 21: row_reader
+21/21 Test #21: row_reader .......................   Passed    0.33 sec
+
+100% tests passed, 0 tests failed out of 21
+
+Label Time Summary:
+cpu    =   3.31 sec*proc (6 tests)
+gpu    =  58.56 sec*proc (14 tests)
+
+Total Test time (real) =  62.40 sec
