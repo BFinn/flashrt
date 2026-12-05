@@ -162,7 +162,23 @@ void expert_stream_prefetch(ExpertStream* es, int il) {
     const int b = il % 2;
     if (es->planar_layer[b] == il) return;
     ck(cudaStreamWaitEvent(es->copy, es->released[b], 0), "wait slice buffer");
-    ck(cudaMemcpyAsync(es->planar[b], es->arena->blob(il, 0), es->slice_bytes, cudaMemcpyHostToDevice, es->copy), "upload experts");
+    if (es->q2) {
+        ck(cudaMemcpyAsync(es->planar[b], es->arena->blob(il, 0), es->slice_bytes, cudaMemcpyHostToDevice, es->copy), "upload experts");
+    } else {
+        // ggml layout: gather the layer's gates, ups and downs into three planes ([E][slice] each), so
+        // the grouped MMQ sees experts at a whole number of blocks apart (a blob's stride is not)
+        const Spec& s = *es->s;
+        const size_t E = size_t(s.n_expert), pitch = es->arena->stride;
+        size_t src_off = 0, dst_off = 0;
+        for (int k = 0; k < 3; ++k) {
+            const size_t w = size_t(expert_slice_bytes(s, k));
+            ck(cudaMemcpy2DAsync(es->planar[b] + dst_off, w, es->arena->blob(il, 0) + src_off, pitch, w, E, cudaMemcpyHostToDevice,
+                                 es->copy),
+               "upload experts (planes)");
+            src_off += w;
+            dst_off += E * w;
+        }
+    }
     ck(cudaEventRecord(es->uploaded[b], es->copy), "cudaEventRecord");
     es->planar_layer[b] = il;
 }
@@ -192,16 +208,16 @@ void moe_block_stream(const BlockCtx& c, int il, const float* x, int T, ExpertSt
                    tail_counts ? tail_counts + size_t(il) * E : nullptr, tail_from);
     if (es.q2) {
         moe_q2::run(es.planar[b], es.arena->stride, E, n, ff, x, es.ids, T, K, es.yd, es.ws, es.ws_bytes, c.stream, use_ab64(), true);
-    } else {   // ggml layout: each blob is gate | up | down; one plan for gate and up (same type, same x)
+    } else {   // ggml layout, uploaded as three planes (expert_stream_prefetch); one plan for gate and up
         const uint8_t* base = es.planar[b];
-        const int64_t stride = int64_t(es.arena->stride), sg = int64_t(expert_slice_bytes(s, 0));
+        const int64_t sg = int64_t(expert_slice_bytes(s, 0)), sd = int64_t(expert_slice_bytes(s, 2));
         const size_t TK = size_t(T) * K;
         float *g = es.gu, *u = es.gu + TK * ff;
         const gemm::MoePlan pl = gemm::moe_prepare(s.expert_type[0], E, x, false, es.ids, T, K, n, es.ws, es.ws_bytes, c.stream);
-        gemm::moe_run(pl, base, stride, g, ff, c.stream);
-        gemm::moe_run(pl, base + sg, stride, u, ff, c.stream);
+        gemm::moe_run(pl, base, sg, g, ff, c.stream);
+        gemm::moe_run(pl, base + size_t(E) * sg, sg, u, ff, c.stream);
         k_swiglu_rows<<<unsigned((TK * ff + 255) / 256), 256, 0, c.stream>>>(g, u, TK * ff);
-        gemm::moe(s.expert_type[2], base + 2 * sg, stride, E, g, true, es.ids, T, K, static_cast<float*>(es.yd), ff, n, es.ws,
+        gemm::moe(s.expert_type[2], base + 2 * size_t(E) * sg, sd, E, g, true, es.ids, T, K, static_cast<float*>(es.yd), ff, n, es.ws,
                   es.ws_bytes, c.stream);
     }
     ck(cudaEventRecord(es.released[b], c.stream), "cudaEventRecord");

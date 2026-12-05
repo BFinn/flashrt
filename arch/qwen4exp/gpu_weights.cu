@@ -219,37 +219,48 @@ void GpuWeights::load(const Gguf& g, const WeightPlan& plan, bool q3r_on) {
     seconds_ = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 }
 
-// Fused tensors of newer qwen4exp GGUFs (llama.cpp's create_merged): blk.N.attn_qkv_gate is
-// [attn_qkv rows | attn_gate rows] (the gate has value_dim rows, the columns of ssm_out) and
-// blk.N.ssm_beta_alpha is [ssm_beta rows | ssm_alpha rows] (n_v_heads each). Their parts are
-// registered as row-range views under the split names the kernels look up; ggml rows are
-// contiguous, so a view is an offset. Each view reads past its last row into the next part or the
-// slot's padding, which the kernels allow (they discard those rows).
+// Fused tensors of newer qwen4exp GGUFs (llama.cpp's create_merged), each [part a rows | part b
+// rows]; their parts are registered as row-range views under the split names the kernels look
+// up. ggml rows are contiguous, so a view is an offset; a view reads past its last row into the
+// next part or the slot's padding, which the kernels allow (they discard those rows).
+//   blk.N.attn_qkv_gate       -> attn_qkv | attn_gate      (gate: value_dim rows = ssm_out's columns)
+//   blk.N.ssm_beta_alpha      -> ssm_beta | ssm_alpha      (n_v_heads rows each)
+//   blk.N.hc_{attn,ffn}_down_inject -> hc_*_down | hc_*_inject (down: hc rank rows = hc_*_up's columns)
+// The split parts keep the fused tensor's type (Q8_0 for Qwen4-35B-A3B's hc), so the hc mix takes its
+// generic path (the fused decode kernels read BF16 or Q8P).
 void GpuWeights::split_fused() {
+    struct Rule {
+        const char *fused, *a, *b;
+        int how;   // 0: b = cols of <prefix><ref>; 1: halves; 2: a = cols of <prefix><ref>
+        const char* ref;
+    };
+    static const Rule rules[] = {
+        {"attn_qkv_gate.weight", "attn_qkv.weight", "attn_gate.weight", 0, "ssm_out.weight"},
+        {"ssm_beta_alpha.weight", "ssm_beta.weight", "ssm_alpha.weight", 1, nullptr},
+        {"hc_attn_down_inject.weight", "hc_attn_down.weight", "hc_attn_inject.weight", 2, "hc_attn_up.weight"},
+        {"hc_ffn_down_inject.weight", "hc_ffn_down.weight", "hc_ffn_inject.weight", 2, "hc_ffn_up.weight"},
+    };
     std::vector<std::pair<std::string, GpuTensor>> add;
     for (const auto& [name, t] : tensors_) {
-        const bool qkvg = name.size() > 21 && name.compare(name.size() - 21, 21, ".attn_qkv_gate.weight") == 0;
-        const bool ba = name.size() > 22 && name.compare(name.size() - 22, 22, ".ssm_beta_alpha.weight") == 0;
-        if (!qkvg && !ba) continue;
-        const std::string prefix = name.substr(0, name.rfind(qkvg ? ".attn_qkv_gate.weight" : ".ssm_beta_alpha.weight") + 1);
-        const uint64_t rb = ggml_type::row_bytes(t.type, t.cols());
-        if (!rb || t.dims.size() != 2) throw std::runtime_error("GpuWeights: cannot split fused tensor " + name);
-        int64_t rows_b;
-        if (qkvg) {
-            const GpuTensor* out = find(prefix + "ssm_out.weight");
-            if (!out) throw std::runtime_error("GpuWeights: " + name + " without " + prefix + "ssm_out.weight");
-            rows_b = out->cols();
-        } else {
-            rows_b = t.rows() / 2;
+        for (const Rule& r : rules) {
+            const std::string suf = std::string(".") + r.fused;
+            if (name.size() <= suf.size() || name.compare(name.size() - suf.size(), suf.size(), suf) != 0) continue;
+            const std::string prefix = name.substr(0, name.size() - suf.size() + 1);
+            const uint64_t rb = ggml_type::row_bytes(t.type, t.cols());
+            if (!rb || t.dims.size() != 2) throw std::runtime_error("GpuWeights: cannot split fused tensor " + name);
+            int64_t rows_a;
+            if (r.how == 1) {
+                rows_a = t.rows() / 2;
+            } else {
+                const GpuTensor* ref = find(prefix + r.ref);
+                if (!ref) throw std::runtime_error("GpuWeights: " + name + " without " + prefix + r.ref);
+                rows_a = r.how == 0 ? t.rows() - ref->cols() : ref->cols();
+            }
+            const int64_t rows_b = t.rows() - rows_a;
+            if (rows_a <= 0 || rows_b <= 0) throw std::runtime_error("GpuWeights: bad split of " + name);
+            add.emplace_back(prefix + r.a, GpuTensor{t.dev, t.type, {t.cols(), rows_a}, size_t(rb * rows_a)});
+            add.emplace_back(prefix + r.b, GpuTensor{static_cast<char*>(t.dev) + rb * rows_a, t.type, {t.cols(), rows_b}, size_t(rb * rows_b)});
         }
-        const int64_t rows_a = t.rows() - rows_b;
-        if (rows_a <= 0 || rows_b <= 0) throw std::runtime_error("GpuWeights: bad split of " + name);
-        const char* na = qkvg ? "attn_qkv.weight" : "ssm_beta.weight";
-        const char* nb = qkvg ? "attn_gate.weight" : "ssm_alpha.weight";
-        GpuTensor a{t.dev, t.type, {t.cols(), rows_a}, size_t(rb * rows_a)};
-        GpuTensor b{static_cast<char*>(t.dev) + rb * rows_a, t.type, {t.cols(), rows_b}, size_t(rb * rows_b)};
-        add.emplace_back(prefix + na, std::move(a));
-        add.emplace_back(prefix + nb, std::move(b));
     }
     for (auto& [n, t] : add)
         if (!tensors_.emplace(n, std::move(t)).second) throw std::runtime_error("GpuWeights: both fused and split tensors for " + n);
