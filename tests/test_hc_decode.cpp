@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // The decode hyper-connection mix (hc_decode_raw: norm, down + inject, up, silu gate, gated mean)
-// against a double-precision CPU reference, at qwen4exp's shape (4 streams of 2,560, rank 320;
-// down Q8P, inject and up BF16), for T = 1..4; then its time with the weights rotated through
+// against a double-precision CPU reference, at Flash-Next's shape (4 streams of 2,560, rank 320) and
+// Qwen4-35B-A3B's (4 x 2,048, rank 256; down Q8P, inject and up BF16), for T = 1..4; then its time with the weights rotated through
 // > 256 MB of copies, so they come from VRAM as in a decode step, against the bytes it must read.
 //
 //   test_hc_decode
@@ -35,9 +35,11 @@ uint16_t f2bf(float f) {   // round to nearest even
 }
 }  // namespace
 
-int main() {
-    constexpr int HC = 4, n = 2560, rank = 320, NI = 4, W4 = HC * n;
+int run_shape(const int n, const int rank) {
+    constexpr int HC = 4, NI = 4;
+    const int W4 = HC * n;
     const float eps = 1e-6f;
+    std::printf("n %d, rank %d\n", n, rank);
     std::mt19937 rng(5);
     std::normal_distribution<float> nd(0.0f, 1.0f);
     // weights: down Q8P [rank][W4] + fp16 scales per 32; inject BF16 [NI][W4]; up BF16 [W4][rank]
@@ -214,6 +216,16 @@ int main() {
         cudaFree(dco);
         cudaFree(dci);
     }
-    std::printf("weights %.2f MB per mix\n%s\n", set_bytes / 1e6, fail ? "FAILED" : "all passed");
+    std::printf("weights %.2f MB per mix\n", set_bytes / 1e6);
+    for (char* p : sets) cudaFree(p);
+    for (float* p : {dx, dwn, xn, part, mixed, inject}) cudaFree(p);
+    cudaStreamDestroy(st);
+    return fail;
+}
+
+int main() {
+    // Flash-Next (the v2 up kernel, rank 320) and Qwen4-35B-A3B (the v1 up kernel)
+    const int fail = run_shape(2560, 320) + run_shape(2048, 256);
+    std::printf("%s\n", fail ? "FAILED" : "all passed");
     return fail ? 1 : 0;
 }

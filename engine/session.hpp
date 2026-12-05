@@ -28,7 +28,8 @@ struct SessionOptions {
     std::string mtp;                  // the MTP draft GGUF ("" = no speculation)
     std::string draft_vocab;          // token ranking for the head's trimmed LM head ("" = full)
     int draft_vocab_n = 32768;
-    int mtp_bits = 2;                 // the head's experts: 8, 4 or 2 (2 frees VRAM for cache slots; same acceptance, sw65)
+    int mtp_bits = 0;                 // the head's experts: 8, 4 or 2; 0 = 2 for a Q2_0 target (frees VRAM for cache slots; same
+                                      // acceptance, sw65), 8 otherwise (Qwen4-35B-A3B: 2.02 against 1.88 tokens per round, sw135)
     int spec_k = 2;                   // drafts per round (0 = plain decoding)
     int max_ctx = 262144;
     bool kv_q8 = true;

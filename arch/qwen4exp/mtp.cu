@@ -221,6 +221,9 @@ MtpHead::MtpHead(const Gguf& g, const Spec& target, const GpuWeights& target_w, 
                  bool kv_q8, int kv_hot_blocks, int expert_bits)
     : s_(target), ts_(target), tw_(target_w), max_batch_(max_batch), stream_(stream) {
     if (g.get_string("general.architecture") != "qwen4exp") throw std::runtime_error("MTP: the draft GGUF is not qwen4exp");
+    // 0: Q2_0 next to a Q2_0 target (Flash-Next: frees cache slots at no acceptance cost, sw65), Q8_0
+    // otherwise (Qwen4-35B-A3B: the smaller head loses acceptance at Q2_0, sw135)
+    if (expert_bits == 0) expert_bits = target.experts_q2_0() ? 2 : 8;
     // the draft block is the one with nextn tensors; the borrowed embedding and head are skipped
     static const std::regex blk(R"(^blk\.(\d+)\.(.+)$)");
     il_ = -1;

@@ -203,8 +203,75 @@ struct WQ8P {
     }
 };
 
-template <int TT, typename WD>
-__global__ void k_hc_down(const float* x, const float* w_norm, WD Wd, const uint16_t* Wi, float* xn_out,
+// ggml Q8_0 read in place (Qwen4-35B-A3B's hc down and inject): 34-byte blocks of 32 (fp16 d, then
+// 32 int8), 8 values at a time (8-aligned, inside one block). The blocks are 2-byte aligned, so the
+// 8 codes come as four 16-bit loads; Raw keeps them packed (the v2 down kernel holds 24 per thread).
+struct WQ8_0 {
+    const uint8_t* w;
+    struct Raw {
+        uint2 q;
+        __half d;
+    };
+    __device__ __forceinline__ Raw load(size_t e) const {
+        const uint8_t* b = w + (e / 32) * 34;
+        const uint16_t* q = reinterpret_cast<const uint16_t*>(b + 2 + e % 32);
+        Raw r;
+        r.q.x = uint32_t(__ldg(q)) | (uint32_t(__ldg(q + 1)) << 16);
+        r.q.y = uint32_t(__ldg(q + 2)) | (uint32_t(__ldg(q + 3)) << 16);
+        r.d = __ldg(reinterpret_cast<const __half*>(b));
+        return r;
+    }
+    __device__ __forceinline__ static void dec(const Raw& u, float (&v)[8]) {
+        const float sc = __half2float(u.d);
+#pragma unroll
+        for (int k = 0; k < 4; ++k) {
+            v[k] = float(int8_t(u.q.x >> (8 * k))) * sc;
+            v[4 + k] = float(int8_t(u.q.y >> (8 * k))) * sc;
+        }
+    }
+    __device__ __forceinline__ void get8(size_t e, float (&v)[8]) const { dec(load(e), v); }
+};
+
+// ggml Q6_K read in place (Qwen4-35B-A3B's hc up: rows of 256 = one block): 210-byte blocks of 256
+// (ql[128], qh[64], int8 scales[16], fp16 d), as ggml's dequantize_row_q6_K. 8 values at a time
+// (8-aligned): one quarter of a half block, one 16-value scale; codes by 16-bit loads (2-byte
+// aligned blocks), kept packed in Raw.
+struct WQ6K {
+    const uint8_t* w;
+    struct Raw {
+        uint2 ql, qh;
+        float d;
+        int shifts;   // low-nibble shift | high-bits shift << 8
+    };
+    __device__ __forceinline__ static uint2 ld8(const uint8_t* p) {
+        const uint16_t* q = reinterpret_cast<const uint16_t*>(p);
+        return uint2{uint32_t(__ldg(q)) | (uint32_t(__ldg(q + 1)) << 16), uint32_t(__ldg(q + 2)) | (uint32_t(__ldg(q + 3)) << 16)};
+    }
+    __device__ __forceinline__ Raw load(size_t e) const {
+        const uint8_t* b = w + (e / 256) * 210;
+        const int el = int(e % 256), h = el / 128, q4 = (el % 128) / 32, l = el % 32;
+        Raw r;
+        r.ql = ld8(b + 64 * h + (q4 & 1) * 32 + l);
+        r.qh = ld8(b + 128 + 32 * h + l);
+        r.d = __half2float(__ldg(reinterpret_cast<const __half*>(b + 208))) * float(int8_t(__ldg(b + 192 + 8 * h + l / 16 + 2 * q4)));
+        r.shifts = (q4 >= 2 ? 4 : 0) | ((2 * q4) << 8);
+        return r;
+    }
+    __device__ __forceinline__ static void dec(const Raw& u, float (&v)[8]) {
+        const int ls = u.shifts & 0xff, hs = u.shifts >> 8;
+#pragma unroll
+        for (int k = 0; k < 8; ++k) {
+            const uint32_t lw = k < 4 ? u.ql.x : u.ql.y, hw = k < 4 ? u.qh.x : u.qh.y;
+            const int sh = 8 * (k & 3);
+            const int q = int((lw >> (sh + ls)) & 0xF) | (int((hw >> (sh + hs)) & 3) << 4);
+            v[k] = u.d * float(q - 32);
+        }
+    }
+    __device__ __forceinline__ void get8(size_t e, float (&v)[8]) const { dec(load(e), v); }
+};
+
+template <int TT, typename WD, typename WI>
+__global__ void k_hc_down(const float* x, const float* w_norm, WD Wd, WI wi, float* xn_out,
                           float* part, int n, int rank, int n_inject, float eps) {
     extern __shared__ __align__(16) float xs[];   // [TT][n]
     const int g = blockIdx.y, hc = gridDim.y, rows = rank + n_inject;
@@ -224,7 +291,6 @@ __global__ void k_hc_down(const float* x, const float* w_norm, WD Wd, const uint
     const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31, r = blockIdx.x * (blockDim.x >> 5) + warp;
     if (r >= rows) return;
     const size_t hcn = size_t(hc) * n;
-    const WBf16 wi{Wi};
     const size_t e0 = (r < rank ? size_t(r) : size_t(r - rank)) * hcn + size_t(g) * n;
     float acc[TT];
 #pragma unroll
@@ -257,8 +323,8 @@ __global__ void k_hc_down(const float* x, const float* w_norm, WD Wd, const uint
 // n / 256 <= kHcDownMaxK. The inject rows (BF16, r >= rank, whole warps since rank % RPW == 0)
 // take the plain loop.
 constexpr int kHcDownMaxK = 12, kHcDownWarps = 8, kHcDownRpw = 2;
-template <int TT, typename WD>
-__global__ void __launch_bounds__(32 * kHcDownWarps) k_hc_down2(const float* x, const float* w_norm, WD Wd, const uint16_t* Wi,
+template <int TT, typename WD, typename WI>
+__global__ void __launch_bounds__(32 * kHcDownWarps) k_hc_down2(const float* x, const float* w_norm, WD Wd, WI wi,
                                                                 float* xn_out, float* part, int n, int rank, int n_inject, float eps,
                                                                 const float* cout, const float* cinj, float* wv_out) {
     constexpr int RPW = kHcDownRpw, NW = kHcDownWarps;
@@ -338,7 +404,6 @@ __global__ void __launch_bounds__(32 * kHcDownWarps) k_hc_down2(const float* x, 
                 }
             }
     } else {
-        const WBf16 wi{Wi};
 #pragma unroll
         for (int j = 0; j < RPW; ++j) {
             if (r0 + j >= rows) break;
@@ -529,14 +594,14 @@ struct HcComb {
     const float* inj = nullptr;
 };
 
-template <int TT, typename WD, typename WU>
-void hc_fused_launch(const float* x, const float* w_norm, WD Wd, const uint16_t* Wi, WU Wu, float* xn, float* part, float* mixed,
+template <int TT, typename WD, typename WI, typename WU>
+void hc_fused_launch(const float* x, const float* w_norm, WD Wd, WI Wi, WU Wu, float* xn, float* part, float* mixed,
                      float* inject, int n, int hc, int rank, int n_inj, float eps, cudaStream_t st, HcComb comb = {}) {
     const int rows = rank + n_inj;
     const size_t smem = size_t(TT) * n * 4;
     static bool attr = false;
     if (!attr && smem > 48 * 1024) {
-        ck(cudaFuncSetAttribute(k_hc_down<TT, WD>, cudaFuncAttributeMaxDynamicSharedMemorySize, 96 * 1024), "hc_down smem");
+        ck(cudaFuncSetAttribute(k_hc_down<TT, WD, WI>, cudaFuncAttributeMaxDynamicSharedMemorySize, 96 * 1024), "hc_down smem");
         attr = true;
     }
     // the v2 kernels (sw75) and the folded combine (sw78) where the shape allows; the first
@@ -552,14 +617,14 @@ void hc_fused_launch(const float* x, const float* w_norm, WD Wd, const uint16_t*
     if (down2) {
         static bool attr2 = false;
         if (!attr2 && smem > 48 * 1024) {
-            ck(cudaFuncSetAttribute(k_hc_down2<TT, WD>, cudaFuncAttributeMaxDynamicSharedMemorySize, 96 * 1024), "hc_down2 smem");
+            ck(cudaFuncSetAttribute(k_hc_down2<TT, WD, WI>, cudaFuncAttributeMaxDynamicSharedMemorySize, 96 * 1024), "hc_down2 smem");
             attr2 = true;
         }
         constexpr int per = kHcDownWarps * kHcDownRpw;
-        k_hc_down2<TT, WD><<<dim3((rows + per - 1) / per, hc), 32 * kHcDownWarps, smem, st>>>(x, w_norm, Wd, Wi, xn, part, n, rank, n_inj, eps,
+        k_hc_down2<TT, WD, WI><<<dim3((rows + per - 1) / per, hc), 32 * kHcDownWarps, smem, st>>>(x, w_norm, Wd, Wi, xn, part, n, rank, n_inj, eps,
                                                                                         comb.out, comb.inj, wv);
     } else
-        k_hc_down<TT, WD><<<dim3((rows + 15) / 16, hc), 512, smem, st>>>(x, w_norm, Wd, Wi, xn, part, n, rank, n_inj, eps);
+        k_hc_down<TT, WD, WI><<<dim3((rows + 15) / 16, hc), 512, smem, st>>>(x, w_norm, Wd, Wi, xn, part, n, rank, n_inj, eps);
     if (upv2) {
         // a programmatic dependent of k_hc_down2. One token: weights loaded before the wait; windows:
         // after the preamble (earlier loads were slower there; test_hc_decode, sw75)
@@ -643,7 +708,7 @@ void hc_decode_raw(int T, float* x, const float* w_norm, const void* down_q8p, c
     const int8_t* q = static_cast<const int8_t*>(down_q8p);
     const WQ8P wd{q, reinterpret_cast<const __half*>(q + size_t(rank) * 4 * n)};
     const WBf16 wu{static_cast<const uint16_t*>(up_bf16)};
-    const uint16_t* wi = static_cast<const uint16_t*>(inject_bf16);
+    const WBf16 wi{static_cast<const uint16_t*>(inject_bf16)};
     switch (T) {
         case 1: hc_fused_launch<1>(x, w_norm, wd, wi, wu, xn, part, mixed, inject, n, 4, rank, 4, eps, st, cb); break;
         case 2: hc_fused_launch<2>(x, w_norm, wd, wi, wu, xn, part, mixed, inject, n, 4, rank, 4, eps, st, cb); break;
@@ -684,10 +749,15 @@ void hc_mix_impl(const BlockCtx& c, int il, int which, float* x, const float* co
     // paths multiply a BF16 copy dequantized into scratch below
     const bool q8d = w_down.type == kTypeQ8P, q8u = w_up.type == kTypeQ8P;
     const bool bf_or_q8 = (w_down.type == kBF16 || q8d) && (w_up.type == kBF16 || q8u);
+    // ggml-typed hc read in place by the fused decode kernels (Qwen4-35B-A3B: Q8_0 down and inject,
+    // Q6_K or Q8_0 up; exact, no conversion). The prefill and generic paths multiply them as they are.
+    const bool native = w_down.type == ggml_type::kQ8_0 && (!w_inj || w_inj->type == ggml_type::kQ8_0) &&
+                        (w_up.type == ggml_type::kQ8_0 || (w_up.type == ggml_type::kQ6_K && s.hc_rank % 256 == 0)) && hcd % 32 == 0;
     const bool v4 = n % 4 == 0 && n / 4 <= 1024 && (n / 4) % 32 == 0;
     const bool prefill_bf16 = v4 && T >= kGemmMinTokens && bf_or_q8 && (!w_inj || w_inj->type == kBF16);
     const bool decode_fused = T <= 4 && hc == 4 && s.hc_rank % 64 == 0 && T * s.hc_rank <= 4096 && n % 8 == 0 &&
-                              size_t(T) * n * 4 <= 96 * 1024 && bf_or_q8 && (!w_inj || w_inj->type == kBF16);
+                              size_t(T) * n * 4 <= 96 * 1024 &&
+                              ((bf_or_q8 && (!w_inj || w_inj->type == kBF16)) || native);
     if (comb_out && !(prefill_bf16 && hc == 4) && !decode_fused) {   // not fused: the combine first
         hc_combine(c, x, comb_out, comb_inject, T);
         comb_out = nullptr;
@@ -697,7 +767,7 @@ void hc_mix_impl(const BlockCtx& c, int il, int which, float* x, const float* co
         // gated mean in another, each weight read once for the T tokens
         const int n_inj = w_inj ? hc : 0;
         float* part = lo;   // [T][hc][rows], fits: lo is followed by gate [T][hcd]
-        const uint16_t* wi = w_inj ? static_cast<const uint16_t*>(w_inj->dev) : nullptr;
+        const uint16_t* wi_bf = w_inj ? static_cast<const uint16_t*>(w_inj->dev) : nullptr;
         auto q8p = [](const GpuTensor& t) {
             const int8_t* q = static_cast<const int8_t*>(t.dev);
             return WQ8P{q, reinterpret_cast<const __half*>(q + size_t(t.rows()) * t.cols())};
@@ -708,10 +778,23 @@ void hc_mix_impl(const BlockCtx& c, int il, int which, float* x, const float* co
             const float* wn = static_cast<const float*>(w_norm.dev);
             const float eps = float(s.rms_eps);
             const HcComb cb{comb_out ? x : nullptr, comb_out, comb_inject};
-            if (q8d && q8u) hc_fused_launch<TT>(x, wn, q8p(w_down), wi, q8p(w_up), xn, part, mixed, inject, n, hc, s.hc_rank, n_inj, eps, c.stream, cb);
-            else if (q8d) hc_fused_launch<TT>(x, wn, q8p(w_down), wi, bf(w_up), xn, part, mixed, inject, n, hc, s.hc_rank, n_inj, eps, c.stream, cb);
-            else if (q8u) hc_fused_launch<TT>(x, wn, bf(w_down), wi, q8p(w_up), xn, part, mixed, inject, n, hc, s.hc_rank, n_inj, eps, c.stream, cb);
-            else hc_fused_launch<TT>(x, wn, bf(w_down), wi, bf(w_up), xn, part, mixed, inject, n, hc, s.hc_rank, n_inj, eps, c.stream, cb);
+            auto go = [&](auto wi) {
+                if (q8d && q8u) hc_fused_launch<TT>(x, wn, q8p(w_down), wi, q8p(w_up), xn, part, mixed, inject, n, hc, s.hc_rank, n_inj, eps, c.stream, cb);
+                else if (q8d) hc_fused_launch<TT>(x, wn, q8p(w_down), wi, bf(w_up), xn, part, mixed, inject, n, hc, s.hc_rank, n_inj, eps, c.stream, cb);
+                else if (q8u) hc_fused_launch<TT>(x, wn, bf(w_down), wi, q8p(w_up), xn, part, mixed, inject, n, hc, s.hc_rank, n_inj, eps, c.stream, cb);
+                else hc_fused_launch<TT>(x, wn, bf(w_down), wi, bf(w_up), xn, part, mixed, inject, n, hc, s.hc_rank, n_inj, eps, c.stream, cb);
+            };
+            if (native) {
+                const WQ8_0 wd{static_cast<const uint8_t*>(w_down.dev)}, wi{w_inj ? static_cast<const uint8_t*>(w_inj->dev) : nullptr};
+                if (w_up.type == ggml_type::kQ6_K)
+                    hc_fused_launch<TT>(x, wn, wd, wi, WQ6K{static_cast<const uint8_t*>(w_up.dev)}, xn, part, mixed, inject, n, hc, s.hc_rank,
+                                        n_inj, eps, c.stream, cb);
+                else
+                    hc_fused_launch<TT>(x, wn, wd, wi, WQ8_0{static_cast<const uint8_t*>(w_up.dev)}, xn, part, mixed, inject, n, hc, s.hc_rank,
+                                        n_inj, eps, c.stream, cb);
+            } else {
+                go(WBf16{wi_bf});
+            }
         };
         switch (T) {
             case 1: run(std::integral_constant<int, 1>{}); break;
