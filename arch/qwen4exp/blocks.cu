@@ -246,30 +246,52 @@ __device__ __forceinline__ float q3k_value(const uint8_t* table, int32_t row, in
                            : (sc[is - 8] >> 4) | (((sc[is - 4] >> 6) & 3) << 4);
     return __half2float(*reinterpret_cast<const __half*>(b + 108)) * float(us - 32) * float(q - 4);
 }
-// one Q3_K row per token (row t: token dp[t ? 2 + t : 0], see BlockCtx::dparams) to float; one
-// thread per element
-__global__ void k_embed_q3k(const uint8_t* table, const int32_t* dp, float* out, int K) {
+// element e (of K) of row `row` of a Q5_K table, to float (176-byte blocks of 256 values: d and
+// dmin fp16, 12 bytes of 6-bit scales and mins, 32 bytes of high bits, 128 of low nibbles), as
+// ggml's dequantize_row_q5_K (MIT)
+__device__ __forceinline__ float q5k_value(const uint8_t* table, int32_t row, int e, int K) {
+    const uint8_t* b = table + (size_t(row) * (K / 256) + e / 256) * 176;
+    const int el = e % 256, g = el / 64, half = (el % 64) / 32, l = el % 32, is = 2 * g + half;
+    const uint8_t *sc = b + 4, *qh = b + 16, *qs = b + 48;
+    int sv, mv;
+    if (is < 4) {
+        sv = sc[is] & 63;
+        mv = sc[is + 4] & 63;
+    } else {
+        sv = (sc[is + 4] & 0xF) | ((sc[is - 4] >> 6) << 4);
+        mv = (sc[is + 4] >> 4) | ((sc[is] >> 6) << 4);
+    }
+    const int q = (half ? qs[32 * g + l] >> 4 : qs[32 * g + l] & 0xF) | (((qh[l] >> is) & 1) << 4);
+    const float d = __half2float(*reinterpret_cast<const __half*>(b)), dmin = __half2float(*reinterpret_cast<const __half*>(b + 2));
+    return d * float(sv) * float(q) - dmin * float(mv);
+}
+__device__ __forceinline__ float embed_value(bool q5k, const uint8_t* table, int32_t row, int e, int K) {
+    return q5k ? q5k_value(table, row, e, K) : q3k_value(table, row, e, K);
+}
+// one Q3_K or Q5_K row per token (row t: token dp[t ? 2 + t : 0], see BlockCtx::dparams) to
+// float; one thread per element
+__global__ void k_embed_q3k(const uint8_t* table, const int32_t* dp, float* out, int K, bool q5k) {
     const int e = blockIdx.x * blockDim.x + threadIdx.x, t = blockIdx.y;
-    if (e < K) out[size_t(t) * K + e] = q3k_value(table, dp[t ? 2 + t : 0], e, K);
+    if (e < K) out[size_t(t) * K + e] = embed_value(q5k, table, dp[t ? 2 + t : 0], e, K);
 }
 // the same for many tokens: row t (blockIdx.y) of token tokens[t]
-__global__ void k_embed_q3k_tok(const uint8_t* table, const int32_t* tokens, float* out, int K) {
+__global__ void k_embed_q3k_tok(const uint8_t* table, const int32_t* tokens, float* out, int K, bool q5k) {
     const int e = blockIdx.x * blockDim.x + threadIdx.x, t = blockIdx.y;
-    if (e < K) out[size_t(t) * K + e] = q3k_value(table, tokens[t], e, K);
+    if (e < K) out[size_t(t) * K + e] = embed_value(q5k, table, tokens[t], e, K);
 }
 }  // namespace
 
 bool embed_graph_capable(const GpuWeights& w) {
     const GpuTensor& e = w.get("token_embd.weight");
-    return e.type == ggml_type::kQ3_K && e.cols() % 256 == 0;
+    return (e.type == ggml_type::kQ3_K || e.type == ggml_type::kQ5_K) && e.cols() % 256 == 0;
 }
 
 void embed(const BlockCtx& c, const int32_t* tokens, int T, float* out) {
     const GpuTensor& e = c.w.get("token_embd.weight");
     if (c.dparams) {   // graph mode: the token id is on the device
-        if (T > kMaxGraphTokens || !embed_graph_capable(c.w)) throw std::runtime_error("embed: graph mode needs <= 8 tokens and a Q3_K table");
+        if (T > kMaxGraphTokens || !embed_graph_capable(c.w)) throw std::runtime_error("embed: graph mode needs <= 8 tokens and a Q3_K or Q5_K table");
         k_embed_q3k<<<dim3(unsigned((e.cols() + 255) / 256), T), 256, 0, c.stream>>>(static_cast<const uint8_t*>(e.dev), c.dparams, out,
-                                                                          int(e.cols()));
+                                                                          int(e.cols()), e.type == ggml_type::kQ5_K);
         ck(cudaGetLastError(), "embed");
         return;
     }
@@ -282,7 +304,7 @@ void embed(const BlockCtx& c, const int32_t* tokens, int T, float* out) {
         }
         ck(cudaMemcpyAsync(bs.tok_dev, tokens, size_t(T) * 4, cudaMemcpyHostToDevice, c.stream), "tokens to device");
         k_embed_q3k_tok<<<dim3(unsigned((e.cols() + 255) / 256), T), 256, 0, c.stream>>>(static_cast<const uint8_t*>(e.dev), bs.tok_dev, out,
-                                                                                       int(e.cols()));
+                                                                                       int(e.cols()), e.type == ggml_type::kQ5_K);
         ck(cudaGetLastError(), "embed");
         return;
     }

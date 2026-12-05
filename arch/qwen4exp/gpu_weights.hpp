@@ -56,6 +56,7 @@ public:
     double load_seconds() const { return seconds_; }
 
 private:
+    void split_fused();
     void* base_ = nullptr;
     std::vector<void*> host_bufs_;   // pinned mapped host memory of host-resident tensors
     size_t total_ = 0;

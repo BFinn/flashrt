@@ -215,7 +215,44 @@ void GpuWeights::load(const Gguf& g, const WeightPlan& plan, bool q3r_on) {
         }
     }
     ck(cudaStreamSynchronize(st), "cudaStreamSynchronize");   // the staging resources go with `cleanup`
+    split_fused();
     seconds_ = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+}
+
+// Fused tensors of newer qwen4exp GGUFs (llama.cpp's create_merged): blk.N.attn_qkv_gate is
+// [attn_qkv rows | attn_gate rows] (the gate has value_dim rows, the columns of ssm_out) and
+// blk.N.ssm_beta_alpha is [ssm_beta rows | ssm_alpha rows] (n_v_heads each). Their parts are
+// registered as row-range views under the split names the kernels look up; ggml rows are
+// contiguous, so a view is an offset. Each view reads past its last row into the next part or the
+// slot's padding, which the kernels allow (they discard those rows).
+void GpuWeights::split_fused() {
+    std::vector<std::pair<std::string, GpuTensor>> add;
+    for (const auto& [name, t] : tensors_) {
+        const bool qkvg = name.size() > 21 && name.compare(name.size() - 21, 21, ".attn_qkv_gate.weight") == 0;
+        const bool ba = name.size() > 22 && name.compare(name.size() - 22, 22, ".ssm_beta_alpha.weight") == 0;
+        if (!qkvg && !ba) continue;
+        const std::string prefix = name.substr(0, name.rfind(qkvg ? ".attn_qkv_gate.weight" : ".ssm_beta_alpha.weight") + 1);
+        const uint64_t rb = ggml_type::row_bytes(t.type, t.cols());
+        if (!rb || t.dims.size() != 2) throw std::runtime_error("GpuWeights: cannot split fused tensor " + name);
+        int64_t rows_b;
+        if (qkvg) {
+            const GpuTensor* out = find(prefix + "ssm_out.weight");
+            if (!out) throw std::runtime_error("GpuWeights: " + name + " without " + prefix + "ssm_out.weight");
+            rows_b = out->cols();
+        } else {
+            rows_b = t.rows() / 2;
+        }
+        const int64_t rows_a = t.rows() - rows_b;
+        if (rows_a <= 0 || rows_b <= 0) throw std::runtime_error("GpuWeights: bad split of " + name);
+        const char* na = qkvg ? "attn_qkv.weight" : "ssm_beta.weight";
+        const char* nb = qkvg ? "attn_gate.weight" : "ssm_alpha.weight";
+        GpuTensor a{t.dev, t.type, {t.cols(), rows_a}, size_t(rb * rows_a)};
+        GpuTensor b{static_cast<char*>(t.dev) + rb * rows_a, t.type, {t.cols(), rows_b}, size_t(rb * rows_b)};
+        add.emplace_back(prefix + na, std::move(a));
+        add.emplace_back(prefix + nb, std::move(b));
+    }
+    for (auto& [n, t] : add)
+        if (!tensors_.emplace(n, std::move(t)).second) throw std::runtime_error("GpuWeights: both fused and split tensors for " + n);
 }
 
 const GpuTensor* GpuWeights::find(const std::string& name) const {
