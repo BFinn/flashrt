@@ -12,6 +12,19 @@ Decisions (owner, 2026-12-05):
    up front.
 4. Version control synced first (done: laptop and cooper both at `f3a7b80` on `main`).
 
+Progress:
+- **2026-12-05, sw134** (`bench/results/2026-12-05-sw134-qwen4-first-light`): Phase 1's gate is met
+  for UD-IQ4_XS. flashrt loads the GGUF (NextN in the trunk skipped; fused attn_qkv_gate,
+  ssm_beta_alpha and hc down_inject split into views; Q5_K embedding gather), runs the IQ4_XS/Q4_K
+  experts in ggml layout (decode: `kernels/cuda/moe_ggml`, every miss over PCIe; prefill: grouped
+  MMQ on gate/up/down planes). At 2K: decode 144.0-144.6 tok/s, prefill 4,241 tok/s, against
+  llama.cpp's 110.0 and 1,855 (`-ncmoe 10`). Cache 78.5% of experts, hit rate 99.86%. KLD 0.0154
+  (decode) / 0.0168 (prefill), inside llama.cpp's own spread on this model (0.0147-0.0177); the
+  gate for this model is set from those rows.
+- Next (Phase 3 items, in order): the MTP head (the separate Q8_0 GGUF; the Flash-Next draft-vocab
+  ranking applies: the token lists hash identically); the fused hc decode kernels for these hc
+  types (Q8_0 down/inject, Q6_K up); depth runs (window 9); server smoke with the Qwen4 template.
+
 ## 1. What we are dealing with
 
 **Model** (`Qwen/Qwen4-35B-A3B`, released 2026-12-03; GGUF `general.architecture = qwen4exp`,
