@@ -1,0 +1,23 @@
+expert arena registered in 0.4 s
+KV cache: q8_0
+MTP draft head: layer 40, 491 MiB of weights in VRAM, 2 drafts per verify round
+VRAM before prefill: 12737 MiB free
+prefill chunk: 2048 tokens (auto; estimated 1761 MiB)
+  chunk at      0: 2048 tokens in 0.52 s (3975 tok/s)
+prefill: 2048 tokens in 0.5 s (3974.9 tok/s, chunks of 2048, experts streamed to the GPU)
+VRAM after prefill: 4773 MiB used, 11067 MiB free (chunk buffers 1576 MiB)
+MTP draft vocabulary: 32862 tokens (32768 ranked, 94 from the prompt)
+expert cache: 7632 slots (74.5% of experts), filled in 0.3 s from 12659 MiB free
+adaptive cache: decayed LFU, admit 1.00, margin 1.20, swap budget 64, seed scale 0.030 (set up in 0.0 s)
+drafts: the head's argmax, kept while the sampled token equals them
+decode: 128 tokens at depth 2048 in 0.68 s: 189.53 tok/s (speculative, MTP drafts), window 1, hit rate 99.69%, swaps 51
+decode: 128 tokens at depth 2176 in 0.64 s: 200.50 tok/s (speculative, MTP drafts), window 2, hit rate 99.81%, swaps 76
+decode: 129 tokens at depth 2304 in 0.64 s: 202.31 tok/s (speculative, MTP drafts), window 3, hit rate 99.80%, swaps 109
+expert cache hit rate 99.77% (188677 hits, 443 misses: 0 on the CPU, 443 read over PCIe)
+host per token: 3.76 ms waiting for routing, 0.01 ms running misses
+misses per layer: count (share of layers) and mean host miss time
+   0 : 100.0%     0.4 us
+CUDA graphs: on (1 capture(s))
+speculative: 197 rounds, 1.954 tokens per round, 2.00 drafts verified per round; accepted drafts: 0:28.9% 1:46.7% 2:24.4%
+  per round: draft 1.56 ms, verify 8.09 ms, commit 0.26 ms
+tokens: 279 2982 314 6278 243693 16355 1116 321 1179 310 279 9897 1116 3043 279 6278 3177 314 25701 641 733 220 22 18

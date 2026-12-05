@@ -1,0 +1,17 @@
+KV cache: q8_0, hot set 0 blocks per layer
+fast path: 5118 cache slots (50.0% of experts), adaptive cache
+chunk 0 pos  5120: 1024 scored, mean KLD 0.01596, same top 93.16%, 510.5 tok/s
+chunk 0 pos  6144: 2048 scored, mean KLD 0.01559, same top 94.29%, 330.2 tok/s
+chunk 0 pos  7168: 3072 scored, mean KLD 0.01587, same top 94.43%, 260.8 tok/s
+chunk 0 pos  8191: 4095 scored, mean KLD 0.01551, same top 94.36%, 224.5 tok/s
+fast path: 5109 cache slots (49.9% of experts), adaptive cache
+chunk 1 pos  5120: 5119 scored, mean KLD 0.01554, same top 94.37%, 290.2 tok/s
+chunk 1 pos  6144: 6143 scored, mean KLD 0.01576, same top 94.66%, 263.0 tok/s
+chunk 1 pos  7168: 7167 scored, mean KLD 0.01630, same top 94.70%, 242.8 tok/s
+chunk 1 pos  8191: 8190 scored, mean KLD 0.01694, same top 94.70%, 227.8 tok/s
+
+fr_kld: 8190 tokens over 2 chunk(s) of 8192
+  PPL flashrt 5.2611, base 5.2440, ratio 1.00327
+  KLD mean 0.016944, median 0.005380, p99 0.175063, p99.9 0.525477, max 0.890692
+  same top token 94.701%
+  fast path: expert cache hit rate 97.26%, 71702 misses read over PCIe, 16335 swaps

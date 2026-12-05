@@ -1,0 +1,8 @@
+KV cache: q8_0, hot set 0 blocks per layer
+chunk 0 pos  8192: 4095 scored, mean KLD 0.01741, same top 94.41%, 1190.4 tok/s
+chunk 1 pos  8192: 8190 scored, mean KLD 0.01887, same top 94.76%, 1253.5 tok/s
+
+fr_kld: 8190 tokens over 2 chunk(s) of 8192
+  PPL flashrt 5.2530, base 5.2440, ratio 1.00172
+  KLD mean 0.018870, median 0.005893, p99 0.214432, p99.9 0.549382, max 2.360619
+  same top token 94.762%
