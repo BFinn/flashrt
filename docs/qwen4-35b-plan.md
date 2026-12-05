@@ -21,9 +21,15 @@ Progress:
   llama.cpp's 110.0 and 1,855 (`-ncmoe 10`). Cache 78.5% of experts, hit rate 99.86%. KLD 0.0154
   (decode) / 0.0168 (prefill), inside llama.cpp's own spread on this model (0.0147-0.0177); the
   gate for this model is set from those rows.
-- Next (Phase 3 items, in order): the MTP head (the separate Q8_0 GGUF; the Flash-Next draft-vocab
-  ranking applies: the token lists hash identically); the fused hc decode kernels for these hc
-  types (Q8_0 down/inject, Q6_K up); depth runs (window 9); server smoke with the Qwen4 template.
+- **2026-12-05, sw135** (`bench/results/2026-12-05-sw135-qwen4-decode`): the MTP head works unchanged
+  (separate Q8_0 GGUF, Flash-Next's draft-vocab ranking: identical token lists); spec 2 with Q8_0
+  head experts is best (now the default next to a non-Q2_0 target). The fused hc decode kernels read
+  the GGUF's Q8_0/Q6_K hc weights in place (exact; converting them at load was faster but failed the
+  band). At 2K: plain 152.6-153.4 tok/s (KLD 0.016944), MTP spec 2 194-216 tok/s; verify windows
+  exact. The server renders Qwen4's template ({% generation %} tags) and accepts its pre-tokenizer.
+- Next: depth runs (1K / 32K / 134K / 250K with Qwen4-tokenized prompts) and the server smoke on this
+  model; then the step's kernel count (1,851 per token, mostly 1-4 us): the shared expert into the
+  routed-expert launch, fewer Q8_1 quantizations, the routed kernels grouped per window.
 
 ## 1. What we are dealing with
 
