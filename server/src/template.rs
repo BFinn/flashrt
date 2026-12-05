@@ -72,6 +72,34 @@ fn raise_exception(msg: String) -> Result<JValue, Error> {
     Err(Error::new(ErrorKind::InvalidOperation, msg).with_source(Raised))
 }
 
+/// Hugging Face's `{% generation %}...{% endgeneration %}` (it marks the assistant tokens for
+/// return_assistant_tokens_mask; Qwen4-35B-A3B's template uses it) is not minijinja syntax. Its body
+/// renders as it is, so the tags become `{% if true %}` / `{% endif %}` with the same whitespace
+/// control.
+fn rewrite_generation_tags(src: &str) -> String {
+    let mut out = String::with_capacity(src.len());
+    let mut rest = src;
+    while let Some(i) = rest.find("{%") {
+        out.push_str(&rest[..i]);
+        let tag = &rest[i..];
+        let Some(end) = tag.find("%}") else {
+            out.push_str(tag);
+            return out;
+        };
+        let inner = &tag[2..end];
+        let (lead, body) = inner.strip_prefix('-').map_or(("", inner), |b| ("-", b));
+        let (body, trail) = body.strip_suffix('-').map_or((body, ""), |b| (b, "-"));
+        match body.trim() {
+            "generation" => out.push_str(&format!("{{%{lead} if true {trail}%}}")),
+            "endgeneration" => out.push_str(&format!("{{%{lead} endif {trail}%}}")),
+            _ => out.push_str(&tag[..end + 2]),
+        }
+        rest = &tag[end + 2..];
+    }
+    out.push_str(rest);
+    out
+}
+
 impl ChatTemplate {
     pub fn new(source: &str) -> Result<Self> {
         let mut env = Environment::new();
@@ -80,7 +108,7 @@ impl ChatTemplate {
         env.add_function("raise_exception", raise_exception);
         env.set_trim_blocks(true);
         env.set_lstrip_blocks(true);
-        env.add_template_owned("chat", source.to_string()).map_err(|e| anyhow!("chat template: {e}"))?;
+        env.add_template_owned("chat", rewrite_generation_tags(source)).map_err(|e| anyhow!("chat template: {e}"))?;
         Ok(Self { env })
     }
 
@@ -122,6 +150,17 @@ impl ChatTemplate {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn generation_tags_render_their_body() {
+        assert_eq!(rewrite_generation_tags("a{%- generation -%}b{% endgeneration %}c{{ x }}"), "a{%- if true -%}b{% endif %}c{{ x }}");
+        let t = ChatTemplate::new(
+            "{%- for m in messages -%}{{- m.role -}}:{%- generation -%}{{- m.content -}}{%- endgeneration -%};{%- endfor -%}",
+        )
+        .unwrap();
+        let out = t.render(&json!([{"role": "user", "content": "hi"}, {"role": "assistant", "content": "yo"}]), None, &Default::default()).unwrap();
+        assert_eq!(out, "user:hi;assistant:yo;");
+    }
 
     #[test]
     fn py_json_matches_python_dumps() {
