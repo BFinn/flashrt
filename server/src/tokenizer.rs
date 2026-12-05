@@ -64,10 +64,11 @@ impl Tokenizer {
         if model != "gpt2" {
             bail!("tokenizer model '{model}' is not supported (byte-level BPE only)");
         }
-        // the pre-tokenizer pattern is llama.cpp's for this type; another type tokenizes wrongly
+        // the pre-tokenizer pattern is llama.cpp's for this type; another type tokenizes wrongly.
+        // "qwen4" (Qwen4-35B-A3B) is the same pattern: llama.cpp maps it to LLAMA_VOCAB_PRE_TYPE_QWEN35.
         let pre = kv.get("tokenizer.ggml.pre").and_then(Value::as_str).unwrap_or("");
-        if pre != "qwen35" {
-            bail!("pre-tokenizer '{pre}' is not supported (only qwen35, whose pattern this tokenizer implements)");
+        if pre != "qwen35" && pre != "qwen4" {
+            bail!("pre-tokenizer '{pre}' is not supported (only qwen35 and qwen4, whose pattern this tokenizer implements)");
         }
         let tokens: Vec<&str> = kv
             .get("tokenizer.ggml.tokens")
@@ -479,6 +480,7 @@ mod tests {
             Tokenizer::from_gguf(&kv)
         };
         assert!(base("qwen35", Some(1)).is_ok());
+        assert!(base("qwen4", Some(1)).is_ok());
         assert!(base("qwen2", Some(1)).is_err());
         assert!(base("qwen35", None).is_err());
         assert!(base("qwen35", Some(256)).is_err());
