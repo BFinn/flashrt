@@ -1,0 +1,42 @@
+kernels 44622 (697/token); span 5487.5 us/token, kernel time 6297.0, gaps<50us 96.1, gaps>=50us 287.0, overlap 1192.6
+  advance  (per call)   duration  calls/tok  kernel   [advance: how far the last kernel end moves; sums to the span less big gaps]
+  sum of advances 5200.5 us/token
+  740.5 us   18.51      736.8 us   40.00  void mg::k_gate_up_sh< g128
+  634.4 us   15.86      870.4 us   40.00  void mul_mat_vec_q< g8192
+  501.0 us    6.26      494.2 us   80.00  void k_hc_down2< g33
+  466.2 us    5.76      906.5 us   81.00  void k_hc_up_mix2< g256
+  460.8 us  460.81      466.2 us    1.00  void mul_mat_vec_q< g248320
+  384.9 us    9.62      540.9 us   40.00  void mul_mat_vec_q< g2048
+  362.8 us    9.07      359.3 us   40.00  void mg::k_down_sh< g512
+  312.2 us    7.80      308.6 us   40.00  void k_router_route< g129
+  239.8 us    7.99      233.3 us   30.00  void mul_mat_vec_q< g4096
+  195.3 us    6.51      192.7 us   30.00  k_gdn_conv_ab g80
+  174.5 us    5.82      172.0 us   30.00  void k_gdn_delta_norm< g32
+  141.2 us   14.12      140.4 us   10.00  void k_attn_part< g33
+   71.6 us    1.79       68.2 us   40.00  k_moe_combine_db g8
+   59.1 us    5.91       55.1 us   10.00  k_attn_combine g16
+   55.0 us    2.75       54.8 us   20.00  void mul_mat_vec_q< g512
+   55.0 us    5.50       53.8 us   10.00  void k_idx_select< g8
+   45.1 us    4.51       44.2 us   10.00  void k_bf16_multi< g640
+   39.1 us   39.12       39.2 us    1.00  void mul_mat_vec_f<__nv_bfloat16, float,  g8192
+   33.4 us   33.40        5.3 us    1.00  k_embed_q3k g8
+   26.7 us    0.67      329.0 us   40.00  quantize_q8_1 g2
+   24.3 us    2.43       23.3 us   10.00  k_idx_scores128 g17
+   21.5 us    1.08       19.8 us   20.00  k_quant_q8 g2
+   21.4 us    2.14       20.5 us   10.00  void k_norm_rope<float> g2
+   21.2 us    2.12       20.4 us   10.00  void k_norm_rope<float> g16
+   15.8 us    1.58       15.0 us   10.00  void k_norm_rope<float> g4
+   15.5 us    5.18       15.2 us    3.00  k_grouped_rms_norm g4
+   13.7 us    1.37       12.7 us   10.00  k_idx_pool g1
+   13.6 us   13.63        5.1 us    1.00  k_argmax_cl g8
+   12.5 us    6.26        3.4 us    2.00  k_hc_combine g8
+   11.2 us   11.17       11.0 us    1.00  void mul_mat_vec_f<__nv_bfloat16, float,  g2048
+   10.1 us    1.01        9.1 us   10.00  k_idx_ring g1
+    6.0 us    6.04        5.8 us    1.00  void k_hc_down2< g32
+    5.7 us    0.57       56.5 us   10.00  quantize_q8_1 g16
+    3.0 us    3.05        2.9 us    1.00  k_ple_conv g64
+    2.4 us    2.36        2.3 us    1.00  k_ple_gate g4
+    1.1 us    1.14        1.1 us    1.00  void dequantize_block_iq4_nl<float> g8
+    1.1 us    1.06        0.9 us    1.00  k_ple_gated g8
+    0.9 us    0.94        0.8 us    1.00  k_hc_init g8
+    0.6 us    2.79        0.3 us    0.22  k_table_update g1

@@ -1,0 +1,19 @@
+START 12:06:20
+
+== decode 2K: rows per warp (gate GR, down DR) on/off in one process, 8 windows (12:06:20)
+g1d4: MoE rows on 193.27 194.31 194.70 193.90 | MoE rows off 198.21 197.37 198.19 198.35 
+g1d4-swap: MoE rows on 194.33 193.66 194.33 194.51 | MoE rows off 197.09 198.15 198.55 197.49 
+g1d2: MoE rows on 195.44 196.44 196.90 195.86 | MoE rows off 198.07 197.23 198.01 198.18 
+g1d2-swap: MoE rows on 195.48 194.98 196.41 196.61 | MoE rows off 195.88 196.79 198.43 197.22 
+g2d4: MoE rows on 190.52 193.14 193.39 192.67 | MoE rows off 197.81 197.02 197.76 197.90 
+g2d4-swap: MoE rows on 193.18 192.70 193.25 193.36 | MoE rows off 196.83 197.85 198.35 197.33 
+
+== MTP spec 2 (verify windows: T = 3), GR 1 DR 4 on/off, each order (12:07:56)
+mtp: MoE rows on 253.82 257.70 269.25 | MoE rows off 230.57 273.24 263.21 
+mtp-swap: MoE rows on 231.27 274.14 263.96 | MoE rows off 252.99 256.89 268.40 
+
+== exactness: KLD decode path and verify windows, GR 1 DR 4 (sw139: 0.016944 both) (12:08:25)
+decode:   KLD mean 0.016944, median 0.005380, p99 0.175063, p99.9 0.525477, max 0.890692
+win3:   KLD mean 0.016944, median 0.005380, p99 0.175063, p99.9 0.525477, max 0.890692
+ALLDONE 12:11:02
+RESTARTED_LIVE flashrt-server 12:11:02

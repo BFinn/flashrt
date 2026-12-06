@@ -2,7 +2,7 @@
 // fr_bench: decode speed of flashrt at a given depth.
 //
 //   fr_bench MODEL.gguf --ids PROMPT.txt --n-prompt N --gen G [--slots S] [--reserve-mib R]
-//            [--reference] [--workers W] [--no-doorbell] [--spin-us U] [--windows N] [--ple-ab] [--pdl-ab] [--ab-swap] [--trace FILE]
+//            [--reference] [--workers W] [--no-doorbell] [--spin-us U] [--windows N] [--ple-ab] [--pdl-ab] [--exp-ab] [--ab-swap] [--trace FILE]
 //            [--static-cache] [--swap-budget B] [--cache-admit A] [--cache-margin M] [--cache-seed-scale S] [--cache-tail-tokens N --cache-tail-weight W] [--pcie-frac F] [--save-state FILE | --load-state FILE] [--no-q3r]
 //            [--no-graphs] [--kv q8] [--kv-hot BLOCKS] [--count-half-life N] [--mtp DRAFT.gguf [--draft K | --spec K]]
 //
@@ -106,6 +106,7 @@ int main(int argc, char** argv) {
     int mtp_bits = 0;   // 0: MtpHead picks (2 for a Q2_0 target, else 8)
     int n_prompt = 1024, gen = 128, slots = 0, reserve_mib = 256, workers = 8, windows = 1;
     bool ple_ab = false;   // sw138: odd windows read the PLE rows from the SSD, even ones from RAM
+    bool exp_ab = false;   // sw140: odd windows without the code under test (kernels/cuda/pdl.h: exp_arm)
     bool pdl_ab = false;   // sw139: odd windows launch without the dependent launches, even ones with
     bool ab_swap = false;  // --ple-ab / --pdl-ab: the other arm first (a window's text, and so its
                            // draft acceptance, belongs to its position, so both orders are needed)
@@ -140,6 +141,7 @@ int main(int argc, char** argv) {
         else if (a == "--windows") windows = std::max(1, std::atoi(next()));
         else if (a == "--ple-ab") ple_ab = true;
         else if (a == "--pdl-ab") pdl_ab = true;
+        else if (a == "--exp-ab") exp_ab = true;
         else if (a == "--ab-swap") ab_swap = true;
         else if (a == "--trace") trace_path = next();
         else if (a == "--static-cache") adaptive = false;
@@ -577,8 +579,14 @@ int main(int argc, char** argv) {
             fwd.reset_graphs();
             if (mtp) mtp->reset_graphs();
         }
+        if (exp_ab) {
+            set_exp_arm(arm_a);
+            fwd.reset_graphs();
+            if (mtp) mtp->reset_graphs();
+        }
         const long hits0 = host.hits, misses0 = host.misses, gmiss0 = host.gpu_misses;
         const int depth = int(seq.size()) - 1;
+        fwd.reset_launch_timing();
         const auto td = Clock::now();
         int emitted = 0;
         while (spec_k > 0 && emitted < gen) {
@@ -709,6 +717,10 @@ int main(int argc, char** argv) {
         if (mgr) std::printf(", swaps %ld", cache_manager_stats(mgr).swaps);
         if (ple_ab) std::printf(", PLE from %s", fwd.ple_in_ram() ? "RAM" : "SSD");
         if (pdl_ab) std::printf(", PDL %s", pdl_enabled() ? "on" : "off");
+        if (exp_ab) std::printf(", experiment %s", exp_arm() ? "on" : "off");
+        if (fwd.launches())   // host time in cudaGraphLaunch per step (sw140)
+            std::printf(", graph launch %.1f + %.1f us", fwd.launch_us_pre() / fwd.launches(), fwd.launch_us_post() / fwd.launches());
+        fwd.reset_launch_timing();
         std::printf("\n");
     }
     cudaProfilerStop();

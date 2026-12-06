@@ -1,0 +1,31 @@
+WARNING: Device-side CUDA Event completion trace is currently enabled.
+         This may increase runtime overhead and the likelihood of false
+         dependencies across CUDA Streams. If you wish to avoid this, please
+         disable the feature with --cuda-event-trace=false.
+WARNING: CPU IP/backtrace sampling not supported, disabling.
+Try the 'nsys status --environment' command to learn more.
+
+WARNING: CPU context switch tracing not supported, disabling.
+Try the 'nsys status --environment' command to learn more.
+
+expert arena registered in 0.9 s
+flashrt: PLE table in RAM (10.73 GiB, 1.5 s)
+KV cache: q8_0
+MTP draft head: layer 40, 875 MiB of weights in VRAM, 2 drafts per verify round
+VRAM before prefill: 12347 MiB free
+prefill chunk: 2048 tokens (auto; estimated 1761 MiB)
+  chunk at      0: 2048 tokens in 0.54 s (3797 tok/s)
+prefill: 2048 tokens in 0.5 s (3796.9 tok/s, chunks of 2048, experts streamed to the GPU)
+VRAM after prefill: 5163 MiB used, 10677 MiB free (chunk buffers 1576 MiB)
+MTP draft vocabulary: 32862 tokens (32768 ranked, 94 from the prompt)
+expert cache: 7392 slots (72.2% of experts), filled in 0.3 s from 12269 MiB free
+adaptive cache: decayed LFU, admit 1.00, margin 1.20, swap budget 64, seed scale 0.030 (set up in 0.0 s)
+drafts: the head's argmax, kept while the sampled token equals them
+decode: 65 tokens at depth 2048 in 0.31 s: 210.03 tok/s (speculative, MTP drafts), swaps 21
+Capture range started in the application.
+Capture range ended in the application.
+Generating '/tmp/nsys-report-d851.qdstrm'
+[1/1] [0%                          ] prof-mtp.nsys-repProcessing events...
+[1/1] [0%                          ] prof-mtp.nsys-rep[1/1] [======35%                   ] prof-mtp.nsys-rep[1/1] [==============61%           ] prof-mtp.nsys-rep[1/1] [========================100%] prof-mtp.nsys-rep[1/1] [========================100%] prof-mtp.nsys-rep
+Generated:
+	$BENCH/sw140/prof-mtp.nsys-rep

@@ -56,8 +56,16 @@ Progress:
   the wait), bit-exact: decode at 2K +3.2% (197.5 against 191.4 in one process), 32K +2.5%, MTP +0.6%,
   Flash-Next +1.6%. The expert arena in 4 KiB pages: Flash-Next's start no longer takes memory
   pressure to ~50% (0.0%), decode no slower.
-- Next: deploy (the live server's restarts still spike); the chunk-boundary item; the MTP path's
-  kernels (draft head, verify windows) as dependents; the hc mix itself (~10 us a call for 4 MB).
+- **2026-12-07, sw140** (`bench/results/2026-12-07-sw140-prof`): the profile after sw139. No kernel is
+  instruction-bound (the experts' products issue ~0.6M warp-instructions a token, under 1 us), so no
+  assembly: the loss is the latency-bound chain (~525 GB/s average against ~900). fr_bench's MTP
+  drafter used the full LM head (`set_vocab` cleared its own ids; the engine was not affected):
+  fixed, fr_bench MTP spec 2 +10.8% (231.4 -> 256.4). The GDN decode's qkv and gate as one product of
+  the fused tensor, bit-exact: +0.9% (199.5 against 197.6). Dropped, all slower: L2 prefetch of the hc
+  weights ahead (-2.0%), several rows per warp in the MoE kernels (-0.7 to -2.4%). Verify windows run
+  the same kernels as plain steps; their extra cost is the MoE bytes of ~18-20 distinct experts.
+- Next: deploy (the live server's restarts still spike); the chunk-boundary item; the QSA layer's
+  q, k, v as one Q8_0 product (~0.5-1%); the hc mix's own critical path (~960 us a token for 320 MB).
 
 ## 1. What we are dealing with
 

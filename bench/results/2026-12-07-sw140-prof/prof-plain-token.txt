@@ -1,0 +1,141 @@
+   start     end   adv  name
+    0.00     7.30  7.30  k_embed_q3k g8
+    7.84     8.70  1.41  k_hc_init g8
+    8.93    14.82  6.11  void k_hc_down2< g33
+   10.11    20.38  5.57  void k_hc_up_mix2< g256
+   15.23    34.14 13.76  void mul_mat_vec_q< g8192
+   34.37    42.14  8.00  void mul_mat_vec_q< g4096
+   42.43    50.66  8.51  k_gdn_conv_ab g80
+   43.33    54.62  3.97  void k_gdn_delta_norm< g32
+   46.75    63.49  8.86  void mul_mat_vec_q< g2048
+   63.78    69.92  6.43  void k_hc_down2< g33
+   64.77    75.87  5.95  void k_hc_up_mix2< g256
+   73.06    81.57  5.70  void k_router_route< g129
+   76.03    98.78 17.22  void mg::k_gate_up_sh< g128
+   91.17    99.52  0.74  quantize_q8_1 g2
+   93.70   107.62  8.10  void mg::k_down_sh< g512
+  107.01   109.25  1.63  k_moe_combine_db g8
+  376.83   378.05 268.80  void dequantize_block_iq4_nl<float> g8
+  378.63   380.32  2.27  k_hc_combine g8
+  380.61   420.10 39.78  void mul_mat_vec_f<__nv_bfloat16, float,  g8192
+  421.35   432.39 12.29  void mul_mat_vec_f<__nv_bfloat16, float,  g2048
+  432.80   437.67  5.28  k_grouped_rms_norm g4
+  438.02   443.36  5.70  k_grouped_rms_norm g4
+  443.72   446.12  2.75  k_ple_gate g4
+  446.53   447.40  1.28  k_ple_gated g8
+  447.81   452.71  5.31  k_grouped_rms_norm g4
+  453.12   456.04  3.33  k_ple_conv g64
+  456.32   462.63  6.59  void k_hc_down2< g33
+  457.38   468.29  5.66  void k_hc_up_mix2< g256
+  462.82   481.99 13.70  void mul_mat_vec_q< g8192
+  482.24   490.08  8.10  void mul_mat_vec_q< g4096
+  490.34   498.28  8.19  k_gdn_conv_ab g80
+  491.40   502.47  4.19  void k_gdn_delta_norm< g32
+  494.88   511.40  8.93  void mul_mat_vec_q< g2048
+  511.62   517.86  6.46  void k_hc_down2< g33
+  512.61   523.97  6.11  void k_hc_up_mix2< g256
+  521.03   529.92  5.95  void k_router_route< g129
+  524.45   547.75 17.82  void mg::k_gate_up_sh< g128
+  539.62   548.52  0.77  quantize_q8_1 g2
+  542.60   556.84  8.32  void mg::k_down_sh< g512
+  555.84   558.34  1.50  k_moe_combine_db g8
+  556.74   563.72  5.38  void k_hc_down2< g33
+  557.73   569.61  5.89  void k_hc_up_mix2< g256
+  563.43   583.91 14.30  void mul_mat_vec_q< g8192
+  584.33   592.36  8.45  void mul_mat_vec_q< g4096
+  592.58   600.23  7.87  k_gdn_conv_ab g80
+  593.57   604.45  4.22  void k_gdn_delta_norm< g32
+  597.03   613.28  8.83  void mul_mat_vec_q< g2048
+  613.51   619.85  6.56  void k_hc_down2< g33
+  614.50   625.64  5.79  void k_hc_up_mix2< g256
+  623.01   631.37  5.73  void k_router_route< g129
+  625.83   649.28 17.92  void mg::k_gate_up_sh< g128
+  640.58   649.92  0.64  quantize_q8_1 g2
+  644.00   658.02  8.10  void mg::k_down_sh< g512
+  657.54   659.40  1.38  k_moe_combine_db g8
+  658.53   664.84  5.44  void k_hc_down2< g33
+  659.59   670.76  5.92  void k_hc_up_mix2< g256
+  664.97   691.69 20.93  void mul_mat_vec_q< g8192
+  691.94   694.85  3.17  void mul_mat_vec_q< g512
+  695.14   697.80  2.94  void mul_mat_vec_q< g512
+  698.02   700.33  2.53  void k_norm_rope<float> g16
+  698.95   702.12  1.79  void k_norm_rope<float> g2
+  699.85   702.79  0.67  k_quant_q8 g2
+  701.57   703.53  0.74  k_quant_q8 g2
+  703.91   708.04  4.51  void k_bf16_multi< g640
+  708.33   709.99  1.95  void k_norm_rope<float> g4
+  709.29   710.44  0.45  k_idx_pool g1
+  710.18   711.27  0.83  k_idx_ring g1
+  711.78   714.12  2.85  k_idx_scores128 g17
+  714.53   720.13  6.02  void k_idx_select< g8
+  720.36   734.89 14.75  void k_attn_part< g33
+  721.29   740.13  5.25  k_attn_combine g16
+  722.50   740.81  0.67  quantize_q8_1 g16
+  723.43   752.61 11.81  void mul_mat_vec_q< g2048
+  752.84   759.30  6.69  void k_hc_down2< g33
+  753.83   765.73  6.43  void k_hc_up_mix2< g256
+  762.89   771.65  5.92  void k_router_route< g129
+  765.25   789.00 17.34  void mg::k_gate_up_sh< g128
+  781.35   789.67  0.67  quantize_q8_1 g2
+  783.78   797.86  8.19  void mg::k_down_sh< g512
+  797.03   799.33  1.47  k_moe_combine_db g8
+  797.89   804.45  5.12  void k_hc_down2< g33
+  798.92   810.37  5.92  void k_hc_up_mix2< g256
+  804.33   824.10 13.73  void mul_mat_vec_q< g8192
+  824.33   832.36  8.26  void mul_mat_vec_q< g4096
+  832.65   840.68  8.32  k_gdn_conv_ab g80
+  833.54   844.71  4.03  void k_gdn_delta_norm< g32
+  837.67   853.64  8.93  void mul_mat_vec_q< g2048
+  853.93   860.23  6.59  void k_hc_down2< g33
+  854.98   866.50  6.27  void k_hc_up_mix2< g256
+  863.40   872.01  5.50  void k_router_route< g129
+  865.77   889.35 17.34  void mg::k_gate_up_sh< g128
+  881.51   890.05  0.70  quantize_q8_1 g2
+  884.17   898.12  8.06  void mg::k_down_sh< g512
+  897.29   899.69  1.57  k_moe_combine_db g8
+  898.18   905.00  5.31  void k_hc_down2< g33
+  899.17   910.79  5.79  void k_hc_up_mix2< g256
+  904.84   924.84 14.05  void mul_mat_vec_q< g8192
+  925.13   933.58  8.74  void mul_mat_vec_q< g4096
+  933.83   941.89  8.32  k_gdn_conv_ab g80
+  934.76   945.74  3.84  void k_gdn_delta_norm< g32
+  938.60   954.92  9.19  void mul_mat_vec_q< g2048
+  955.18   961.58  6.66  void k_hc_down2< g33
+  956.17   967.62  6.05  void k_hc_up_mix2< g256
+  964.74   973.48  5.86  void k_router_route< g129
+  966.66   991.24 17.76  void mg::k_gate_up_sh< g128
+  983.30   991.91  0.67  quantize_q8_1 g2
+  986.02  1000.30  8.38  void mg::k_down_sh< g512
+  999.59  1001.80  1.50  k_moe_combine_db g8
+ 1000.39  1007.08  5.28  void k_hc_down2< g33
+ 1001.35  1012.74  5.66  void k_hc_up_mix2< g256
+ 1006.79  1026.89 14.14  void mul_mat_vec_q< g8192
+ 1027.14  1035.18  8.29  void mul_mat_vec_q< g4096
+ 1035.43  1043.75  8.58  k_gdn_conv_ab g80
+ 1036.36  1048.04  4.29  void k_gdn_delta_norm< g32
+ 1039.82  1057.16  9.12  void mul_mat_vec_q< g2048
+ 1057.42  1063.91  6.75  void k_hc_down2< g33
+ 1058.60  1070.22  6.30  void k_hc_up_mix2< g256
+ 1067.14  1075.98  5.76  void k_router_route< g129
+ 1069.70  1093.19 17.22  void mg::k_gate_up_sh< g128
+ 1085.22  1093.96  0.77  quantize_q8_1 g2
+ 1088.36  1102.44  8.48  void mg::k_down_sh< g512
+ 1101.32  1103.79  1.34  k_moe_combine_db g8
+ 1102.31  1109.10  5.31  void k_hc_down2< g33
+ 1103.31  1115.08  5.98  void k_hc_up_mix2< g256
+ 1108.65  1136.20 21.12  void mul_mat_vec_q< g8192
+ 1136.49  1139.62  3.42  void mul_mat_vec_q< g512
+ 1139.94  1142.54  2.91  void mul_mat_vec_q< g512
+ 1142.83  1145.07  2.53  void k_norm_rope<float> g16
+ 1143.75  1146.83  1.76  void k_norm_rope<float> g2
+ 1144.71  1147.53  0.70  k_quant_q8 g2
+ 1146.31  1148.23  0.70  k_quant_q8 g2
+ 1148.62  1153.10  4.86  void k_bf16_multi< g640
+ 1153.35  1154.98  1.89  void k_norm_rope<float> g4
+ 1154.22  1155.40  0.42  k_idx_pool g1
+ 1155.18  1156.23  0.83  k_idx_ring g1
+ 1156.78  1159.05  2.82  k_idx_scores128 g17
+ 1159.53  1165.07  6.02  void k_idx_select< g8
+ 1165.35  1179.56 14.50  void k_attn_part< g33
+ 1166.25  1184.94  5.38  k_attn_combine g16
+ 1167.53  1185.58  0.64  quantize_q8_1 g16

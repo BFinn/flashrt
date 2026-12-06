@@ -1,0 +1,35 @@
+START 11:53:33
+
+== plain decode 2K, 8 windows: tok/s and host time in cudaGraphLaunch (pre + post) (11:53:33)
+197.44 tok/s , graph launch 2.5 + 5.4 us
+198.48 tok/s , graph launch 2.3 + 4.7 us
+198.38 tok/s , graph launch 2.3 + 4.7 us
+197.49 tok/s , graph launch 2.4 + 4.7 us
+198.86 tok/s , graph launch 2.2 + 4.5 us
+198.45 tok/s , graph launch 2.3 + 4.5 us
+197.73 tok/s , graph launch 2.4 + 4.7 us
+198.62 tok/s , graph launch 2.3 + 4.6 us
+197.19 tok/s , graph launch 2.4 + 5.3 us
+198.45 tok/s , graph launch 2.3 + 4.7 us
+198.35 tok/s , graph launch 2.3 + 4.6 us
+197.40 tok/s , graph launch 2.4 + 4.7 us
+198.80 tok/s , graph launch 2.2 + 4.4 us
+198.37 tok/s , graph launch 2.3 + 4.6 us
+197.63 tok/s , graph launch 2.4 + 4.6 us
+198.52 tok/s , graph launch 2.3 + 4.6 us
+
+== nsys, graph-level trace: the GPU's idle time between the pre and post graphs (11:54:05)
+graph-level: 193.85 tok/s (fast path, doorbell), swaps 9, graph launch 4.8 + 34.9 us
+
+== MTP spec 2, base (draft head: full vocabulary in fr_bench) against the fix, alternating (3 rounds x 6 windows) (11:54:15)
+base r1: 227.37 207.23 230.64 241.19 240.58 240.52 | speculative: 375 rounds, 2.056 tokens per round, 2.00 drafts verified per round; accepted drafts: 0:23.7% 1:46.9% 2:29.3%
+new r1: 251.86 229.61 255.75 271.90 267.20 262.02 | speculative: 375 rounds, 2.056 tokens per round, 2.00 drafts verified per round; accepted drafts: 0:23.7% 1:46.9% 2:29.3%
+r1 tokens: same
+base r2: 227.63 207.52 230.99 241.50 240.91 240.76 | speculative: 375 rounds, 2.056 tokens per round, 2.00 drafts verified per round; accepted drafts: 0:23.7% 1:46.9% 2:29.3%
+new r2: 251.91 229.60 255.73 271.86 267.24 262.05 | speculative: 375 rounds, 2.056 tokens per round, 2.00 drafts verified per round; accepted drafts: 0:23.7% 1:46.9% 2:29.3%
+r2 tokens: same
+base r3: 227.56 207.45 231.00 241.30 240.78 240.65 | speculative: 375 rounds, 2.056 tokens per round, 2.00 drafts verified per round; accepted drafts: 0:23.7% 1:46.9% 2:29.3%
+new r3: 251.84 229.58 255.72 271.73 267.21 262.07 | speculative: 375 rounds, 2.056 tokens per round, 2.00 drafts verified per round; accepted drafts: 0:23.7% 1:46.9% 2:29.3%
+r3 tokens: same
+ALLDONE 11:55:43
+RESTARTED_LIVE flashrt-server 11:55:43

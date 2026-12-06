@@ -1,0 +1,13 @@
+START 11:59:20
+
+== decode 2K, L2 ahead on/off (2 runs x 8 windows, each order) (11:59:20)
+r1: L2 ahead on 193.36 194.14 194.60 193.47 | L2 ahead off 198.19 197.31 198.16 198.40 
+r1-swap: L2 ahead on 194.14 193.27 194.16 194.36 | L2 ahead off 197.30 198.11 198.62 197.42 
+r2: L2 ahead on 192.10 192.77 194.63 193.45 | L2 ahead off 196.65 196.19 198.10 198.34 
+r2-swap: L2 ahead on 194.06 193.22 194.13 194.38 | L2 ahead off 195.94 198.11 198.66 197.42 
+
+== MTP spec 2, L2 ahead on/off (6 windows, each order) (12:00:24)
+mtp: L2 ahead on 248.49 251.94 263.30 | L2 ahead off 228.34 270.47 260.84 
+mtp-swap: L2 ahead on 225.94 267.77 257.89 | L2 ahead off 251.07 254.38 265.72 
+ALLDONE 12:00:53
+RESTARTED_LIVE flashrt-server 12:00:53

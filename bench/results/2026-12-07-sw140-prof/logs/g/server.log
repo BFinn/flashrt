@@ -1,0 +1,29 @@
+flashrt: GPU weights loaded in 0.7 s
+flashrt: experts read into the host arena and registered in 3.4 s
+flashrt: forward pass set up in 0.3 s
+flashrt: MTP head loaded in 0.3 s
+flashrt: 8 prefill checkpoints of 63.2 MiB in host RAM
+flashrt: buffers and checkpoints allocated in 0.2 s
+flashrt: expert cache and miss server set up in 0.0 s
+flashrt: qwen4exp, 40 layers, expert cache 7041 slots (68.8%), MTP drafts 2 per round
+2026-12-06T10:19:12.698990Z  INFO flashrt_server::engine: engine ready version=0.1.0 arch=qwen4exp max_context=65536 features=["stop", "sampling", "prefix_reuse", "mtp"]
+2026-12-06T10:19:12.699092Z  INFO flashrt_server: listening on 127.0.0.1:8090
+flashrt: PLE table in RAM (10.73 GiB, 1.6 s)
+2026-12-06T10:19:15.586304Z  INFO flashrt_server::chat: r0: prompt 39 (reused 0) in 1787 ms, 3 tokens in 89 ms, Stop
+2026-12-06T10:19:16.910468Z  INFO flashrt_server::chat: r1: prompt 29 (reused 0) in 266 ms, 177 tokens in 1056 ms, Stop
+2026-12-06T10:19:17.933904Z  INFO flashrt_server::chat: r2: prompt 187 (reused 0) in 774 ms, 45 tokens in 249 ms, ToolCalls
+2026-12-06T10:19:18.305512Z  INFO flashrt_server::chat: r3: prompt 259 (reused 233) in 101 ms, 52 tokens in 269 ms, Stop
+2026-12-06T10:19:18.520270Z  INFO flashrt_server::chat: r4: prompt 35 (reused 0) in 134 ms, 22 tokens in 80 ms, StopSequence
+2026-12-06T10:19:18.585187Z  INFO flashrt_server::chat: r5: prompt 5 (reused 0) in 28 ms, 8 tokens in 36 ms, Length
+2026-12-06T10:19:18.839414Z  INFO flashrt_server::chat: r6: prompt 36 (reused 0) in 103 ms, 27 tokens in 151 ms, Stop
+2026-12-06T10:19:19.552810Z  INFO flashrt_server::chat: r7: prompt 182 (reused 0) in 471 ms, 45 tokens in 242 ms, ToolCalls
+2026-12-06T10:19:19.813845Z  INFO flashrt_server::chat: r8: prompt 30 (reused 0) in 106 ms, 24 tokens in 154 ms, Cancelled
+2026-12-06T10:19:19.888720Z  INFO flashrt_server::chat: r9: prompt 26 (reused 0) in 64 ms, 2 tokens in 11 ms, Stop
+2026-12-06T10:19:19.902396Z  INFO flashrt_server::chat: r10: prompt 0 (reused 0) in 0 ms, 0 tokens in 0 ms, Cancelled
+2026-12-06T10:19:19.919259Z  INFO flashrt_server::chat: r11: prompt 26 (reused 25) in 7 ms, 2 tokens in 10 ms, Stop
+2026-12-06T10:19:19.936919Z  INFO flashrt_server::chat: r12: prompt 26 (reused 25) in 6 ms, 2 tokens in 10 ms, Stop
+2026-12-06T10:19:20.156266Z  INFO flashrt_server::chat: r13: prompt 74 (reused 0) in 207 ms, 1 tokens in 11 ms, Stop
+2026-12-06T10:19:20.168348Z  INFO flashrt_server: shutting down
+2026-12-06T10:19:21.091808Z  INFO flashrt_server::engine: engine output ended
+2026-12-06T10:19:22.964305Z  INFO flashrt_server::engine: engine exited: signal: 15 (SIGTERM)
+2026-12-06T10:19:22.964340Z ERROR flashrt_server: the engine is down (exit code 1); exiting in 3 s

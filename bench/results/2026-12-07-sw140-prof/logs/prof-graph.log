@@ -1,0 +1,28 @@
+WARNING: Device-side CUDA Event completion trace is currently enabled.
+         This may increase runtime overhead and the likelihood of false
+         dependencies across CUDA Streams. If you wish to avoid this, please
+         disable the feature with --cuda-event-trace=false.
+WARNING: CPU IP/backtrace sampling not supported, disabling.
+Try the 'nsys status --environment' command to learn more.
+
+WARNING: CPU context switch tracing not supported, disabling.
+Try the 'nsys status --environment' command to learn more.
+
+expert arena registered in 0.9 s
+flashrt: PLE table in RAM (10.73 GiB, 1.5 s)
+KV cache: q8_0
+VRAM before prefill: 13307 MiB free
+prefill chunk: 2048 tokens (auto; estimated 1761 MiB)
+  chunk at      0: 2048 tokens in 0.47 s (4337 tok/s)
+prefill: 2048 tokens in 0.5 s (4336.9 tok/s, chunks of 2048, experts streamed to the GPU)
+VRAM after prefill: 4195 MiB used, 11645 MiB free (chunk buffers 1576 MiB)
+expert cache: 8021 slots (78.3% of experts), filled in 0.3 s from 13291 MiB free
+adaptive cache: decayed LFU, admit 1.00, margin 1.20, swap budget 64, seed scale 0.030 (set up in 0.0 s)
+decode: 64 tokens at depth 2048 in 0.33 s: 193.85 tok/s (fast path, doorbell), swaps 9, graph launch 4.8 + 34.9 us
+Capture range started in the application.
+Capture range ended in the application.
+Generating '/tmp/nsys-report-9cdc.qdstrm'
+[1/1] [0%                          ] prof-graph.nsys-repProcessing events...
+[1/1] [0%                          ] prof-graph.nsys-rep[1/1] [=========44%                ] prof-graph.nsys-rep[1/1] [================68%         ] prof-graph.nsys-rep[1/1] [======================92%   ] prof-graph.nsys-rep[1/1] [========================100%] prof-graph.nsys-rep[1/1] [========================100%] prof-graph.nsys-rep
+Generated:
+	$BENCH/sw140/prof-graph.nsys-rep

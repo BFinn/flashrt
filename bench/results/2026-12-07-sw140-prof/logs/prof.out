@@ -1,0 +1,12 @@
+START 11:44:31
+
+== plain decode, 64 tokens (11:44:31)
+plain: 4214 tok/s 4214.1 tok/s 182.40 tok/s 
+
+== MTP spec 2, 64 tokens (11:44:44)
+mtp: 3797 tok/s 3796.9 tok/s 210.03 tok/s 
+
+== plain, PDL off (gap reference) (11:44:56)
+plain-nopdl: 4364 tok/s 4363.9 tok/s 178.76 tok/s 
+ALLDONE 11:45:09
+RESTARTED_LIVE flashrt-server 11:45:09

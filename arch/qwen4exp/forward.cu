@@ -669,11 +669,18 @@ void Forward::run_graphs(const int32_t* seq, int T, float* logits_dev, std::futu
                             *e = nullptr;
                         }
     }
+    using LClock = std::chrono::steady_clock;
+    const auto l0 = LClock::now();
     ck(cudaGraphLaunch(gs->pre, stream_), "launch graph (pre)");
+    const auto l1 = LClock::now();
     if (ple_rows.valid()) ple_rows.get();
     if (ple_host_.raw_pinned != gs->ple_pinned || ple_host_.raw_dev != gs->ple_dev)
         throw std::runtime_error("Forward: PLE buffers moved under a captured graph");
+    const auto l2 = LClock::now();
     ck(cudaGraphLaunch(gs->post, stream_), "launch graph (post)");
+    launch_us_[0] += std::chrono::duration<double, std::micro>(l1 - l0).count();
+    launch_us_[1] += std::chrono::duration<double, std::micro>(LClock::now() - l2).count();
+    ++launches_;
 }
 
 void Forward::run_eager(const int32_t* seq, int T, int out_from, float* logits_dev, std::future<void>& ple_rows) {

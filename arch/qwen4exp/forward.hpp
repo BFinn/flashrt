@@ -98,6 +98,12 @@ public:
         drop_graphs();
     }
     long graph_captures() const { return graph_captures_; }
+    // host time in cudaGraphLaunch (sw140): pre and post graphs, summed, and the launches counted;
+    // reset_launch_timing() starts again
+    double launch_us_pre() const { return launch_us_[0]; }
+    double launch_us_post() const { return launch_us_[1]; }
+    long launches() const { return launches_; }
+    void reset_launch_timing() { launch_us_[0] = launch_us_[1] = 0; launches_ = 0; }
     // With a manager, every fast decode token also runs one adaptive-cache step.
     void set_cache_manager(CacheManager* m) { cache_mgr_ = m; }
     std::vector<uint32_t>& counts() { return counts_; }
@@ -251,6 +257,8 @@ private:
     };
     Graphs graphs_[kMaxGraphTokens + 1][2];
     long graph_captures_ = 0;
+    double launch_us_[2] = {0, 0};
+    long launches_ = 0;
     int32_t* argmax_host_ = nullptr;   // pinned
     // speculative windows
     int max_window_ = 0;

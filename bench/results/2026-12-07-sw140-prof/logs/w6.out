@@ -1,0 +1,21 @@
+START 12:12:04
+
+== decode 2K, one qkv+z product on/off (3 runs x 8 windows, each order) (12:12:04)
+r1: experiment on 198.03 199.49 200.21 199.13 | experiment off 196.66 197.06 197.98 198.09 
+r1-swap: experiment on 199.84 198.74 199.62 199.88 | experiment off 197.05 197.83 198.29 197.25 
+r2: experiment on 198.99 199.78 200.22 199.14 | experiment off 197.93 197.10 197.98 198.09 
+r2-swap: experiment on 199.76 198.70 199.65 199.95 | experiment off 197.11 197.81 198.30 197.26 
+r3: experiment on 198.92 199.74 200.16 199.09 | experiment off 197.96 197.02 198.02 198.07 
+r3-swap: experiment on 199.81 198.70 199.66 199.92 | experiment off 197.10 197.76 198.30 197.25 
+
+== 32K, on/off (4 windows, each order) (12:13:40)
+32k: experiment on 193.97 191.91 | experiment off 191.11 191.93 
+32k-swap: experiment on 192.90 193.55 | experiment off 192.46 190.25 
+
+== exactness: the same 3 x 128 tokens with and without (separate processes) (12:14:14)
+tokens: same (1 lines)
+
+== exactness: KLD decode path (sw139: 0.016944) (12:14:40)
+decode:   KLD mean 0.016944, median 0.005380, p99 0.175063, p99.9 0.525477, max 0.890692
+ALLDONE 12:15:53
+RESTARTED_LIVE flashrt-server 12:15:53

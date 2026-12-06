@@ -885,6 +885,15 @@ bool gdn_unfused() {
     }();
     return v;
 }
+// sw140: FLASHRT_QKVZ=0 keeps the two decode products (and fr_bench --exp-ab's off arm)
+bool qkvz_fused() {
+    static const bool v = [] {
+        const char* e = std::getenv("FLASHRT_QKVZ");
+        return !(e && e[0] == '0');
+    }();
+    return v && exp_arm();
+}
+
 // FLASHRT_GDN_PF=0: no L2 prefetch of ssm_out in the fused conv (A/B)
 bool gdn_prefetch() {
     static const bool v = [] {
@@ -900,10 +909,22 @@ void gdn_mixer(const BlockCtx& c, int il, const float* x, int T, GdnState& st, f
     const int ch = gdn_channels(s), H = s.ssm_heads, dk = s.ssm_state, inner = H * dk;
     if (s.ssm_conv > 8 || dk > 1024) throw std::runtime_error("gdn_mixer: unsupported shape");
     if (win && (T > win->max_tokens || dk != 128)) throw std::runtime_error("gdn_mixer: window too long or unsupported shape");
-    float* qkv = c.scratch.f32;                    // [T][ch]
-    float* conv = qkv + size_t(T) * ch;           // [T][ch]
-    float* z = conv + size_t(T) * ch;             // [T][inner]
-    float* alpha = z + size_t(T) * inner;         // [T][H]
+    // decode (one token, no window): qkv and the gate z in one product of the fused attn_qkv_gate
+    // tensor the loader split (sw140), its rows qkv then z, so z follows qkv in scratch. Each row's
+    // dot is the separate products' (MMVQ's layout depends on the token count, not the rows).
+    const GpuTensor* w_qkvz = T == 1 && !win ? c.w.find("blk." + std::to_string(il) + ".attn_qkv_gate.weight") : nullptr;
+    if (w_qkvz) {
+        const GpuTensor &wq = c.w.layer(il, "attn_qkv.weight"), &wz = c.w.layer(il, "attn_gate.weight");
+        const uint64_t rb = ggml_type::row_bytes(w_qkvz->type, w_qkvz->cols());
+        const bool ok = qkvz_fused() && wq.dev == w_qkvz->dev && wz.dev == static_cast<const char*>(w_qkvz->dev) + rb * uint64_t(ch) &&
+                        wq.rows() == ch && wz.rows() == inner && w_qkvz->rows() == ch + inner && wq.type == w_qkvz->type &&
+                        wz.type == w_qkvz->type && q8_act(*w_qkvz, T);
+        if (!ok) w_qkvz = nullptr;
+    }
+    float* qkv = c.scratch.f32;                                        // [T][ch]
+    float* conv = w_qkvz ? qkv + size_t(ch) + inner : qkv + size_t(T) * ch;   // [T][ch]
+    float* z = w_qkvz ? qkv + ch : conv + size_t(T) * ch;               // [T][inner]
+    float* alpha = (w_qkvz ? conv + ch : z + size_t(T) * inner);        // [T][H]
     float* beta = alpha + size_t(T) * H;          // [T][H]
     float* o = beta + size_t(T) * H;              // [T][inner]
     float* fin = o + size_t(T) * inner;           // [T][inner]
@@ -916,7 +937,10 @@ void gdn_mixer(const BlockCtx& c, int il, const float* x, int T, GdnState& st, f
         ck(cudaMemcpyAsync(win->conv_old, st.conv, size_t(s.ssm_conv - 1) * ch * 4, cudaMemcpyDeviceToDevice, c.stream), "gdn conv backup");
     }
 
-    {
+    if (w_qkvz) {
+        if (!take_q8(c.scratch, x, T, w_qkvz->cols())) gemv::quantize_q8_1(x, w_qkvz->cols(), T, c.scratch.q8, c.stream);
+        gemv::matvec_q(w_qkvz->type, w_qkvz->dev, c.scratch.q8, qkv, w_qkvz->cols(), w_qkvz->rows(), T, c.stream);
+    } else {
         const GpuTensor* ws[2] = {&c.w.layer(il, "attn_qkv.weight"), &c.w.layer(il, "attn_gate.weight")};
         float* ys[2] = {qkv, z};
         linear_shared(c, ws, ys, 2, x, T);

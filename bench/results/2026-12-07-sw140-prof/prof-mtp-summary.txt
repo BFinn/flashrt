@@ -1,0 +1,63 @@
+kernels 27768 (427/token); span 4760.7 us/token, kernel time 6269.1, gaps<50us 120.1, gaps>=50us 234.5, overlap 1863.1
+  advance  (per call)   duration  calls/tok  kernel   [advance: how far the last kernel end moves; sums to the span less big gaps]
+  sum of advances 4526.2 us/token
+  607.5 us   29.91      808.9 us   20.31  void mg::k_gate_up_sh< g128
+  466.7 us  459.60      472.0 us    1.02  void mul_mat_vec_q< g248320
+  442.3 us   21.78      548.2 us   20.31  void mg::k_down_sh< g512
+  393.7 us    9.23      440.6 us   42.65  void k_hc_down2< g33
+  382.8 us    8.67      794.6 us   44.17  void k_hc_up_mix2< g256
+  371.2 us   17.99      404.0 us   20.63  void mul_mat_vec_q< g4096
+  237.9 us  468.63      242.2 us    0.51  void mul_mat_vec_q< g124160
+  221.5 us   10.02      511.5 us   22.11  void mul_mat_vec_q< g1024
+  196.9 us   32.32      198.0 us    6.09  void k_attn_part< g33
+  147.0 us    9.65      149.8 us   15.23  k_gdn_conv_ab g80
+  145.6 us    7.17      341.7 us   20.31  void k_router_route< g129
+  136.3 us    8.56      152.3 us   15.92  void mul_mat_vec_q< g2048
+  112.2 us    7.37      253.2 us   15.23  void k_gdn_delta_norm< g32
+   89.7 us    8.45       64.5 us   10.62  void k_gdn_delta_reg< g32
+   40.0 us   39.43       38.9 us    1.02  k_draft_top g1
+   36.8 us   36.21       37.4 us    1.02  void mul_mat_vec_q_moe< g256
+   35.4 us    5.84       34.0 us    6.06  void k_idx_select< g8
+   33.8 us    3.08       14.7 us   10.97  k_hist_rewind g32
+   33.3 us   65.69       26.0 us    0.51  sample::k_sample g3
+   32.4 us    2.83       35.1 us   11.45  void mul_mat_vec_q< g256
+   30.8 us    1.52       57.9 us   20.31  k_moe_combine_db g8
+   30.5 us    5.01       28.7 us    6.09  void k_bf16_multi< g640
+   22.7 us   22.35        6.0 us    1.02  k_embed_q3k g8
+   22.4 us    4.29       76.4 us    5.22  k_attn_combine g48
+   21.3 us   41.93       20.4 us    0.51  void mul_mat_vec_f<__nv_bfloat16, float,  g8192
+   17.2 us    0.77      129.6 us   22.34  quantize_q8_1 g2
+   15.6 us   15.37       16.7 us    1.02  void mul_mat_vec_q_moe< g1024
+   14.9 us   21.49       18.5 us    0.69  void mul_mat_vec_q< g8192
+   13.0 us    2.15       24.7 us    6.06  k_idx_scores128 g17
+   11.5 us    3.78        5.8 us    3.05  k_hc_combine g8
+   11.2 us    2.14       12.1 us    5.22  void k_norm_rope<float> g48
+   11.0 us    7.24       11.1 us    1.52  void k_hc_down2< g32
+   11.0 us    6.61        8.3 us    1.66  k_grouped_rms_norm g12
+   10.3 us    1.97       16.0 us    5.22  k_idx_pool g3
+    9.4 us    2.71       10.0 us    3.46  void mul_mat_vec_q< g512
+    8.6 us    1.66       17.7 us    5.22  void k_norm_rope<float> g6
+    8.3 us   11.92        3.6 us    0.69  k_grouped_rms_norm g4
+    7.8 us    8.06        5.7 us    0.97  void dequantize_block_q5_K<float> g8
+    7.8 us    1.49        8.7 us    5.22  void k_norm_rope<float> g12
+    7.5 us    0.72       35.4 us   10.43  k_quant_q8 g6
+    6.4 us    6.34        5.1 us    1.02  k_argmax_cl g8
+    6.0 us   11.72        6.0 us    0.51  void mul_mat_vec_f<__nv_bfloat16, float,  g2048
+    5.8 us    0.80       94.1 us    7.25  quantize_q8_1 g16
+    4.2 us    4.10        9.9 us    1.02  void mul_mat_vec_f<float, float,  g256
+    3.7 us    5.36       13.2 us    0.69  k_attn_combine g16
+    3.7 us    5.32        3.4 us    0.69  k_grouped_rms_norm g1
+    3.2 us    1.07        3.5 us    3.05  quantize_q8_1 g8
+    3.2 us    0.62       16.1 us    5.22  k_idx_ring g3
+    2.9 us   15.60        1.0 us    0.18  k_grouped_rms_norm g8
+    2.6 us    3.78        2.3 us    0.69  k_mtp_route g1
+    2.4 us    2.36        1.2 us    1.02  k_chain_next g1
+    2.2 us    2.18        1.4 us    1.02  k_mtp_moe_combine g8
+    1.9 us    1.92        1.2 us    1.02  k_mtp_concat g16
+    1.9 us    3.71        1.8 us    0.51  k_ple_conv g64
+    1.8 us    1.76        1.6 us    1.02  void mul_mat_vec_f<float, float,  g1
+    1.6 us    2.25        1.5 us    0.69  void k_norm_rope<float> g16
+    1.5 us    1.76        1.8 us    0.88  void k_norm_rope<float> g4
+    1.3 us    1.83        2.4 us    0.69  void k_norm_rope<float> g2
+    1.2 us    6.68        0.9 us    0.18  k_grouped_rms_norm g2
+    1.2 us    2.31        1.2 us    0.51  k_ple_gate g12

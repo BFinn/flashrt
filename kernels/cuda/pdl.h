@@ -35,4 +35,14 @@ inline unsigned pdl_mask() {
 }
 inline bool pdl_enabled(unsigned family) { return pdl_enabled() && (pdl_mask() & family) != 0; }
 
+// sw140: the arm of an in-process A/B (fr_bench --exp-ab flips it between windows; the graphs are
+// captured again): code under test takes its new path only while exp_arm() is true. Outside fr_bench
+// it stays true. Current user: the GDN decode's single qkv + gate product (gdn.cu, FLASHRT_QKVZ=0 off).
+inline std::atomic<int>& exp_arm_state() {
+    static std::atomic<int> s{1};
+    return s;
+}
+inline bool exp_arm() { return exp_arm_state().load(std::memory_order_relaxed) != 0; }
+inline void set_exp_arm(bool on) { exp_arm_state().store(on ? 1 : 0, std::memory_order_relaxed); }
+
 }  // namespace flashrt

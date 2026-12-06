@@ -413,9 +413,11 @@ void MtpHead::reset_graphs() {
 
 void MtpHead::set_vocab(const std::vector<int32_t>& ids) {
     reset_graphs();
+    // reserve first: a reserve that grows the head clears vocab_ids_ (sw140: fr_bench, which does not
+    // reserve ahead as the engine does, drafted from the full head after this call)
+    if (!ids.empty()) reserve_vocab(int(ids.size()));
     vocab_ids_ = ids;
     if (ids.empty()) return;
-    reserve_vocab(int(ids.size()));
     const GpuTensor& full = tw_.get("output.weight");
     const size_t rb = size_t(gemv::row_bytes(full.type, full.cols()));
     uint8_t* dev = static_cast<uint8_t*>(head_.dev);

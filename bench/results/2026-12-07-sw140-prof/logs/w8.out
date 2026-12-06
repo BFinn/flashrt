@@ -1,0 +1,13 @@
+START 12:20:28
+
+== Flash-Next: the same tokens with and without (12:20:28)
+tokens: same
+
+== Flash-Next decode, on/off in one process (6 windows, each order) (12:21:01)
+fn: experiment on 120.83 121.76 121.20 | experiment off 123.66 124.98 127.25 
+fn-swap: experiment on 123.58 125.42 127.05 | experiment off 120.48 121.54 122.88 
+
+== Flash-Next KLD (12:21:39)
+Flash-Next:   KLD mean 0.008510, median 0.001169, p99 0.103467, p99.9 0.282240, max 0.550622
+ALLDONE 12:24:14
+RESTARTED_LIVE flashrt-server 12:24:14

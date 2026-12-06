@@ -1,0 +1,19 @@
+START 12:02:51
+
+== L2 ahead per site (1 GDN delta, 2 attention, 4 router), on/off in one process (12:02:51)
+site 1: L2 ahead on 195.33 196.10 196.63 195.50 | L2 ahead off 198.09 197.19 198.00 198.29 
+site 2: L2 ahead on 195.86 196.50 198.55 197.39 | L2 ahead off 196.73 197.20 198.16 198.37 
+site 4: L2 ahead on 194.69 196.03 196.53 195.31 | L2 ahead off 198.12 197.25 198.11 198.28 
+
+== the existing prefetches' hint: evict_last (as committed) against evict_normal, L2 ahead off, alternating processes (3 rounds) (12:03:39)
+evlast r1: 197.35 198.53 198.32 197.48 
+evnorm r1: 196.09 198.51 198.36 197.39 
+evlast r2: 195.80 196.82 197.71 197.39 
+evnorm r2: 195.99 197.00 196.87 196.28 
+evlast r3: 197.30 198.50 198.42 197.52 
+evnorm r3: 197.27 198.42 198.30 197.39 
+
+== L2 ahead with evict_normal everywhere, on/off in one process (12:04:59)
+evnorm: L2 ahead on 193.31 194.09 194.57 193.38 | L2 ahead off 198.25 197.25 198.11 198.38 
+ALLDONE 12:05:16
+RESTARTED_LIVE flashrt-server 12:05:16
