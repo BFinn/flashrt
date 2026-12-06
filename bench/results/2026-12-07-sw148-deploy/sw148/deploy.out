@@ -1,0 +1,12 @@
+START 14:52:41, old install $HOME/opt/flashrt/532cdcb
+== restart on 16b40df (14:52:42)
+ready after 21 s
+flashrt: experts read into the host arena and registered in 7.6 s
+flashrt: the PLE table (26.82 GiB) stays on the SSD: available 20.56 GiB < table + reserve 8.0 GiB
+== server smoke (14:53:03)
+ok lines: 21
+all checks passed
+peak pressure host 0.0%, user slice 0.0%, lowest MemAvailable 20 GiB
+active
+$HOME/opt/flashrt/16b40df
+ALLDONE 14:53:42
