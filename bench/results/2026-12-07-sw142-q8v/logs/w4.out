@@ -1,0 +1,9 @@
+START 12:51:03
+
+== decode 2K on/off, selects: both; Q8_0 kernel alone; q, k, v alone (8 windows, each order) (12:51:03)
+sel-q8v: experiment on 198.73 199.47 200.05 198.71 | experiment off 200.08 199.04 199.89 200.14 
+sel-q8v-swap: experiment on 199.52 198.55 199.40 199.63 | experiment off 199.07 199.66 200.22 199.09 
+sel-qkv: experiment on 200.45 201.09 201.57 200.37 | experiment off 199.78 198.74 199.62 199.84 
+sel-qkv-swap: experiment on 200.26 199.48 201.24 201.47 | experiment off 197.92 198.64 199.41 199.08 
+ALLDONE 12:52:06
+RESTARTED_LIVE flashrt-server 12:52:06

@@ -120,7 +120,7 @@ if(FLASHRT_CUDA)
     # prefill: matrix-matrix products (ggml's MMQ, one file per weight type; cuBLAS for BF16)
     kernels/cuda/ggml_gemm.cu kernels/cuda/moe_q2.cu
     # decode: routed experts kept in ggml block layout (non-Q2_0 expert types)
-    kernels/cuda/moe_ggml.cu
+    kernels/cuda/moe_ggml.cu kernels/cuda/mmvq_q8_0.cu
     kernels/cuda/mmq_q2_0.cu kernels/cuda/mmq_q4_0.cu kernels/cuda/mmq_q5_0.cu kernels/cuda/mmq_q8_0.cu
     kernels/cuda/mmq_q3_k.cu kernels/cuda/mmq_q4_k.cu kernels/cuda/mmq_q5_k.cu kernels/cuda/mmq_q6_k.cu
     kernels/cuda/mmq_iq4_xs.cu kernels/cuda/mmq_iq4_nl.cu)

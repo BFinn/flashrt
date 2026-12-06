@@ -1,0 +1,9 @@
+START 12:52:41
+
+== decode 2K on/off, early trigger: both; Q8_0 kernel alone; q, k, v alone (8 windows, each order) (12:52:41)
+trg-q8v: experiment on 195.65 196.28 196.91 196.20 | experiment off 198.85 197.72 199.73 200.09 
+trg-q8v-swap: experiment on 196.37 195.94 196.88 197.07 | experiment off 198.13 199.72 200.21 199.01 
+trg-qkv: experiment on 198.37 199.11 199.56 198.42 | experiment off 199.76 198.71 199.64 199.97 
+trg-qkv-swap: experiment on 199.21 198.28 199.18 199.37 | experiment off 198.99 199.60 200.16 199.07 
+ALLDONE 12:53:44
+RESTARTED_LIVE flashrt-server 12:53:45

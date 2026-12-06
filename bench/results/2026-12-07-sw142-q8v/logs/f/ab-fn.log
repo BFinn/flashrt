@@ -1,0 +1,32 @@
+expert arena registered in 1.6 s
+flashrt: the PLE table (26.82 GiB) stays on the SSD: available 24.32 GiB < table + reserve 8.0 GiB
+KV cache: q8_0
+VRAM before prefill: 12245 MiB free
+prefill chunk: 2048 tokens (auto; estimated 2338 MiB)
+  chunk at      0: 2048 tokens in 0.84 s (2447 tok/s)
+prefill: 2048 tokens in 0.8 s (2447.2 tok/s, chunks of 2048, experts streamed to the GPU)
+VRAM after prefill: 5861 MiB used, 9979 MiB free (chunk buffers 2112 MiB)
+expert cache: 9078 slots (36.9% of experts), filled in 0.3 s from 12225 MiB free
+adaptive cache: decayed LFU, admit 1.00, margin 1.20, swap budget 64, seed scale 0.030 (set up in 0.0 s)
+decode: 128 tokens at depth 2048 in 1.06 s: 121.06 tok/s (fast path, doorbell), window 1, hit rate 93.68%, swaps 2314, experiment on, graph launch 5.3 + 9.3 us
+decode: 128 tokens at depth 2176 in 1.03 s: 124.05 tok/s (fast path, doorbell), window 2, hit rate 95.09%, swaps 3832, experiment off, graph launch 6.0 + 8.7 us
+decode: 128 tokens at depth 2304 in 1.05 s: 122.43 tok/s (fast path, doorbell), window 3, hit rate 93.60%, swaps 5601, experiment on, graph launch 5.6 + 9.2 us
+decode: 128 tokens at depth 2432 in 1.02 s: 125.61 tok/s (fast path, doorbell), window 4, hit rate 95.36%, swaps 6776, experiment off, graph launch 5.8 + 8.3 us
+decode: 128 tokens at depth 2560 in 1.05 s: 121.66 tok/s (fast path, doorbell), window 5, hit rate 94.56%, swaps 8094, experiment on, graph launch 5.6 + 9.1 us
+decode: 128 tokens at depth 2688 in 1.03 s: 123.97 tok/s (fast path, doorbell), window 6, hit rate 96.48%, swaps 9166, experiment off, graph launch 5.1 + 8.5 us
+expert cache hit rate 94.80% (349453 hits, 19187 misses: 19187 on the CPU, 0 read over PCIe)
+host per token: 6.50 ms waiting for routing, 0.96 ms running misses
+misses per layer: count (share of layers) and mean host miss time
+   0 :  66.6%     0.4 us
+   1 :  22.2%    42.0 us
+   2 :   7.0%    71.8 us
+   3 :   2.4%   102.7 us
+   4 :   0.9%   134.7 us
+   5 :   0.4%   166.2 us
+   6 :   0.2%   200.1 us
+   7 :   0.1%   229.1 us
+   8 :   0.0%   263.1 us
+   9 :   0.0%   300.2 us
+  10 :   0.0%   353.8 us
+CUDA graphs: on (6 capture(s))
+tokens: 279 58773 26183 593 243693 2982 1116 321 303 220 22 18 18 551 2197 14094 81980 318 14094 13412 847 1116 2843 310

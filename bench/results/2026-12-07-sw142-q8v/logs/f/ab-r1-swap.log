@@ -1,0 +1,23 @@
+expert arena registered in 0.9 s
+flashrt: PLE table in RAM (10.73 GiB, 1.5 s)
+KV cache: q8_0
+VRAM before prefill: 13331 MiB free
+prefill chunk: 2048 tokens (auto; estimated 1761 MiB)
+  chunk at      0: 2048 tokens in 0.46 s (4458 tok/s)
+prefill: 2048 tokens in 0.5 s (4458.2 tok/s, chunks of 2048, experts streamed to the GPU)
+VRAM after prefill: 4173 MiB used, 11667 MiB free (chunk buffers 1576 MiB)
+expert cache: 8035 slots (78.5% of experts), filled in 0.3 s from 13313 MiB free
+adaptive cache: decayed LFU, admit 1.00, margin 1.20, swap budget 64, seed scale 0.030 (set up in 0.0 s)
+decode: 128 tokens at depth 2048 in 0.65 s: 197.96 tok/s (fast path, doorbell), window 1, hit rate 99.90%, swaps 20, experiment off, graph launch 2.4 + 5.3 us
+decode: 128 tokens at depth 2176 in 0.64 s: 200.28 tok/s (fast path, doorbell), window 2, hit rate 99.90%, swaps 40, experiment on, graph launch 2.4 + 5.4 us
+decode: 128 tokens at depth 2304 in 0.64 s: 198.57 tok/s (fast path, doorbell), window 3, hit rate 99.90%, swaps 61, experiment off, graph launch 2.4 + 5.3 us
+decode: 128 tokens at depth 2432 in 0.64 s: 200.30 tok/s (fast path, doorbell), window 4, hit rate 99.82%, swaps 96, experiment on, graph launch 2.4 + 5.3 us
+decode: 128 tokens at depth 2560 in 0.64 s: 200.12 tok/s (fast path, doorbell), window 5, hit rate 99.93%, swaps 106, experiment off, graph launch 2.2 + 5.1 us
+decode: 128 tokens at depth 2688 in 0.64 s: 201.16 tok/s (fast path, doorbell), window 6, hit rate 99.90%, swaps 125, experiment on, graph launch 2.4 + 5.1 us
+decode: 128 tokens at depth 2816 in 0.64 s: 199.00 tok/s (fast path, doorbell), window 7, hit rate 99.85%, swaps 160, experiment off, graph launch 2.3 + 5.3 us
+decode: 128 tokens at depth 2944 in 0.64 s: 201.33 tok/s (fast path, doorbell), window 8, hit rate 99.91%, swaps 178, experiment on, graph launch 2.3 + 5.1 us
+expert cache hit rate 99.89% (327311 hits, 369 misses: 0 on the CPU, 369 read over PCIe)
+host per token: 0.00 ms waiting for routing, 0.00 ms running misses
+misses per layer: count (share of layers) and mean host miss time
+CUDA graphs: on (8 capture(s))
+tokens: 279 2982 314 6278 243693 16355 1116 1332 551 557 29952 1083 279 14533 314 3679 7737 7128 641 1216 1048 11653 279 9877

@@ -25,7 +25,7 @@ inline bool pdl_enabled() {
 inline void set_pdl_enabled(bool on) { pdl_state().store(on ? 1 : 0, std::memory_order_relaxed); }
 
 // Kernel families (FLASHRT_PDL_MASK, default all): which launch as dependents
-enum PdlFamily : unsigned { kPdlHc = 1, kPdlGdn = 2, kPdlCombine = 4, kPdlAttn = 8, kPdlMoe = 16 };
+enum PdlFamily : unsigned { kPdlHc = 1, kPdlGdn = 2, kPdlCombine = 4, kPdlAttn = 8, kPdlMoe = 16, kPdlQ8v = 32 };
 inline unsigned pdl_mask() {
     static const unsigned m = [] {
         const char* e = std::getenv("FLASHRT_PDL_MASK");
@@ -37,7 +37,7 @@ inline bool pdl_enabled(unsigned family) { return pdl_enabled() && (pdl_mask() &
 
 // sw140: the arm of an in-process A/B (fr_bench --exp-ab flips it between windows; the graphs are
 // captured again): code under test takes its new path only while exp_arm() is true. Outside fr_bench
-// it stays true. Current user: the GDN decode's single qkv + gate product (gdn.cu, FLASHRT_QKVZ=0 off).
+// it stays true. Current user: the QSA q, k, v in one launch at decode (qsa.cu, FLASHRT_Q8V_QKV=0 off).
 inline std::atomic<int>& exp_arm_state() {
     static std::atomic<int> s{1};
     return s;

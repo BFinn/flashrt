@@ -45,6 +45,12 @@ void gated_rms_norm_q8_1(const float* o, const float* w, const float* z, int dim
                          cudaStream_t stream);
 void matvec_q(uint32_t ggml_type, const void* W, const void* xq, float* y, int64_t ncols, int64_t nrows, int n_tok,
               cudaStream_t stream);
+// One token, Q8_0 (mmvq_q8_0.cu, sw142): MMVQ's sums bit for bit, the weights loaded before the
+// dependent launch's wait, up to three matrices of the same row length in one launch (y[i] gets
+// nrows[i] rows of W[i] x)
+bool q8_0_vec_ok(int64_t ncols);
+void matvec_q8_0_multi(int n, const void* const* W, float* const* y, const int64_t* nrows, const void* xq, int64_t ncols,
+                       cudaStream_t stream);
 
 // Grouped Q2_0 mat-vec over experts held in equally strided slots (the VRAM expert cache):
 // for channel i < n_ids, dst[i][rows] = W_{ids[i]} x_i, where W_e starts at w + e * slot_stride

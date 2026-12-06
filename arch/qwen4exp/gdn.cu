@@ -885,13 +885,13 @@ bool gdn_unfused() {
     }();
     return v;
 }
-// sw140: FLASHRT_QKVZ=0 keeps the two decode products (and fr_bench --exp-ab's off arm)
+// sw140: FLASHRT_QKVZ=0 keeps the two decode products
 bool qkvz_fused() {
     static const bool v = [] {
         const char* e = std::getenv("FLASHRT_QKVZ");
         return !(e && e[0] == '0');
     }();
-    return v && exp_arm();
+    return v;
 }
 
 // FLASHRT_GDN_PF=0: no L2 prefetch of ssm_out in the fused conv (A/B)

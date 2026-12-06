@@ -1,0 +1,7 @@
+START 12:49:32
+
+== decode 2K on/off, plain launches of the Q8_0 kernel (FLASHRT_PDL_MASK without 32) (8 windows, each order) (12:49:32)
+np-q8v: experiment on 184.71 185.24 185.67 184.72 | experiment off 200.06 198.92 199.79 200.02 
+np-q8v-swap: experiment on 185.36 184.49 185.33 185.49 | experiment off 198.96 199.66 200.17 199.09 
+ALLDONE 12:50:04
+RESTARTED_LIVE flashrt-server 12:50:04

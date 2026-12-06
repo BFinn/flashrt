@@ -4,6 +4,7 @@
 // QSA attention: the KV caches (fp16, q8, the hot set), the indexer and block selection,
 // split-K and tensor-core attention.
 #include "arch/qwen4exp/blocks_common.cuh"
+#include "kernels/cuda/ggml_gemv.h"
 
 #include <cooperative_groups.h>
 
@@ -11,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstdio>
 #include <cstring>
 #include <stdexcept>
@@ -19,6 +21,15 @@
 namespace flashrt::qwen4exp {
 
 namespace {
+
+// sw142: FLASHRT_Q8V_QKV=0 keeps q, k and v as three launches at decode (and fr_bench --exp-ab's off arm)
+bool qkv_one_launch() {
+    static const bool v = [] {
+        const char* e = std::getenv("FLASHRT_Q8V_QKV");
+        return !(e && e[0] == '0');
+    }();
+    return v && exp_arm();
+}
 
 // per (token, head): RMS norm over dim with weight w, then NEOX rope on the first n_rot dims
 // at position pos0 + token; src rows are `src_stride` floats apart per token and `head_stride`
@@ -1321,7 +1332,17 @@ void qsa_mixer(const BlockCtx& c, int il, const float* x, int T, int pos0, QsaCa
     {
         const GpuTensor* ws[3] = {&c.w.layer(il, "attn_q.weight"), &c.w.layer(il, "attn_k.weight"), &c.w.layer(il, "attn_v.weight")};
         float* ys[3] = {qfull, kraw, vraw};
-        linear_shared(c, ws, ys, 3, x, T);
+        // one token, all Q8_0 (Qwen4-35B-A3B): the three products in one launch (sw142)
+        bool one = T == 1 && qkv_one_launch() && gemv::q8_0_vec_ok(ws[0]->cols());
+        for (const GpuTensor* w : ws) one = one && w->type == ggml_type::kQ8_0 && w->cols() == ws[0]->cols();
+        if (one) {
+            if (!take_q8(c.scratch, x, T, ws[0]->cols())) gemv::quantize_q8_1(x, ws[0]->cols(), T, c.scratch.q8, c.stream);
+            const void* wp[3] = {ws[0]->dev, ws[1]->dev, ws[2]->dev};
+            const int64_t rows[3] = {ws[0]->rows(), ws[1]->rows(), ws[2]->rows()};
+            gemv::matvec_q8_0_multi(3, wp, ys, rows, c.scratch.q8, ws[0]->cols(), c.stream);
+        } else {
+            linear_shared(c, ws, ys, 3, x, T);
+        }
     }
     const float theta_scale = powf(float(s.rope_base), -2.0f / float(s.rope_dims));
     const float eps = float(s.rms_eps);

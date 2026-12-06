@@ -64,8 +64,14 @@ Progress:
   the fused tensor, bit-exact: +0.9% (199.5 against 197.6). Dropped, all slower: L2 prefetch of the hc
   weights ahead (-2.0%), several rows per warp in the MoE kernels (-0.7 to -2.4%). Verify windows run
   the same kernels as plain steps; their extra cost is the MoE bytes of ~18-20 distinct experts.
-- Next: deploy (the live server's restarts still spike); the chunk-boundary item; the QSA layer's
-  q, k, v as one Q8_0 product (~0.5-1%); the hc mix's own critical path (~960 us a token for 320 MB).
+- **2026-12-07, sw141** (`bench/results/2026-12-07-sw141-deploy`): the live server on 78b9063; its
+  restart's peak memory pressure 0.0% (was ~50%), the unit with `RestartPreventExitStatus=75`.
+- **2026-12-07, sw142** (`bench/results/2026-12-07-sw142-q8v`): the QSA layer's q, k, v in one Q8_0
+  launch at decode (MMVQ's sums bit for bit, weights loaded before the dependent wait): +0.76% at 2K,
+  +0.69% at 32K, Flash-Next +0.3%. Lesson: a kernel that indexed its parameter arrays at run time
+  ran from local memory (-4.7% until fixed); multi-wave kernels must not trigger dependents early.
+- Next: the chunk-boundary item; the hc mix's own critical path (~960 us a token for 320 MB);
+  attention's 66 blocks at decode (k_attn_part, 14.5 us x 10 layers).
 
 ## 1. What we are dealing with
 
