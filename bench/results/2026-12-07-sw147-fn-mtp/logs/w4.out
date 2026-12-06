@@ -1,0 +1,20 @@
+START 14:28:12
+
+== exactness (14:28:12)
+Flash-Next:   KLD mean 0.008510, median 0.001169, p99 0.103467, p99.9 0.282240, max 0.550622
+Flash-Next win3:   KLD mean 0.008692, median 0.001132, p99 0.110238, p99.9 0.300113, max 0.596323
+MTP tokens: same
+  on: 135 rounds, 1.919 tokens per round; accepted drafts: 0:43.0% 1:22.2% 2:34.8%
+  off: 135 rounds, 1.919 tokens per round; accepted drafts: 0:43.0% 1:22.2% 2:34.8%
+
+== Flash-Next plain on/off (6 windows, each order) (14:34:08)
+s12-plain: experiment on 120.91 122.17 123.27 | experiment off 123.55 125.75 127.44 
+s12-plain-swap: experiment on 124.00 125.88 124.04 | experiment off 120.86 122.28 122.01 
+
+== Flash-Next MTP spec 2 on/off (2 runs x 6 windows, each order) (14:34:47)
+s12-mtp-r1: experiment on 139.77 134.69 136.04 | experiment off 135.99 149.48 161.73 
+s12-mtp-r1-swap: experiment on 136.45 150.54 162.60 | experiment off 140.35 134.64 135.22 
+s12-mtp-r2: experiment on 141.01 134.98 136.04 | experiment off 135.87 150.16 162.33 
+s12-mtp-r2-swap: experiment on 136.34 150.55 162.71 | experiment off 140.48 134.51 135.78 
+ALLDONE 14:36:22
+RESTARTED_LIVE flashrt-server 14:36:22

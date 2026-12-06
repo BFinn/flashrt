@@ -23,6 +23,26 @@ namespace flashrt::qwen4exp {
 namespace {
 
 // sw142: FLASHRT_Q8V_QKV=0 keeps q, k and v as three launches at decode (and fr_bench --exp-ab's off arm)
+// sw147: k_attn_part in two halves (128 registers, two blocks an SM) for calls of several tokens
+// (FLASHRT_ATTN_HALF=0 never, 2 always; and fr_bench --exp-ab's off arm)
+bool attn_half(int T) {
+    static const int v = [] {
+        const char* e = std::getenv("FLASHRT_ATTN_HALF");
+        return e && *e ? std::atoi(e) : 1;
+    }();
+    return exp_arm() && (v == 2 || (v == 1 && T > 1));
+}
+
+// sw147: a group of 12 query heads (Flash-Next) as 2 blocks of 6 in calls of several tokens (verify
+// windows: +0.3%; one token: -0.2%) (FLASHRT_ATTN_SPLIT12=0 off; and fr_bench --exp-ab's off arm)
+bool attn_split12() {
+    static const bool v = [] {
+        const char* e = std::getenv("FLASHRT_ATTN_SPLIT12");
+        return !(e && e[0] == '0');
+    }();
+    return v && exp_arm();
+}
+
 bool qkv_one_launch() {
     static const bool v = [] {
         const char* e = std::getenv("FLASHRT_Q8V_QKV");
@@ -298,8 +318,13 @@ constexpr int kAttnMaxGroup = 16;  // query heads per KV head
 // One block per (split, kv head, token), 256 threads, head dim D == 256: the partial softmax of
 // the group's G query heads over up to kAttnSplit cells. Cells come from the token's list, or
 // are 0..pos when counts[t] < 0. Writes, per (token, head, split): max, sum, acc[D].
-template <int G, typename KV>
-__global__ void k_attn_part(const float* q, KV kvr, int heads, int kv_heads, int pos0, float scale,
+// HALF (sw147): the K rows and the V values in two halves of the split, every sum in the same order
+// (bit for bit), so the kernel fits 128 registers and two blocks share an SM: a window's grid
+// (splits x kv heads x tokens) then runs in fewer waves
+// NSUB (sw147): a KV head's G * NSUB query heads over NSUB blocks of G (blockIdx.y = kv head * NSUB +
+// sub-group); each head's partial as before, bit for bit (Flash-Next's 12 as 2 x 6)
+template <int G, typename KV, bool HALF = false, int NSUB = 1>
+__global__ void __launch_bounds__(256, HALF ? 2 : 1) k_attn_part(const float* q, KV kvr, int heads, int kv_heads, int pos0, float scale,
                             const int32_t* cells, const int32_t* counts, int ldc, int n_splits, float* part, const int32_t* dp) {
     pdl_trigger();   // sw139: a dependent launch; the previous kernel's outputs after the wait
     pdl_wait();
@@ -308,11 +333,12 @@ __global__ void k_attn_part(const float* q, KV kvr, int heads, int kv_heads, int
     __shared__ __align__(16) float qs[G][D];
     __shared__ float sc[G][kAttnSplit];
     __shared__ long cell_rows[kAttnSplit];
-    const int split = blockIdx.x, hk = blockIdx.y, t = blockIdx.z;
+    const int split = blockIdx.x, hk = blockIdx.y / NSUB, t = blockIdx.z;
+    const int hq = hk * G * NSUB + (blockIdx.y % NSUB) * G;   // the block's first query head
     const int cnt = counts ? counts[t] : -1;
     const int n = cnt >= 0 ? cnt : pos0 + t + 1;
     const int j0 = split * kAttnSplit, nj = min(kAttnSplit, n - j0);
-    float* pt = part + ((size_t(t) * heads + hk * G) * n_splits + split) * (D + 2);
+    float* pt = part + ((size_t(t) * heads + hq) * n_splits + split) * (D + 2);
     if (nj <= 0) {   // empty split: neutral partial
         for (int h = 0; h < G; ++h)
             if (threadIdx.x == 0) {
@@ -321,7 +347,7 @@ __global__ void k_attn_part(const float* q, KV kvr, int heads, int kv_heads, int
             }
         return;
     }
-    for (int i = threadIdx.x; i < G * D; i += blockDim.x) qs[i / D][i % D] = q[(size_t(t) * heads + hk * G + i / D) * D + i % D];
+    for (int i = threadIdx.x; i < G * D; i += blockDim.x) qs[i / D][i % D] = q[(size_t(t) * heads + hq + i / D) * D + i % D];
     for (int j = threadIdx.x; j < nj; j += blockDim.x) cell_rows[j] = kvr.resolve(cnt >= 0 ? cells[size_t(t) * ldc + j0 + j] : j0 + j, hk);
     __syncthreads();
     // scores: warp w takes cells w, w + 8, ...; lane covers dims [lane*4, +4) and [128 + lane*4, +4)
@@ -331,27 +357,30 @@ __global__ void k_attn_part(const float* q, KV kvr, int heads, int kv_heads, int
     // order, so the partials are as before bit for bit)
     const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31;
     constexpr int CPW = kAttnSplit / 8;   // cells per warp (8 warps)
-    {
-        float4 k0[CPW], k1[CPW];
+    constexpr int KP = HALF ? 2 : 1, CPP = CPW / KP;   // passes over a warp's cells, cells per pass
 #pragma unroll
-        for (int c = 0; c < CPW; ++c) {
-            const int j = warp + 8 * c;
+    for (int pass = 0; pass < KP; ++pass) {
+        float4 k0[CPP], k1[CPP];
+#pragma unroll
+        for (int cc = 0; cc < CPP; ++cc) {
+            const int j = warp + 8 * (pass * CPP + cc);
             if (j < nj) {
                 const long krow = cell_rows[j];
-                k0[c] = kvr.k4(krow, lane * 4);
-                k1[c] = kvr.k4(krow, 128 + lane * 4);
+                k0[cc] = kvr.k4(krow, lane * 4);
+                k1[cc] = kvr.k4(krow, 128 + lane * 4);
             }
         }
 #pragma unroll
-        for (int c = 0; c < CPW; ++c) {
+        for (int cc = 0; cc < CPP; ++cc) {
+            const int c = pass * CPP + cc;
             const int j = warp + 8 * c;
             if (j >= nj) break;
             float d[G];
 #pragma unroll
             for (int h = 0; h < G; ++h) {
                 const float4 q0 = reinterpret_cast<const float4*>(qs[h])[lane], q1 = reinterpret_cast<const float4*>(qs[h])[32 + lane];
-                d[h] = q0.x * k0[c].x + q0.y * k0[c].y + q0.z * k0[c].z + q0.w * k0[c].w + q1.x * k1[c].x + q1.y * k1[c].y + q1.z * k1[c].z +
-                       q1.w * k1[c].w;
+                d[h] = q0.x * k0[cc].x + q0.y * k0[cc].y + q0.z * k0[cc].z + q0.w * k0[cc].w + q1.x * k1[cc].x + q1.y * k1[cc].y + q1.z * k1[cc].z +
+                       q1.w * k1[cc].w;
             }
 #pragma unroll
             for (int h = 0; h < G; ++h)
@@ -387,15 +416,24 @@ __global__ void k_attn_part(const float* q, KV kvr, int heads, int kv_heads, int
     float acc[G];
 #pragma unroll
     for (int h = 0; h < G; ++h) acc[h] = 0.0f;
-    {   // all the split's V values in one round of loads (a round per 8 cells left the kernel at 16 us)
-        float v[kAttnSplit];
+    // all the split's V values in one round of loads (a round per 8 cells left the kernel at 16 us);
+    // HALF: two rounds of 32
+    constexpr int VP = HALF ? 2 : 1, VPP = kAttnSplit / VP;
 #pragma unroll
-        for (int u = 0; u < kAttnSplit; ++u) v[u] = u < nj ? kvr.v(cell_rows[u], dd) : 0.0f;
+    for (int pass = 0; pass < VP; ++pass) {
+        float v[VPP];
 #pragma unroll
-        for (int u = 0; u < kAttnSplit; ++u)
+        for (int uu = 0; uu < VPP; ++uu) {
+            const int u = pass * VPP + uu;
+            v[uu] = u < nj ? kvr.v(cell_rows[u], dd) : 0.0f;
+        }
+#pragma unroll
+        for (int uu = 0; uu < VPP; ++uu) {
+            const int u = pass * VPP + uu;
             if (u < nj)
 #pragma unroll
-                for (int h = 0; h < G; ++h) acc[h] += sc[h][u] * v[u];
+                for (int h = 0; h < G; ++h) acc[h] += sc[h][u] * v[uu];
+        }
     }
     __syncthreads();   // sm
 #pragma unroll
@@ -1474,10 +1512,20 @@ void qsa_mixer(const BlockCtx& c, int il, const float* x, int T, int pos0, QsaCa
         const dim3 grid(n_splits, KH, Ts);
         auto launch = [&](auto kvr) {
             using KV = decltype(kvr);
+            auto part = [&](auto g_c, auto half_c) {
+                launch_pdl(kPdlAttn, k_attn_part<decltype(g_c)::value, KV, decltype(half_c)::value>, dim3(grid), dim3(256), 0, c.stream, q_s, kvr,
+                           H, KH, p0, scale, cells, counts, ldc, n_splits, c.scratch.attn_part, c.dparams);
+            };
+            const bool half = attn_half(Ts) && G <= 8;   // G 12 would spill (sw147)
+            if (G == 12 && Ts > 1 && attn_split12()) {   // 2 blocks of 6 query heads per KV head, in halves: 128 registers (sw147)
+                launch_pdl(kPdlAttn, k_attn_part<6, KV, true, 2>, dim3(grid.x, grid.y * 2, grid.z), dim3(256), 0, c.stream, q_s, kvr, H, KH, p0,
+                           scale, cells, counts, ldc, n_splits, c.scratch.attn_part, c.dparams);
+                return;
+            }
             switch (G) {
-                case 12: launch_pdl(kPdlAttn, k_attn_part<12, KV>, dim3(grid), dim3(256), 0, c.stream, q_s, kvr, H, KH, p0, scale, cells, counts, ldc, n_splits, c.scratch.attn_part, c.dparams); break;
-                case 8: launch_pdl(kPdlAttn, k_attn_part<8, KV>, dim3(grid), dim3(256), 0, c.stream, q_s, kvr, H, KH, p0, scale, cells, counts, ldc, n_splits, c.scratch.attn_part, c.dparams); break;
-                case 16: launch_pdl(kPdlAttn, k_attn_part<16, KV>, dim3(grid), dim3(256), 0, c.stream, q_s, kvr, H, KH, p0, scale, cells, counts, ldc, n_splits, c.scratch.attn_part, c.dparams); break;
+                case 12: half ? part(std::integral_constant<int, 12>{}, std::true_type{}) : part(std::integral_constant<int, 12>{}, std::false_type{}); break;
+                case 8: half ? part(std::integral_constant<int, 8>{}, std::true_type{}) : part(std::integral_constant<int, 8>{}, std::false_type{}); break;
+                case 16: half ? part(std::integral_constant<int, 16>{}, std::true_type{}) : part(std::integral_constant<int, 16>{}, std::false_type{}); break;
                 default: throw std::runtime_error("qsa_mixer: unsupported GQA group size");
             }
         };

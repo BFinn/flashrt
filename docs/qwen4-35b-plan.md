@@ -74,8 +74,13 @@ Progress:
   weights in L2 save 1.4 of 11.8 us a mix). The GDN conv, alpha / beta and delta rule in one launch at
   one-token decode (`k_gdn_fused`, loads of earlier steps' state before the dependent wait), bit-exact:
   +1.22% at 2K (201.8 against 199.4), +1.14% at 32K.
-- Next: the chunk-boundary item; k_gdn_fused for MTP's 3-token verify windows; pre-wait loads of
-  earlier steps' state elsewhere; attention's 66 blocks at decode (k_attn_part, 14.5 us x 10 layers).
+- **2026-12-07, sw144-sw147**: deploys of 6a35087 and 532cdcb (peak pressure 0.0% each). k_gdn_fused for
+  Flash-Next (BF16 alpha / beta) and for MTP verify windows (writing what the rewind reads); attention
+  for windows in halves (128 registers, two blocks an SM) and Flash-Next's 12 heads as 2 x 6. All exact.
+  Together with sw142-143: Qwen4 plain +2.1%, MTP +1.8%; Flash-Next neutral. Flash-Next's MTP rounds are
+  bound by CPU expert misses (~3.8 ms of a 13.6 ms round; 36.9% of experts fit VRAM).
+- Next: the chunk-boundary item; Flash-Next's miss cost (hit rate: cache size, policy); the hc mix's
+  latency chain.
 
 ## 1. What we are dealing with
 

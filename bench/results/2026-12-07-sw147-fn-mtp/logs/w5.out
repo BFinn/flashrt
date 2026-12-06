@@ -1,0 +1,19 @@
+START 14:37:44
+
+== Flash-Next verify-window KLD with and without the 2 x 6 split; Qwen4 KLD (14:37:44)
+split 1:   KLD mean 0.008692, median 0.001132, p99 0.110238, p99.9 0.300113, max 0.596323
+split 0:   KLD mean 0.008692, median 0.001132, p99 0.110238, p99.9 0.300113, max 0.596323
+Qwen4 decode:   KLD mean 0.016944, median 0.005380, p99 0.175063, p99.9 0.525477, max 0.890692
+Qwen4 win3:   KLD mean 0.016944, median 0.005380, p99 0.175063, p99.9 0.525477, max 0.890692
+
+== all on / all off in one process (each order) (14:45:47)
+q-plain: experiment on 203.28 204.13 204.63 203.38 | experiment off 200.03 199.04 199.97 200.35 
+q-plain-swap: experiment on 202.85 202.96 204.06 204.29 | experiment off 198.08 198.71 200.28 199.15 
+q-mtp: experiment on 256.01 259.53 271.43 | experiment off 228.99 271.02 261.48 
+q-mtp-swap: experiment on 232.96 275.83 266.38 | experiment off 251.66 255.26 266.73 
+fn-plain: experiment on 121.35 122.60 123.66 | experiment off 124.78 126.43 128.13 
+fn-plain-swap: experiment on 124.21 125.70 127.57 | experiment off 120.88 121.86 123.10 
+fn-mtp: experiment on 140.92 135.49 136.70 | experiment off 136.75 150.57 163.12 
+fn-mtp-swap: experiment on 136.81 150.74 162.70 | experiment off 140.52 135.23 136.28 
+ALLDONE 14:48:14
+RESTARTED_LIVE flashrt-server 14:48:14

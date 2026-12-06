@@ -38,7 +38,9 @@ inline bool pdl_enabled(unsigned family) { return pdl_enabled() && (pdl_mask() &
 // sw140: the arm of an in-process A/B (fr_bench --exp-ab flips it between windows; the graphs are
 // captured again): code under test takes its new path only while exp_arm() is true. Outside fr_bench
 // it stays true. Current users: the QSA q, k, v in one launch at decode (qsa.cu, FLASHRT_Q8V_QKV=0 off),
-// the GDN conv + delta rule in one launch (gdn.cu, FLASHRT_GDN_FUSED=0 off); to A/B one, turn the other off.
+// the GDN conv + delta rule in one launch (gdn.cu, FLASHRT_GDN_FUSED=0 off), attention in halves and
+// Flash-Next's 2 x 6 heads for windows (qsa.cu, FLASHRT_ATTN_HALF=0, FLASHRT_ATTN_SPLIT12=0); to A/B one,
+// turn the others off.
 inline std::atomic<int>& exp_arm_state() {
     static std::atomic<int> s{1};
     return s;

@@ -1,0 +1,19 @@
+flashrt: PLE table in RAM (10.73 GiB, 1.5 s)
+KV cache: q8_0, hot set 0 blocks per layer
+fast path: 5076 cache slots (49.6% of experts), adaptive cache
+chunk 0 pos  5120: 1024 scored, mean KLD 0.01596, same top 93.16%, 474.1 tok/s
+chunk 0 pos  6144: 2048 scored, mean KLD 0.01559, same top 94.29%, 314.0 tok/s
+chunk 0 pos  7168: 3072 scored, mean KLD 0.01587, same top 94.43%, 251.0 tok/s
+chunk 0 pos  8191: 4095 scored, mean KLD 0.01551, same top 94.36%, 216.0 tok/s
+fast path: 5071 cache slots (49.5% of experts), adaptive cache
+chunk 1 pos  5122: 5121 scored, mean KLD 0.01554, same top 94.38%, 275.2 tok/s
+chunk 1 pos  6145: 6144 scored, mean KLD 0.01576, same top 94.66%, 247.3 tok/s
+chunk 1 pos  7169: 7168 scored, mean KLD 0.01631, same top 94.70%, 226.7 tok/s
+chunk 1 pos  8191: 8190 scored, mean KLD 0.01694, same top 94.70%, 210.0 tok/s
+
+fr_kld: 8190 tokens over 2 chunk(s) of 8192
+  PPL flashrt 5.2611, base 5.2440, ratio 1.00327
+  KLD mean 0.016944, median 0.005380, p99 0.175063, p99.9 0.525477, max 0.890692
+  same top token 94.701%
+  fast path: expert cache hit rate 90.13%, 385298 misses read over PCIe, 18884 swaps
+  windows of 3: 4067 steps, 2689 rewound

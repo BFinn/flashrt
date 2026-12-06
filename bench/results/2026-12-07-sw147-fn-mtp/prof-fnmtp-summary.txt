@@ -1,0 +1,31 @@
+kernels 40644 (616/token); span 7589.8 us/token, kernel time 10343.7, gaps<50us 171.8, gaps>=50us 857.8, overlap 3783.5
+  advance  (per call)   duration  calls/tok  kernel   [advance: how far the last kernel end moves; sums to the span less big gaps]
+  sum of advances 6732.0 us/token
+ 1439.4 us   61.85     1443.4 us   23.27  k_moe_combine_db g10
+  645.9 us   12.93     2392.0 us   49.94  void k_hc_up_mix2< g320
+  571.4 us   24.55      569.3 us   23.27  k_moe_gate_up_g g10
+  452.6 us    9.33     1806.1 us   48.48  void k_hc_down2< g21
+  401.9 us    8.32      670.4 us   48.30  void mul_mat_vec_q< g1280
+  364.6 us   15.67      362.5 us   23.27  k_moe_down_g g20
+  286.0 us   42.14      287.2 us    6.79  void k_attn_part< g33
+  243.9 us  503.11      250.2 us    0.48  void mul_mat_vec_q< g124160
+  194.2 us   16.02      193.2 us   12.12  q3r::k_matvec g96
+  191.3 us   21.92      179.8 us    8.73  q3r::k_matvec g160
+  184.7 us    7.94      182.6 us   23.27  k_route g3
+  178.4 us   10.22      181.6 us   17.45  void k_gdn_delta_norm< g48
+  175.5 us   19.05      173.0 us    9.21  void mul_mat_vec_q< g5120
+  131.2 us    2.78      130.3 us   47.15  void mul_mat_vec_q< g320
+  117.9 us   11.38       79.8 us   10.36  void k_gdn_delta_reg< g48
+  108.2 us    4.65      106.0 us   23.27  void k_bf16_multi< g513
+   85.4 us   29.36       85.2 us    2.91  q3r::k_matvec g192
+   70.2 us   21.85      113.1 us    3.21  void mul_mat_vec_q< g6144
+   65.2 us   67.28       72.0 us    0.97  void mul_mat_vec_q< g32862
+   65.2 us    3.73       63.6 us   17.45  k_gdn_conv g80
+   57.6 us    2.47       55.2 us   23.27  k_moe_group g1
+   57.3 us   10.74       57.0 us    5.33  void mul_mat_vec_q< g3072
+   55.4 us    3.17       53.7 us   17.45  void k_bf16_multi< g96
+   48.1 us    4.52       18.3 us   10.65  k_hist_rewind g40
+   40.0 us    5.93       38.2 us    6.74  void k_idx_select< g8
+   38.9 us    5.73       37.0 us    6.79  void k_bf16_multi< g640
+   37.2 us   76.67       24.9 us    0.48  sample::k_sample g3
+   35.0 us    2.86       37.2 us   12.24  void mul_mat_vec_q< g256

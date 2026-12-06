@@ -1,0 +1,29 @@
+START 14:13:59
+
+== exactness (14:13:59)
+decode:   KLD mean 0.016944, median 0.005380, p99 0.175063, p99.9 0.525477, max 0.890692
+win3:   KLD mean 0.016944, median 0.005380, p99 0.175063, p99.9 0.525477, max 0.890692
+Qwen4 MTP tokens: same
+  on: 196 rounds, 1.974 tokens per round; accepted drafts: 0:28.1% 1:46.4% 2:25.5%
+  off: 196 rounds, 1.974 tokens per round; accepted drafts: 0:28.1% 1:46.4% 2:25.5%
+Flash-Next MTP tokens: same
+  on: 135 rounds, 1.919 tokens per round; accepted drafts: 0:43.0% 1:22.2% 2:34.8%
+  off: 135 rounds, 1.919 tokens per round; accepted drafts: 0:43.0% 1:22.2% 2:34.8%
+
+== Qwen4 MTP spec 2 on/off (2 runs x 6 windows, each order) (14:17:45)
+qmtp-r1: experiment on 254.06 257.38 269.15 | experiment off 228.23 270.41 260.89 
+qmtp-r1-swap: experiment on 231.29 273.91 264.10 | experiment off 251.39 254.34 266.04 
+qmtp-r2: experiment on 254.11 257.43 269.13 | experiment off 228.23 270.42 260.64 
+qmtp-r2-swap: experiment on 231.33 273.77 264.14 | experiment off 251.23 254.36 266.00 
+
+== Qwen4 plain on/off (8 windows, each order) (14:18:42)
+q-plain: experiment on 201.77 202.40 202.98 201.70 | experiment off 199.98 198.92 199.79 200.12 
+q-plain-swap: experiment on 201.10 200.64 202.45 202.60 | experiment off 198.05 198.56 200.21 199.09 
+
+== Flash-Next MTP spec 2 on/off (2 runs x 6 windows, each order) (14:19:14)
+fmtp-r1: experiment on 140.31 134.49 135.58 | experiment off 136.16 150.06 162.31 
+fmtp-r1-swap: experiment on 136.05 149.82 162.01 | experiment off 140.65 134.80 135.98 
+fmtp-r2: experiment on 140.18 134.51 135.56 | experiment off 136.34 149.96 162.28 
+fmtp-r2-swap: experiment on 135.97 149.90 162.06 | experiment off 140.85 134.19 136.08 
+ALLDONE 14:20:49
+RESTARTED_LIVE flashrt-server 14:20:49

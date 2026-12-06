@@ -324,14 +324,18 @@ __global__ void k_gdn_delta_norm(const float* S_in, float* S_out, float* S_bak, 
 // the gated norm epilogue as k_gdn_delta_norm.
 __device__ unsigned g_gdn_hist_ctr[256];
 // AB false (sw145, Flash-Next: BF16 alpha / beta): the gated alpha and beta come from the launch before
-// (linear_multi's k_bf16_multi with the gates), read after the wait (g_in, b_in)
-template <int DK, bool AB = true>
+// (linear_multi's k_bf16_multi with the gates), read after the wait (g_in, b_in).
+// TT tokens (sw147: 1 for decode; 2-4 for verify windows). With a window (y_out): the conv outputs,
+// g and beta are written where gdn_rewind reads them (q / k by the key group's first block, v by
+// its owner, gates by the head's first block), and the state before the window into S_bak.
+template <int DK, bool AB, int TT>
 __global__ void __launch_bounds__(256) k_gdn_fused(const float* qkv, float* hist, const float* cw, int channels, int K, float eps,
                                                   const uint8_t* wa, const uint8_t* wb, const Q81* xq, int n, const float* dt_bias,
                                                   const float* ssm_a, const float* S_in, float* S_out, float* o, int k_heads, int v_heads,
                                                   const float* w_norm, const float* z, float neps, Q81* yq, const void* pf, size_t pf_bytes,
-                                                  const float* g_in, const float* b_in) {
-    constexpr int KMAX = 4, ABIT = 2;   // conv taps; MMVQ iterations per (lane, virtual warp) at n = 2048
+                                                  const float* g_in, const float* b_in, float* y_out, float* g_out, float* b_out,
+                                                  float* S_bak) {
+    constexpr int KMAX = 4, ABIT = 2, WN = KMAX - 1 + TT;   // conv taps; MMVQ iterations at n = 2048; window
     pdl_trigger();
     const int h = blockIdx.x, tx = threadIdx.x, ty = threadIdx.y, tid = ty * 32 + tx, hk = h % k_heads, i = blockIdx.y * 32 + tx;
     const int nblk = gridDim.x * gridDim.y, bid = blockIdx.y * gridDim.x + blockIdx.x;
@@ -341,7 +345,9 @@ __global__ void __launch_bounds__(256) k_gdn_fused(const float* qkv, float* hist
     const int dq = 32 * (ty & 3) + tx;
     const int c = (ty < 4 ? 0 : k_heads * DK) + hk * DK + dq;
     const int cv = 2 * k_heads * DK + h * DK + i;
-    float win[KMAX], cwq[KMAX], vwin[KMAX], cwv[KMAX];
+    // win[k]: the history (k < K - 1), then the tokens' inputs; indices are unrolled constants only
+    // (a run-time index puts a register array in local memory)
+    float win[WN], cwq[KMAX], vwin[WN], cwv[KMAX];
 #pragma unroll
     for (int k = 0; k < KMAX; ++k) {
         cwq[k] = cw[size_t(c) * K + k];
@@ -378,98 +384,139 @@ __global__ void __launch_bounds__(256) k_gdn_fused(const float* qkv, float* hist
 #pragma unroll
     for (int jj = 0; jj < JPT; ++jj) st[jj] = Si[size_t(ty * JPT + jj) * DK + i];
     pdl_wait();   // qkv, xq (the product before) after this
-    __shared__ float qs[DK], ks[DK], vs[32], gb[2];
-    __shared__ float nred[2][4];
+    __shared__ float qs[TT][DK], ks[TT][DK], vs[TT][32], gb[TT][2];
+    __shared__ float nred[TT][2][4];
     if constexpr (!AB)
-        if (tid == 32) gb[0] = g_in[h], gb[1] = b_in[h];
-    // (register arrays indexed by unrolled constants only: a run-time index puts them in local memory)
-    {
-        const float xc = qkv[c], xv = ty == 0 ? qkv[cv] : 0.0f;
+        if (tid >= 32 && tid < 32 + TT) gb[tid - 32][0] = g_in[(tid - 32) * v_heads + h], gb[tid - 32][1] = b_in[(tid - 32) * v_heads + h];
+    if (S_bak)
 #pragma unroll
-        for (int k = 0; k < KMAX; ++k)
-            if (k == K - 1) win[k] = xc, vwin[k] = xv;
+        for (int jj = 0; jj < JPT; ++jj) S_bak[size_t(h) * DK * DK + size_t(ty * JPT + jj) * DK + i] = st[jj];
+    {
+        float xc[TT], xv[TT];
+#pragma unroll
+        for (int t = 0; t < TT; ++t) {
+            xc[t] = qkv[size_t(t) * channels + c];
+            xv[t] = ty == 0 ? qkv[size_t(t) * channels + cv] : 0.0f;
+        }
+#pragma unroll
+        for (int t = 0; t < TT; ++t)
+#pragma unroll
+            for (int k = 0; k < WN; ++k)
+                if (k == K - 1 + t) win[k] = xc[t], vwin[k] = xv[t];
     }
-    int abs_[4][ABIT];
-    float abd1[4][ABIT];
+    int abs_[TT][4][ABIT];
+    float abd1[TT][4][ABIT];
     if (is_ab)
 #pragma unroll
-        for (int wv = 0; wv < 4; ++wv)
+        for (int t = 0; t < TT; ++t)
 #pragma unroll
-            for (int it = 0; it < ABIT; ++it) {
-                const int j = tx + 32 * wv, kb = j / 4 + 32 * it;
-                const int* u = reinterpret_cast<const int*>(xq[kb].qs) + 2 * (j % 4);
-                int sumi = dp4a(av0[wv][it], u[0], 0);
-                abs_[wv][it] = dp4a(av1[wv][it], u[1], sumi);
-                abd1[wv][it] = __low2float(xq[kb].ds);
-            }
-    float vq;
-    {
+            for (int wv = 0; wv < 4; ++wv)
+#pragma unroll
+                for (int it = 0; it < ABIT; ++it) {
+                    const int j = tx + 32 * wv, kb = j / 4 + 32 * it;
+                    const Q81* yt = xq + size_t(t) * (n / 32);
+                    const int* u = reinterpret_cast<const int*>(yt[kb].qs) + 2 * (j % 4);
+                    int sumi = dp4a(av0[wv][it], u[0], 0);
+                    abs_[t][wv][it] = dp4a(av1[wv][it], u[1], sumi);
+                    abd1[t][wv][it] = __low2float(yt[kb].ds);
+                }
+    float vq[TT];
+#pragma unroll
+    for (int t = 0; t < TT; ++t) {
         float acc = 0.0f;
 #pragma unroll
         for (int k = 0; k < KMAX; ++k)
-            if (k < K) acc += win[k] * cwq[k];
-        vq = acc / (1.0f + __expf(-acc));
-        float ss = vq * vq;
+            if (k < K) {
+                // tap k of token t: window position t + k when K == KMAX; in general t + k (K <= KMAX)
+                float wv = 0.0f;
+#pragma unroll
+                for (int m = 0; m < WN; ++m)
+                    if (m == t + k) wv = win[m];
+                acc += wv * cwq[k];
+            }
+        vq[t] = acc / (1.0f + __expf(-acc));
+        float ss = vq[t] * vq[t];
         for (int o2 = 16; o2 > 0; o2 >>= 1) ss += __shfl_xor_sync(0xffffffff, ss, o2);
-        if (tx == 0) nred[ty >> 2][ty & 3] = ss;
+        if (tx == 0) nred[t][ty >> 2][ty & 3] = ss;
     }
     if (ty == 0) {   // the v column
-        float acc = 0.0f;
 #pragma unroll
-        for (int k = 0; k < KMAX; ++k)
-            if (k < K) acc += vwin[k] * cwv[k];
-        vs[tx] = acc / (1.0f + __expf(-acc));
-    } else if (is_ab) {   // alpha (warp 1) and beta (warp 2) of head h, summed as k_gdn_conv_ab
-        float acc = 0.0f;
+        for (int t = 0; t < TT; ++t) {
+            float acc = 0.0f;
 #pragma unroll
-        for (int wv = 0; wv < 4; ++wv) {
-            float p = 0.0f;   // the same expression as k_gdn_conv_ab's (its contraction included)
+            for (int k = 0; k < KMAX; ++k)
+                if (k < K) {
+                    float wv = 0.0f;
 #pragma unroll
-            for (int it = 0; it < ABIT; ++it) p += ad[wv][it] * abd1[wv][it] * float(abs_[wv][it]);
-            acc = wv == 0 ? p : acc + p;
+                    for (int m = 0; m < WN; ++m)
+                        if (m == t + k) wv = vwin[m];
+                    acc += wv * cwv[k];
+                }
+            const float v = acc / (1.0f + __expf(-acc));
+            vs[t][tx] = v;
+            if (y_out) y_out[size_t(t) * channels + cv] = v;
         }
-        for (int o2 = 16; o2 > 0; o2 >>= 1) acc += __shfl_xor_sync(0xffffffffu, acc, o2);
-        if (tx == 0) {
-            if (ty == 1) {
-                const float zz = acc + ab_bias;
-                const float sp = zz > 20.0f ? zz : log1pf(__expf(zz));
-                gb[0] = sp * ab_a;
-            } else {
-                gb[1] = 1.0f / (1.0f + __expf(-acc));
+    } else if (is_ab) {   // alpha (warp 1) and beta (warp 2) of head h, summed as k_gdn_conv_ab
+#pragma unroll
+        for (int t = 0; t < TT; ++t) {
+            float acc = 0.0f;
+#pragma unroll
+            for (int wv = 0; wv < 4; ++wv) {
+                float p = 0.0f;   // the same expression as k_gdn_conv_ab's (its contraction included)
+#pragma unroll
+                for (int it = 0; it < ABIT; ++it) p += ad[wv][it] * abd1[t][wv][it] * float(abs_[t][wv][it]);
+                acc = wv == 0 ? p : acc + p;
+            }
+            for (int o2 = 16; o2 > 0; o2 >>= 1) acc += __shfl_xor_sync(0xffffffffu, acc, o2);
+            if (tx == 0) {
+                if (ty == 1) {
+                    const float zz = acc + ab_bias;
+                    const float sp = zz > 20.0f ? zz : log1pf(__expf(zz));
+                    gb[t][0] = sp * ab_a;
+                } else {
+                    gb[t][1] = 1.0f / (1.0f + __expf(-acc));
+                }
             }
         }
     }
     __syncthreads();
     {
         const int g = ty >> 2;
-        const float tot = (nred[g][0] + nred[g][2]) + (nred[g][1] + nred[g][3]);
-        const float y = vq * rsqrtf(tot + eps);
-        if (ty < 4) qs[dq] = y * rsqrtf(float(DK));
-        else ks[dq] = y;
+        const bool y_owner = y_out && h == hk && blockIdx.y == 0;
+#pragma unroll
+        for (int t = 0; t < TT; ++t) {
+            const float tot = (nred[t][g][0] + nred[t][g][2]) + (nred[t][g][1] + nred[t][g][3]);
+            const float y = vq[t] * rsqrtf(tot + eps);
+            if (ty < 4) qs[t][dq] = y * rsqrtf(float(DK));
+            else ks[t][dq] = y;
+            if (y_owner) y_out[size_t(t) * channels + c] = y;
+        }
+        if (g_out && blockIdx.y == 0 && tid < TT) g_out[tid * v_heads + h] = gb[tid][0], b_out[tid * v_heads + h] = gb[tid][1];
     }
     __syncthreads();
-    // the delta rule (k_gdn_delta_reg_body at T = 1)
+    // the delta rule (k_gdn_delta_reg_body)
     __shared__ float red[JG][33];
-    {
-        const float decay = __expf(gb[0]);
+#pragma unroll
+    for (int t = 0; t < TT; ++t) {
+        const float decay = __expf(gb[t][0]);
         float sk = 0.0f;
 #pragma unroll
         for (int jj = 0; jj < JPT; ++jj) {
             st[jj] *= decay;
-            sk += st[jj] * ks[ty * JPT + jj];
+            sk += st[jj] * ks[t][ty * JPT + jj];
         }
         red[ty][tx] = sk;
         __syncthreads();
         float tot = 0.0f;
 #pragma unroll
         for (int y = 0; y < JG; ++y) tot += red[y][tx];
-        const float vi = vs[tx];
-        const float d = gb[1] * (vi - tot);
+        const float vi = vs[t][tx];
+        const float d = gb[t][1] * (vi - tot);
         float oi = 0.0f;
 #pragma unroll
         for (int jj = 0; jj < JPT; ++jj) {
-            st[jj] += d * ks[ty * JPT + jj];
-            oi += st[jj] * qs[ty * JPT + jj];
+            st[jj] += d * ks[t][ty * JPT + jj];
+            oi += st[jj] * qs[t][ty * JPT + jj];
         }
         __syncthreads();
         red[ty][tx] = oi;
@@ -478,17 +525,25 @@ __global__ void __launch_bounds__(256) k_gdn_fused(const float* qkv, float* hist
             float r = 0.0f;
 #pragma unroll
             for (int y = 0; y < JG; ++y) r += red[y][tx];
-            o[size_t(h) * DK + i] = r;
+            o[(size_t(t) * v_heads + h) * DK + i] = r;
         }
+        __syncthreads();
     }
     float* So = S_out + size_t(h) * DK * DK;
 #pragma unroll
     for (int jj = 0; jj < JPT; ++jj) So[size_t(ty * JPT + jj) * DK + i] = st[jj];
-    // the histories: v by its owner; q / k by the last of the key group's blocks to finish
+    // the histories (the last K - 1 inputs): v by its owner; q / k by the last of the key group's
+    // blocks to finish
     if (ty == 0)
 #pragma unroll
         for (int k = 0; k + 1 < KMAX; ++k)
-            if (k < K - 1) hist[size_t(k) * channels + cv] = vwin[k + 1];
+            if (k < K - 1) {
+                float hv = 0.0f;
+#pragma unroll
+                for (int m = 0; m < WN; ++m)
+                    if (m == TT + k) hv = vwin[m];
+                hist[size_t(k) * channels + cv] = hv;
+            }
     __shared__ bool last_hist, last;
     __threadfence();
     __syncthreads();
@@ -497,7 +552,13 @@ __global__ void __launch_bounds__(256) k_gdn_fused(const float* qkv, float* hist
     if (last_hist) {
 #pragma unroll
         for (int k = 0; k + 1 < KMAX; ++k)
-            if (k < K - 1) hist[size_t(k) * channels + c] = win[k + 1];
+            if (k < K - 1) {
+                float hv = 0.0f;
+#pragma unroll
+                for (int m = 0; m < WN; ++m)
+                    if (m == TT + k) hv = win[m];
+                hist[size_t(k) * channels + c] = hv;
+            }
         if (tid == 0) g_gdn_hist_ctr[hk] = 0;
     }
     // the gated norm and ssm_out's Q8_1 in the last of head h's blocks (k_gdn_delta_norm)
@@ -510,8 +571,8 @@ __global__ void __launch_bounds__(256) k_gdn_fused(const float* qkv, float* hist
     if (tid == 0) g_gdn_norm_ctr[h] = 0;
     if (tid >= DK) return;
     __shared__ float nr[DK / 32];
-    {
-        const size_t at = size_t(h) * DK + tid;
+    for (int t = 0; t < TT; ++t) {
+        const size_t at = (size_t(t) * v_heads + h) * DK + tid;
         const float v = __ldcg(o + at);
         float ss = v * v;
         for (int off = 16; off > 0; off >>= 1) ss += __shfl_xor_sync(0xffffffffu, ss, off);
@@ -521,6 +582,7 @@ __global__ void __launch_bounds__(256) k_gdn_fused(const float* qkv, float* hist
         for (int k = 0; k < DK / 32; ++k) ss += nr[k];
         const float inv = rsqrtf(div_fm(ss, float(DK)) + neps);
         store_q81(yq[at / 32], div_fm(v * inv * w_norm[tid], 1.0f + __expf(-z[at])));
+        asm volatile("bar.sync 1, %0;" ::"r"(DK));
     }
 }
 
@@ -1182,22 +1244,37 @@ void gdn_mixer(const BlockCtx& c, int il, const float* x, int T, GdnState& st, f
     const bool delta_norm = dk == 128 && T < 16 && q8_act(w_out, T) && gemv::gated_rms_norm_q8_1_ok(dk, H) && H <= 256 && !gdn_unfused();
     // one token, no window: the conv, alpha / beta and the delta rule in one launch (sw143)
     // its ssm_out activations go after x's in scratch.q8: x's are still being read by other blocks
-    const size_t yq_off = (gemv::q8_1_bytes(w_qkv.cols(), 1) + 255) & ~size_t(255);
+    const size_t yq_off = (gemv::q8_1_bytes(w_qkv.cols(), T) + 255) & ~size_t(255);
     // Qwen4 (Q8_0 alpha / beta): computed in the kernel; Flash-Next (BF16): by linear_multi first (sw145)
     const bool fused_ab = conv_ab && w_qkv.cols() == 2048;
-    const bool fused = (fused_ab || ab_fused) && conv_l2 && delta_norm && T == 1 && !win && H % s.ssm_groups == 0 && s.ssm_groups <= 256 &&
-                       s.ssm_conv <= 4 &&
-                       yq_off + gemv::q8_1_bytes(inner, 1) <= c.scratch.q8_bytes && gdn_fused_on();
+    // one token, or a verify window of up to 4 (sw147: then it also writes what gdn_rewind reads)
+    const bool fused = (fused_ab || ab_fused) && conv_l2 && delta_norm && T <= 4 && H % s.ssm_groups == 0 && s.ssm_groups <= 256 &&
+                       s.ssm_conv <= 4 && yq_off + gemv::q8_1_bytes(inner, T) <= c.scratch.q8_bytes && gdn_fused_on();
     void* yq_buf = fused ? static_cast<void*>(static_cast<uint8_t*>(c.scratch.q8) + yq_off) : c.scratch.q8;
     if (fused && !fused_ab) linear_multi(c, ab, 2, x, T);   // alpha, beta and their gates
     if (fused) {
-        launch_pdl(kPdlGdn, fused_ab ? k_gdn_fused<128, true> : k_gdn_fused<128, false>, dim3(H, 128 / 32), dim3(32, 8), 0, c.stream, static_cast<const float*>(qkv), st.conv,
-                   static_cast<const float*>(c.w.layer(il, "ssm_conv1d.weight").dev), ch, int(s.ssm_conv), float(s.rms_eps),
-                   static_cast<const uint8_t*>(ab[0].W->dev), static_cast<const uint8_t*>(ab[1].W->dev), static_cast<const Q81*>(c.scratch.q8),
-                   int(w_qkv.cols()), dt_bias, ssm_a, static_cast<const float*>(st.S), st.S, o, int(s.ssm_groups), H, w_norm,
-                   static_cast<const float*>(z), float(s.rms_eps), static_cast<Q81*>(yq_buf),
-                   static_cast<const void*>(gdn_prefetch() ? w_out.dev : nullptr), size_t(w_out.bytes), static_cast<const float*>(alpha),
-                   static_cast<const float*>(beta));
+        auto go = [&](auto ab_c, auto tt_c) {
+            constexpr bool AB = decltype(ab_c)::value;
+            constexpr int TT = decltype(tt_c)::value;
+            launch_pdl(kPdlGdn, k_gdn_fused<128, AB, TT>, dim3(H, 128 / 32), dim3(32, 8), 0, c.stream, static_cast<const float*>(qkv), st.conv,
+                       static_cast<const float*>(c.w.layer(il, "ssm_conv1d.weight").dev), ch, int(s.ssm_conv), float(s.rms_eps),
+                       static_cast<const uint8_t*>(ab[0].W->dev), static_cast<const uint8_t*>(ab[1].W->dev), static_cast<const Q81*>(c.scratch.q8),
+                       int(w_qkv.cols()), dt_bias, ssm_a, static_cast<const float*>(st.S), st.S, o, int(s.ssm_groups), H, w_norm,
+                       static_cast<const float*>(z), float(s.rms_eps), static_cast<Q81*>(yq_buf),
+                       static_cast<const void*>(gdn_prefetch() ? w_out.dev : nullptr), size_t(w_out.bytes), static_cast<const float*>(alpha),
+                       static_cast<const float*>(beta), win ? conv : nullptr, win && AB ? alpha : nullptr, win && AB ? beta : nullptr,
+                       win ? win->S_bak : nullptr);
+        };
+        auto by_t = [&](auto ab_c) {
+            switch (T) {
+                case 1: go(ab_c, std::integral_constant<int, 1>{}); break;
+                case 2: go(ab_c, std::integral_constant<int, 2>{}); break;
+                case 3: go(ab_c, std::integral_constant<int, 3>{}); break;
+                default: go(ab_c, std::integral_constant<int, 4>{}); break;
+            }
+        };
+        if (fused_ab) by_t(std::true_type{});
+        else by_t(std::false_type{});
     } else if (conv_ab) {
         const int conv_blocks = (ch + 127) / 128, ab_blocks = (2 * H + 3) / 4;
         launch_pdl(kPdlGdn, k_gdn_conv_ab, dim3(conv_blocks + ab_blocks), dim3(128), 0, c.stream, static_cast<const float*>(qkv), st.conv,

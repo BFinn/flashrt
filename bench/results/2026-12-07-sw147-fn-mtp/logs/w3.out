@@ -1,0 +1,15 @@
+START 14:22:45
+
+== exactness (14:22:45)
+win3:   KLD mean 0.016944, median 0.005380, p99 0.175063, p99.9 0.525477, max 0.890692
+MTP tokens: same
+  on: 196 rounds, 1.974 tokens per round; accepted drafts: 0:28.1% 1:46.4% 2:25.5%
+  off: 196 rounds, 1.974 tokens per round; accepted drafts: 0:28.1% 1:46.4% 2:25.5%
+
+== Qwen4 MTP spec 2 on/off (2 runs x 6 windows, each order) (14:24:40)
+attn-r1: experiment on 252.87 256.29 268.05 | experiment off 229.20 271.34 261.67 
+attn-r1-swap: experiment on 230.06 272.60 262.84 | experiment off 251.71 255.27 266.79 
+attn-r2: experiment on 252.73 256.15 268.10 | experiment off 229.18 271.31 261.56 
+attn-r2-swap: experiment on 229.98 272.56 262.86 | experiment off 251.69 255.32 266.82 
+ALLDONE 14:25:36
+RESTARTED_LIVE flashrt-server 14:25:36

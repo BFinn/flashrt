@@ -1,0 +1,14 @@
+START 14:07:27
+
+== nsys, Flash-Next MTP spec 2 (14:07:27)
+decode: 66 tokens at depth 2048 in 0.50 s: 131.74 tok/s (speculative, MTP drafts), swaps 1321, graph launch 51.7 + 1085.7 us
+
+== MTP spec 2, --pcie-frac 0 / 0.35 / 0.5, alternating processes (2 rounds x 4 windows) (14:07:48)
+pcie 0 r1: 129.07 151.06 156.38 142.85 | expert cache hit rate 92.81% (350140 hits, 27140 misses: 27140 on the CPU, 0 read over PCIe)
+pcie 0.35 r1: 137.24 146.66 160.36 184.90 | expert cache hit rate 93.59% (335567 hits, 22993 misses: 20908 on the CPU, 2085 read over PCIe)
+pcie 0.5 r1: 147.36 122.13 154.66 158.89 | expert cache hit rate 92.85% (347646 hits, 26754 misses: 19059 on the CPU, 7695 read over PCIe)
+pcie 0 r2: 128.73 151.29 156.40 142.78 | expert cache hit rate 92.81% (350140 hits, 27140 misses: 27140 on the CPU, 0 read over PCIe)
+pcie 0.35 r2: 137.47 146.83 160.96 185.19 | expert cache hit rate 93.59% (335567 hits, 22993 misses: 20908 on the CPU, 2085 read over PCIe)
+pcie 0.5 r2: 147.14 122.42 154.60 158.47 | expert cache hit rate 92.85% (347646 hits, 26754 misses: 19059 on the CPU, 7695 read over PCIe)
+ALLDONE 14:10:00
+RESTARTED_LIVE flashrt-server 14:10:00

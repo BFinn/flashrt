@@ -1,0 +1,38 @@
+expert arena registered in 1.7 s
+flashrt: the PLE table (26.82 GiB) stays on the SSD: available 24.44 GiB < table + reserve 8.0 GiB
+KV cache: q8_0
+MTP draft head: layer 48, 774 MiB of weights in VRAM, 2 drafts per verify round
+VRAM before prefill: 11267 MiB free
+prefill chunk: 2048 tokens (auto; estimated 2338 MiB)
+  chunk at      0: 2048 tokens in 0.94 s (2182 tok/s)
+prefill: 2048 tokens in 0.9 s (2182.1 tok/s, chunks of 2048, experts streamed to the GPU)
+VRAM after prefill: 6845 MiB used, 8995 MiB free (chunk buffers 2112 MiB)
+MTP draft vocabulary: 32862 tokens (32768 ranked, 94 from the prompt)
+expert cache: 8289 slots (33.7% of experts), filled in 0.3 s from 11185 MiB free
+adaptive cache: decayed LFU, admit 1.00, margin 1.20, swap budget 64, seed scale 0.030 (set up in 0.0 s)
+drafts: the head's argmax, kept while the sampled token equals them
+decode: 129 tokens at depth 2048 in 1.01 s: 128.18 tok/s (speculative, MTP drafts), window 1, hit rate 91.98%, swaps 2498, graph launch 5.6 + 11.2 us
+decode: 130 tokens at depth 2177 in 0.84 s: 155.41 tok/s (speculative, MTP drafts), window 2, hit rate 93.23%, swaps 4308, graph launch 4.9 + 8.1 us
+expert cache hit rate 92.57% (179950 hits, 14450 misses: 14450 on the CPU, 0 read over PCIe)
+host per token: 4.20 ms waiting for routing, 1.98 ms running misses
+misses per layer: count (share of layers) and mean host miss time
+   0 :  27.1%     1.2 us
+   1 :  27.2%    59.4 us
+   2 :  18.6%    90.8 us
+   3 :  11.6%   123.4 us
+   4 :   6.9%   156.2 us
+   5 :   3.7%   186.4 us
+   6 :   2.3%   219.9 us
+   7 :   1.1%   252.4 us
+   8 :   0.7%   285.3 us
+   9 :   0.3%   310.4 us
+  10 :   0.2%   352.7 us
+  11 :   0.1%   377.0 us
+  12 :   0.1%   414.5 us
+  13 :   0.0%   457.0 us
+  14 :   0.0%   497.4 us
+  15 :   0.0%   549.3 us
+CUDA graphs: on (1 capture(s))
+speculative: 135 rounds, 1.919 tokens per round, 2.00 drafts verified per round; accepted drafts: 0:43.0% 1:22.2% 2:34.8%
+  per round: draft 0.82 ms, verify 12.46 ms, commit 0.37 ms
+tokens: 279 58773 26183 593 243693 2982 1116 321 303 220 22 18 18 551 2197 14094 81980 318 14094 13412 847 1116 2843 310
