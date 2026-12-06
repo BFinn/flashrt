@@ -1,0 +1,19 @@
+START 13:19:03
+
+== exactness: tokens with and without; KLD decode path (0.016944) (13:19:03)
+tokens: same
+  chunk at      0: 2048 tokens in 0.46 s (4457 tok/s)
+prefill: 2048 tokens in 0.5 s (4456.6 tok/s, chunks of 2048, experts streamed to the GPU)
+decode: 128 tokens at depth 2048 in 0.64 s: 199.79 tok/s (fast path, doorbell), window 1, hit rate 99.90%, swaps 20, graph launch 2.4 + 5.2 us
+decode:   KLD mean 0.016944, median 0.005380, p99 0.175063, p99.9 0.525477, max 0.890692
+
+== decode 2K on/off (2 runs x 8 windows, each order) (13:20:41)
+gf-r1: experiment on 197.16 198.25 199.37 198.22 | experiment off 198.76 198.95 199.83 200.13 
+gf-r1-swap: experiment on 199.03 197.99 198.95 199.04 | experiment off 198.94 199.65 200.24 199.05 
+gf-r2: experiment on 198.13 198.88 199.42 198.25 | experiment off 199.88 198.91 199.83 200.14 
+gf-r2-swap: experiment on 199.07 198.00 198.90 199.06 | experiment off 198.96 199.69 200.27 199.11 
+
+== Flash-Next: tokens with and without (13:21:45)
+tokens: same
+ALLDONE 13:22:16
+RESTARTED_LIVE flashrt-server 13:22:16

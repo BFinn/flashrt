@@ -1,0 +1,9 @@
+START 13:13:37
+
+== decode 2K on/off (2 runs x 8 windows, each order) (13:13:37)
+early-r1: experiment on 199.27 200.88 201.41 200.23 | experiment off 202.29 201.32 202.18 202.48 
+early-r1-swap: experiment on 200.77 199.68 200.68 200.89 | experiment off 201.43 202.20 202.85 201.56 
+early-r2: experiment on 200.01 200.77 201.16 199.95 | experiment off 202.30 201.13 202.03 202.32 
+early-r2-swap: experiment on 199.33 198.26 200.45 200.71 | experiment off 200.09 200.71 201.98 201.38 
+ALLDONE 13:14:40
+RESTARTED_LIVE flashrt-server 13:14:40

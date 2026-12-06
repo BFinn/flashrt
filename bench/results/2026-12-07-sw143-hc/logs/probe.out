@@ -1,0 +1,35 @@
+START 13:11:21
+
+== probe 0 (13:11:21)
+kernels 41422 (647/token); span 5192.6 us/token, kernel time 8149.9, gaps<50us 47.7, gaps>=50us 251.2, overlap 3256.2
+  advance  (per call)   duration  calls/tok  kernel   [advance: how far the last kernel end moves; sums to the span less big gaps]
+  sum of advances 4941.4 us/token
+  709.4 us   17.74     1009.5 us   40.00  void mg::k_gate_up_sh< g128
+  621.6 us   20.72      835.3 us   30.00  void mul_mat_vec_q< g12288
+  484.4 us    5.98     1000.3 us   81.00  void k_hc_up_mix2< g256
+  466.0 us    5.82      561.8 us   80.00  void k_hc_down2< g33
+  460.7 us  460.73      466.2 us    1.00  void mul_mat_vec_q< g248320
+  395.3 us    9.88      880.9 us   40.00  void mul_mat_vec_q< g2048
+  353.8 us    8.85      670.3 us   40.00  void mg::k_down_sh< g512
+  230.8 us    5.77      345.0 us   40.00  void k_router_route< g129
+  230.5 us   23.05      305.8 us   10.00  gv::k_q8v g9216
+  204.0 us    6.80      209.4 us   30.00  k_gdn_conv_ab g80
+  152.7 us    5.09      344.9 us   30.00  void k_gdn_delta_norm< g32
+
+== probe 1 (13:11:34)
+kernels 41415 (647/token); span 5102.0 us/token, kernel time 7548.1, gaps<50us 79.3, gaps>=50us 253.4, overlap 2778.7
+  advance  (per call)   duration  calls/tok  kernel   [advance: how far the last kernel end moves; sums to the span less big gaps]
+  sum of advances 4848.6 us/token
+  708.8 us   17.72      969.2 us   40.00  void mg::k_gate_up_sh< g128
+  615.1 us   20.50      790.9 us   30.00  void mul_mat_vec_q< g12288
+  460.7 us  460.72      465.9 us    1.00  void mul_mat_vec_q< g248320
+  424.6 us    5.24      835.4 us   81.00  void k_hc_up_mix2< g256
+  416.4 us    5.20      476.0 us   80.00  void k_hc_down2< g33
+  389.8 us    9.74      817.2 us   40.00  void mul_mat_vec_q< g2048
+  344.3 us    8.61      603.0 us   40.00  void mg::k_down_sh< g512
+  235.3 us    5.88      348.1 us   40.00  void k_router_route< g129
+  234.4 us    7.81      230.0 us   30.00  k_gdn_conv_ab g80
+  227.9 us   22.79      288.9 us   10.00  gv::k_q8v g9216
+  145.6 us   14.56      144.2 us   10.00  void k_attn_part< g33
+ALLDONE 13:11:47
+RESTARTED_LIVE flashrt-server 13:11:47

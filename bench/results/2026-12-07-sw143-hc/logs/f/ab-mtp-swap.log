@@ -1,0 +1,26 @@
+expert arena registered in 0.9 s
+flashrt: PLE table in RAM (10.73 GiB, 1.5 s)
+KV cache: q8_0
+MTP draft head: layer 40, 875 MiB of weights in VRAM, 2 drafts per verify round
+VRAM before prefill: 12351 MiB free
+prefill chunk: 2048 tokens (auto; estimated 1761 MiB)
+  chunk at      0: 2048 tokens in 0.53 s (3896 tok/s)
+prefill: 2048 tokens in 0.5 s (3895.7 tok/s, chunks of 2048, experts streamed to the GPU)
+VRAM after prefill: 5159 MiB used, 10681 MiB free (chunk buffers 1576 MiB)
+MTP draft vocabulary: 32862 tokens (32768 ranked, 94 from the prompt)
+expert cache: 7395 slots (72.2% of experts), filled in 0.3 s from 12273 MiB free
+adaptive cache: decayed LFU, admit 1.00, margin 1.20, swap budget 64, seed scale 0.030 (set up in 0.0 s)
+drafts: the head's argmax, kept while the sampled token equals them
+decode: 128 tokens at depth 2048 in 0.51 s: 251.17 tok/s (speculative, MTP drafts), window 1, hit rate 99.79%, swaps 37, experiment off, graph launch 2.6 + 6.4 us
+decode: 130 tokens at depth 2176 in 0.57 s: 228.63 tok/s (speculative, MTP drafts), window 2, hit rate 99.72%, swaps 81, experiment on, graph launch 2.5 + 6.2 us
+decode: 129 tokens at depth 2306 in 0.51 s: 254.86 tok/s (speculative, MTP drafts), window 3, hit rate 99.79%, swaps 123, experiment off, graph launch 2.5 + 6.1 us
+decode: 128 tokens at depth 2435 in 0.47 s: 270.84 tok/s (speculative, MTP drafts), window 4, hit rate 99.66%, swaps 190, experiment on, graph launch 2.5 + 6.3 us
+decode: 128 tokens at depth 2563 in 0.48 s: 266.41 tok/s (speculative, MTP drafts), window 5, hit rate 99.80%, swaps 219, experiment off, graph launch 2.5 + 6.2 us
+decode: 128 tokens at depth 2691 in 0.49 s: 261.13 tok/s (speculative, MTP drafts), window 6, hit rate 99.78%, swaps 249, experiment on, graph launch 2.5 + 6.1 us
+expert cache hit rate 99.76% (359122 hits, 878 misses: 0 on the CPU, 878 read over PCIe)
+host per token: 0.00 ms waiting for routing, 0.00 ms running misses
+misses per layer: count (share of layers) and mean host miss time
+CUDA graphs: on (6 capture(s))
+speculative: 375 rounds, 2.056 tokens per round, 2.00 drafts verified per round; accepted drafts: 0:23.7% 1:46.9% 2:29.3%
+  per round: draft 0.66 ms, verify 7.18 ms, commit 0.23 ms
+tokens: 279 2982 314 6278 243693 16355 1116 1332 551 557 29952 1083 279 14533 314 3679 7737 7128 641 1216 1048 11653 279 9877

@@ -70,8 +70,12 @@ Progress:
   launch at decode (MMVQ's sums bit for bit, weights loaded before the dependent wait): +0.76% at 2K,
   +0.69% at 32K, Flash-Next +0.3%. Lesson: a kernel that indexed its parameter arrays at run time
   ran from local memory (-4.7% until fixed); multi-wave kernels must not trigger dependents early.
-- Next: the chunk-boundary item; the hc mix's own critical path (~960 us a token for 320 MB);
-  attention's 66 blocks at decode (k_attn_part, 14.5 us x 10 layers).
+- **2026-12-07, sw143** (`bench/results/2026-12-07-sw143-hc`): the hc mix is ~88% latency chain (its
+  weights in L2 save 1.4 of 11.8 us a mix). The GDN conv, alpha / beta and delta rule in one launch at
+  one-token decode (`k_gdn_fused`, loads of earlier steps' state before the dependent wait), bit-exact:
+  +1.22% at 2K (201.8 against 199.4), +1.14% at 32K.
+- Next: the chunk-boundary item; k_gdn_fused for MTP's 3-token verify windows; pre-wait loads of
+  earlier steps' state elsewhere; attention's 66 blocks at decode (k_attn_part, 14.5 us x 10 layers).
 
 ## 1. What we are dealing with
 

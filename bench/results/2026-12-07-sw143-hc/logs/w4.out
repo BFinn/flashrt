@@ -1,0 +1,30 @@
+START 13:27:27
+
+== exactness: tokens with and without; KLD decode path and verify windows (sw137-sw140: 0.016944) (13:27:27)
+tokens: same
+decode:   KLD mean 0.016944, median 0.005380, p99 0.175063, p99.9 0.525477, max 0.890692
+win3:   KLD mean 0.016944, median 0.005380, p99 0.175063, p99.9 0.525477, max 0.890692
+
+== decode 2K on/off (3 runs x 8 windows, each order) (13:30:33)
+r1: experiment on 201.45 202.19 202.74 201.51 | experiment off 199.83 198.86 199.79 200.07 
+r1-swap: experiment on 202.26 201.20 202.25 202.38 | experiment off 198.90 199.64 200.19 199.10 
+r2: experiment on 201.42 202.21 202.71 201.56 | experiment off 199.92 198.93 199.92 200.12 
+r2-swap: experiment on 200.91 199.87 202.28 202.41 | experiment off 197.97 198.53 199.45 199.06 
+r3: experiment on 200.21 202.01 202.76 201.51 | experiment off 198.72 198.88 199.83 200.14 
+r3-swap: experiment on 202.35 201.23 202.30 202.46 | experiment off 198.95 199.66 200.21 199.06 
+
+== 32K on/off (4 windows, each order) (13:32:09)
+32k: experiment on 196.47 194.14 | experiment off 192.88 193.68  | prefill: 32768 tokens in 4.1 s (8042.6 tok/s
+32k-swap: experiment on 195.09 195.88 | experiment off 194.22 191.96  | prefill: 32768 tokens in 4.1 s (8047.3 tok/s
+
+== MTP spec 2 on/off (6 windows, each order) (13:32:43)
+mtp: experiment on 251.09 254.86 266.42 | experiment off 228.83 270.94 261.10 
+mtp-swap: experiment on 228.63 270.84 261.13 | experiment off 251.17 254.86 266.41 
+
+== Flash-Next: tokens with and without, KLD (sw137-sw140: 0.008510), on/off (6 windows, each order) (13:33:12)
+tokens: same
+Flash-Next:   KLD mean 0.008510, median 0.001169, p99 0.103467, p99.9 0.282240, max 0.550622
+fn: experiment on 119.80 121.33 122.43 | experiment off 123.61 125.03 127.10 
+fn-swap: experiment on 123.90 125.41 123.73 | experiment off 120.72 121.16 121.60 
+ALLDONE 13:36:56
+RESTARTED_LIVE flashrt-server 13:36:56

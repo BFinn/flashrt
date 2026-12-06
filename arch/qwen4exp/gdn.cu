@@ -314,6 +314,211 @@ __global__ void k_gdn_delta_norm(const float* S_in, float* S_out, float* S_bak, 
     }
 }
 
+// One-token decode (sw143): k_gdn_conv_ab and k_gdn_delta_norm in one launch. Block (h, y) of the
+// delta kernel computes the conv itself for the channels it reads: its key group's q and k (256
+// channels; warps 0-3 q, 4-7 k, as the conv kernel's 128-thread norm blocks, whose block_sum is
+// (w0 + w2) + (w1 + w3) of the warp sums), its 32 v columns (warp 0), and alpha / beta of head h
+// (warps 1 and 2, conv_ab's MMVQ order). Every value is the two kernels', bit for bit. The q / k
+// history is shared by the 2 x 4 blocks of a key group: the last of them to finish writes it
+// (g_gdn_hist_ctr), so none reads it after; the v history has one owner. Then the delta rule and
+// the gated norm epilogue as k_gdn_delta_norm.
+__device__ unsigned g_gdn_hist_ctr[256];
+template <int DK>
+__global__ void __launch_bounds__(256) k_gdn_fused(const float* qkv, float* hist, const float* cw, int channels, int K, float eps,
+                                                  const uint8_t* wa, const uint8_t* wb, const Q81* xq, int n, const float* dt_bias,
+                                                  const float* ssm_a, const float* S_in, float* S_out, float* o, int k_heads, int v_heads,
+                                                  const float* w_norm, const float* z, float neps, Q81* yq, const void* pf, size_t pf_bytes) {
+    constexpr int KMAX = 4, ABIT = 2;   // conv taps; MMVQ iterations per (lane, virtual warp) at n = 2048
+    pdl_trigger();
+    const int h = blockIdx.x, tx = threadIdx.x, ty = threadIdx.y, tid = ty * 32 + tx, hk = h % k_heads, i = blockIdx.y * 32 + tx;
+    const int nblk = gridDim.x * gridDim.y, bid = blockIdx.y * gridDim.x + blockIdx.x;
+    if (pf) l2_prefetch(pf, pf_bytes, bid * 256 + tid, nblk * 256);
+    // before the wait, what no kernel of this step writes: the conv weights and history (the
+    // history's writers come at the end of this kernel), the alpha / beta rows, the state S
+    const int dq = 32 * (ty & 3) + tx;
+    const int c = (ty < 4 ? 0 : k_heads * DK) + hk * DK + dq;
+    const int cv = 2 * k_heads * DK + h * DK + i;
+    float win[KMAX], cwq[KMAX], vwin[KMAX], cwv[KMAX];
+#pragma unroll
+    for (int k = 0; k < KMAX; ++k) {
+        cwq[k] = cw[size_t(c) * K + k];
+        if (k < K - 1) win[k] = hist[size_t(k) * channels + c];
+    }
+    if (ty == 0)
+#pragma unroll
+        for (int k = 0; k < KMAX; ++k) {
+            cwv[k] = cw[size_t(cv) * K + k];
+            if (k < K - 1) vwin[k] = hist[size_t(k) * channels + cv];
+        }
+    const bool is_ab = ty == 1 || ty == 2;
+    int av0[4][ABIT], av1[4][ABIT];
+    float ad[4][ABIT];
+    float ab_bias = 0.0f, ab_a = 0.0f;
+    if (is_ab) {
+        const uint8_t* row = (ty == 1 ? wa : wb) + size_t(h) * (n / 32) * 34;
+#pragma unroll
+        for (int wv = 0; wv < 4; ++wv)
+#pragma unroll
+            for (int it = 0; it < ABIT; ++it) {
+                const int j = tx + 32 * wv, kb = j / 4 + 32 * it;
+                const uint8_t* bb = row + size_t(kb) * 34;
+                const uint16_t* q16 = reinterpret_cast<const uint16_t*>(bb + 2 + 4 * (2 * (j % 4)));
+                av0[wv][it] = int(uint32_t(q16[0]) | (uint32_t(q16[1]) << 16));
+                av1[wv][it] = int(uint32_t(q16[2]) | (uint32_t(q16[3]) << 16));
+                ad[wv][it] = __half2float(*reinterpret_cast<const __half*>(bb));
+            }
+        if (ty == 1) ab_bias = dt_bias[h], ab_a = ssm_a[h];
+    }
+    constexpr int JG = 8, JPT = DK / JG;
+    const float* Si = S_in + size_t(h) * DK * DK;
+    float st[JPT];
+#pragma unroll
+    for (int jj = 0; jj < JPT; ++jj) st[jj] = Si[size_t(ty * JPT + jj) * DK + i];
+    pdl_wait();   // qkv, xq (the product before) after this
+    __shared__ float qs[DK], ks[DK], vs[32], gb[2];
+    __shared__ float nred[2][4];
+    // (register arrays indexed by unrolled constants only: a run-time index puts them in local memory)
+    {
+        const float xc = qkv[c], xv = ty == 0 ? qkv[cv] : 0.0f;
+#pragma unroll
+        for (int k = 0; k < KMAX; ++k)
+            if (k == K - 1) win[k] = xc, vwin[k] = xv;
+    }
+    int abs_[4][ABIT];
+    float abd1[4][ABIT];
+    if (is_ab)
+#pragma unroll
+        for (int wv = 0; wv < 4; ++wv)
+#pragma unroll
+            for (int it = 0; it < ABIT; ++it) {
+                const int j = tx + 32 * wv, kb = j / 4 + 32 * it;
+                const int* u = reinterpret_cast<const int*>(xq[kb].qs) + 2 * (j % 4);
+                int sumi = dp4a(av0[wv][it], u[0], 0);
+                abs_[wv][it] = dp4a(av1[wv][it], u[1], sumi);
+                abd1[wv][it] = __low2float(xq[kb].ds);
+            }
+    float vq;
+    {
+        float acc = 0.0f;
+#pragma unroll
+        for (int k = 0; k < KMAX; ++k)
+            if (k < K) acc += win[k] * cwq[k];
+        vq = acc / (1.0f + __expf(-acc));
+        float ss = vq * vq;
+        for (int o2 = 16; o2 > 0; o2 >>= 1) ss += __shfl_xor_sync(0xffffffff, ss, o2);
+        if (tx == 0) nred[ty >> 2][ty & 3] = ss;
+    }
+    if (ty == 0) {   // the v column
+        float acc = 0.0f;
+#pragma unroll
+        for (int k = 0; k < KMAX; ++k)
+            if (k < K) acc += vwin[k] * cwv[k];
+        vs[tx] = acc / (1.0f + __expf(-acc));
+    } else if (is_ab) {   // alpha (warp 1) and beta (warp 2) of head h, summed as k_gdn_conv_ab
+        float acc = 0.0f;
+#pragma unroll
+        for (int wv = 0; wv < 4; ++wv) {
+            float p = 0.0f;   // the same expression as k_gdn_conv_ab's (its contraction included)
+#pragma unroll
+            for (int it = 0; it < ABIT; ++it) p += ad[wv][it] * abd1[wv][it] * float(abs_[wv][it]);
+            acc = wv == 0 ? p : acc + p;
+        }
+        for (int o2 = 16; o2 > 0; o2 >>= 1) acc += __shfl_xor_sync(0xffffffffu, acc, o2);
+        if (tx == 0) {
+            if (ty == 1) {
+                const float zz = acc + ab_bias;
+                const float sp = zz > 20.0f ? zz : log1pf(__expf(zz));
+                gb[0] = sp * ab_a;
+            } else {
+                gb[1] = 1.0f / (1.0f + __expf(-acc));
+            }
+        }
+    }
+    __syncthreads();
+    {
+        const int g = ty >> 2;
+        const float tot = (nred[g][0] + nred[g][2]) + (nred[g][1] + nred[g][3]);
+        const float y = vq * rsqrtf(tot + eps);
+        if (ty < 4) qs[dq] = y * rsqrtf(float(DK));
+        else ks[dq] = y;
+    }
+    __syncthreads();
+    // the delta rule (k_gdn_delta_reg_body at T = 1)
+    __shared__ float red[JG][33];
+    {
+        const float decay = __expf(gb[0]);
+        float sk = 0.0f;
+#pragma unroll
+        for (int jj = 0; jj < JPT; ++jj) {
+            st[jj] *= decay;
+            sk += st[jj] * ks[ty * JPT + jj];
+        }
+        red[ty][tx] = sk;
+        __syncthreads();
+        float tot = 0.0f;
+#pragma unroll
+        for (int y = 0; y < JG; ++y) tot += red[y][tx];
+        const float vi = vs[tx];
+        const float d = gb[1] * (vi - tot);
+        float oi = 0.0f;
+#pragma unroll
+        for (int jj = 0; jj < JPT; ++jj) {
+            st[jj] += d * ks[ty * JPT + jj];
+            oi += st[jj] * qs[ty * JPT + jj];
+        }
+        __syncthreads();
+        red[ty][tx] = oi;
+        __syncthreads();
+        if (ty == 0) {
+            float r = 0.0f;
+#pragma unroll
+            for (int y = 0; y < JG; ++y) r += red[y][tx];
+            o[size_t(h) * DK + i] = r;
+        }
+    }
+    float* So = S_out + size_t(h) * DK * DK;
+#pragma unroll
+    for (int jj = 0; jj < JPT; ++jj) So[size_t(ty * JPT + jj) * DK + i] = st[jj];
+    // the histories: v by its owner; q / k by the last of the key group's blocks to finish
+    if (ty == 0)
+#pragma unroll
+        for (int k = 0; k + 1 < KMAX; ++k)
+            if (k < K - 1) hist[size_t(k) * channels + cv] = vwin[k + 1];
+    __shared__ bool last_hist, last;
+    __threadfence();
+    __syncthreads();
+    if (tid == 0) last_hist = atomicAdd(&g_gdn_hist_ctr[hk], 1u) == unsigned(gridDim.y * (v_heads / k_heads)) - 1;
+    __syncthreads();
+    if (last_hist) {
+#pragma unroll
+        for (int k = 0; k + 1 < KMAX; ++k)
+            if (k < K - 1) hist[size_t(k) * channels + c] = win[k + 1];
+        if (tid == 0) g_gdn_hist_ctr[hk] = 0;
+    }
+    // the gated norm and ssm_out's Q8_1 in the last of head h's blocks (k_gdn_delta_norm)
+    __threadfence();
+    __syncthreads();
+    if (tid == 0) last = atomicAdd(&g_gdn_norm_ctr[h], 1u) == gridDim.y - 1;
+    __syncthreads();
+    if (!last) return;
+    __threadfence();
+    if (tid == 0) g_gdn_norm_ctr[h] = 0;
+    if (tid >= DK) return;
+    __shared__ float nr[DK / 32];
+    {
+        const size_t at = size_t(h) * DK + tid;
+        const float v = __ldcg(o + at);
+        float ss = v * v;
+        for (int off = 16; off > 0; off >>= 1) ss += __shfl_xor_sync(0xffffffffu, ss, off);
+        if ((tid & 31) == 0) nr[tid >> 5] = ss;
+        asm volatile("bar.sync 1, %0;" ::"r"(DK));
+        ss = 0.0f;
+        for (int k = 0; k < DK / 32; ++k) ss += nr[k];
+        const float inv = rsqrtf(div_fm(ss, float(DK)) + neps);
+        store_q81(yq[at / 32], div_fm(v * inv * w_norm[tid], 1.0f + __expf(-z[at])));
+    }
+}
+
 // The same delta rule for long calls (prefill). Four lanes share two columns of S, 32 rows each,
 // so a token's column sums are shuffles, with no block barrier. The tokens' q, k, v, gate and beta
 // come through shared memory in tiles of 8, three tiles in flight (cp.async), as the recurrence
@@ -894,6 +1099,16 @@ bool qkvz_fused() {
     return v;
 }
 
+// sw143: FLASHRT_GDN_FUSED=0 keeps conv_ab and delta_norm as two launches at one-token decode
+// (and fr_bench --exp-ab's off arm)
+bool gdn_fused_on() {
+    static const bool v = [] {
+        const char* e = std::getenv("FLASHRT_GDN_FUSED");
+        return !(e && e[0] == '0');
+    }();
+    return v && exp_arm();
+}
+
 // FLASHRT_GDN_PF=0: no L2 prefetch of ssm_out in the fused conv (A/B)
 bool gdn_prefetch() {
     static const bool v = [] {
@@ -957,7 +1172,24 @@ void gdn_mixer(const BlockCtx& c, int il, const float* x, int T, GdnState& st, f
     const bool conv_ab = !ab_fused && T <= 8 && conv_l2 && ab[0].W->type == ggml_type::kQ8_0 && ab[1].W->type == ggml_type::kQ8_0 &&
                          ab[0].W->cols() == w_qkv.cols() && ab[1].W->cols() == w_qkv.cols() && w_qkv.cols() == 2048 &&
                          q8_act(w_qkv, T) && q8_act(c.w.layer(il, "attn_gate.weight"), T) && !gdn_unfused();
-    if (conv_ab) {
+    const float* w_norm = static_cast<const float*>(c.w.layer(il, "ssm_norm.weight").dev);
+    // decode: the delta rule's last block per head also does the gated norm and ssm_out's Q8_1
+    const bool delta_norm = dk == 128 && T < 16 && q8_act(w_out, T) && gemv::gated_rms_norm_q8_1_ok(dk, H) && H <= 256 && !gdn_unfused();
+    // one token, no window: the conv, alpha / beta and the delta rule in one launch (sw143)
+    // its ssm_out activations go after x's in scratch.q8: x's are still being read by other blocks
+    const size_t yq_off = (gemv::q8_1_bytes(w_qkv.cols(), 1) + 255) & ~size_t(255);
+    const bool fused = conv_ab && delta_norm && T == 1 && !win && H % s.ssm_groups == 0 && s.ssm_groups <= 256 && s.ssm_conv <= 4 &&
+                       w_qkv.cols() == 2048 &&
+                       yq_off + gemv::q8_1_bytes(inner, 1) <= c.scratch.q8_bytes && gdn_fused_on();
+    void* yq_buf = fused ? static_cast<void*>(static_cast<uint8_t*>(c.scratch.q8) + yq_off) : c.scratch.q8;
+    if (fused) {
+        launch_pdl(kPdlGdn, k_gdn_fused<128>, dim3(H, 128 / 32), dim3(32, 8), 0, c.stream, static_cast<const float*>(qkv), st.conv,
+                   static_cast<const float*>(c.w.layer(il, "ssm_conv1d.weight").dev), ch, int(s.ssm_conv), float(s.rms_eps),
+                   static_cast<const uint8_t*>(ab[0].W->dev), static_cast<const uint8_t*>(ab[1].W->dev), static_cast<const Q81*>(c.scratch.q8),
+                   int(w_qkv.cols()), dt_bias, ssm_a, static_cast<const float*>(st.S), st.S, o, int(s.ssm_groups), H, w_norm,
+                   static_cast<const float*>(z), float(s.rms_eps), static_cast<Q81*>(yq_buf),
+                   static_cast<const void*>(gdn_prefetch() ? w_out.dev : nullptr), size_t(w_out.bytes));
+    } else if (conv_ab) {
         const int conv_blocks = (ch + 127) / 128, ab_blocks = (2 * H + 3) / 4;
         launch_pdl(kPdlGdn, k_gdn_conv_ab, dim3(conv_blocks + ab_blocks), dim3(128), 0, c.stream, static_cast<const float*>(qkv), st.conv,
                    static_cast<const float*>(c.w.layer(il, "ssm_conv1d.weight").dev), conv, ch, T, s.ssm_conv, 2 * s.ssm_groups, float(s.rms_eps),
@@ -984,10 +1216,8 @@ void gdn_mixer(const BlockCtx& c, int il, const float* x, int T, GdnState& st, f
     // L2-normalise the q and k heads (the first 2 * groups heads of each token's channels)
     if (!conv_l2) k_l2_norm<<<T * 2 * s.ssm_groups, 128, 0, c.stream>>>(conv, dk, ch, 2 * s.ssm_groups, float(s.rms_eps));
     if (!ab_fused && !conv_ab) k_gdn_gates<<<(T * H + 127) / 128, 128, 0, c.stream>>>(alpha, beta, dt_bias, ssm_a, H, T);
-    const float* w_norm = static_cast<const float*>(c.w.layer(il, "ssm_norm.weight").dev);
-    // decode: the delta rule's last block per head also does the gated norm and ssm_out's Q8_1
-    const bool delta_norm = dk == 128 && T < 16 && q8_act(w_out, T) && gemv::gated_rms_norm_q8_1_ok(dk, H) && H <= 256 && !gdn_unfused();
-    if (dk == 128 && T >= kGdnChunk && !win) {   // prefill: the chunked form on tensor cores (sw71)
+    if (fused) {
+    } else if (dk == 128 && T >= kGdnChunk && !win) {   // prefill: the chunked form on tensor cores (sw71)
         BlockScratch& bs = c.scratch;
         const size_t need = gdn_chunk_ws_bytes(s);
         if (bs.gdn_ws_bytes < need) {
@@ -1010,7 +1240,7 @@ void gdn_mixer(const BlockCtx& c, int il, const float* x, int T, GdnState& st, f
     const bool norm_done = dk == 128 && T < 16 && !(T >= kGdnChunk && !win) && delta_norm;
     if (q8_act(w_out, T) && gemv::gated_rms_norm_q8_1_ok(dk, H)) {   // decode: the norm writes ssm_out's activations
         if (!norm_done) gemv::gated_rms_norm_q8_1(o, w_norm, z, dk, H, float(s.rms_eps), T, c.scratch.q8, c.stream);
-        gemv::matvec_q(w_out.type, w_out.dev, c.scratch.q8, out, inner, w_out.rows(), T, c.stream);
+        gemv::matvec_q(w_out.type, w_out.dev, yq_buf, out, inner, w_out.rows(), T, c.stream);
     } else {
         k_gated_rms_norm<<<T * H, 128, 0, c.stream>>>(o, w_norm, z, fin, dk, float(s.rms_eps));
         linear(c, w_out, fin, out, T);
