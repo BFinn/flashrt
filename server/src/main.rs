@@ -331,9 +331,12 @@ async fn main() -> Result<()> {
     let s2 = state.clone();
     tokio::spawn(async move {
         s2.engine.wait_down().await;
-        tracing::error!("the engine is down; exiting in 3 s");
+        // 75: the engine's memory guard stopped it (sw138); the unit's RestartPreventExitStatus=75
+        // keeps systemd from starting it again into the same memory pressure
+        let code = if s2.engine.exit_code(std::time::Duration::from_secs(2)).await == Some(75) { 75 } else { 1 };
+        tracing::error!("the engine is down (exit code {code}); exiting in 3 s");
         tokio::time::sleep(std::time::Duration::from_secs(3)).await;   // requests in flight get their errors
-        std::process::exit(1);
+        std::process::exit(code);
     });
     axum::serve(listener, app).with_graceful_shutdown(shutdown_signal()).await?;
     tracing::info!("shutting down");

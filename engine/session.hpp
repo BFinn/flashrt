@@ -96,6 +96,9 @@ public:
     // False after a failure the process cannot recover from: a doorbell timeout (the miss server
     // is out of step with the GPU) or a sticky CUDA error. The engine should exit.
     bool healthy() const;
+    // The memory guard's kill switch tripped (sw138): the engine should exit with code 75, which
+    // the server passes on so systemd does not restart into the same memory pressure.
+    bool memory_stopped() const;
 
     // on_token gets every generated token (the stop token is not reported); on_progress gets
     // (prompt tokens done, total) during the prefill. `cancel` is polled between steps.

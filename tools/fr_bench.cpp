@@ -2,7 +2,7 @@
 // fr_bench: decode speed of flashrt at a given depth.
 //
 //   fr_bench MODEL.gguf --ids PROMPT.txt --n-prompt N --gen G [--slots S] [--reserve-mib R]
-//            [--reference] [--workers W] [--no-doorbell] [--spin-us U] [--windows N] [--trace FILE]
+//            [--reference] [--workers W] [--no-doorbell] [--spin-us U] [--windows N] [--ple-ab] [--trace FILE]
 //            [--static-cache] [--swap-budget B] [--cache-admit A] [--cache-margin M] [--cache-seed-scale S] [--cache-tail-tokens N --cache-tail-weight W] [--pcie-frac F] [--save-state FILE | --load-state FILE] [--no-q3r]
 //            [--no-graphs] [--kv q8] [--kv-hot BLOCKS] [--count-half-life N] [--mtp DRAFT.gguf [--draft K | --spec K]]
 //
@@ -104,6 +104,7 @@ int main(int argc, char** argv) {
     int dist_test = 0;
     int mtp_bits = 0;   // 0: MtpHead picks (2 for a Q2_0 target, else 8)
     int n_prompt = 1024, gen = 128, slots = 0, reserve_mib = 256, workers = 8, windows = 1;
+    bool ple_ab = false;   // sw138: odd windows read the PLE rows from the SSD, even ones from RAM
     bool teacher = false;
     bool reference = false, doorbell = true, adaptive = true;
     int swap_budget = CachePolicyConfig{}.budget;   // as the engine (sw104)
@@ -133,6 +134,7 @@ int main(int argc, char** argv) {
         else if (a == "--no-doorbell") doorbell = false;
         else if (a == "--spin-us") spin_us = std::atoi(next());
         else if (a == "--windows") windows = std::max(1, std::atoi(next()));
+        else if (a == "--ple-ab") ple_ab = true;
         else if (a == "--trace") trace_path = next();
         else if (a == "--static-cache") adaptive = false;
         else if (a == "--swap-budget") swap_budget = std::atoi(next());
@@ -562,6 +564,7 @@ int main(int argc, char** argv) {
     if (!round_log.empty() && !rlog) throw std::runtime_error("cannot write " + round_log);
     cudaProfilerStart();   // nsys --capture-range=cudaProfilerApi profiles the decode loop only
     for (int wi = 0; wi < windows; ++wi) {
+        if (ple_ab && !fwd.set_ple_ram(wi % 2 == 0)) throw std::runtime_error("--ple-ab: the PLE table could not be loaded into RAM");
         const long hits0 = host.hits, misses0 = host.misses, gmiss0 = host.gpu_misses;
         const int depth = int(seq.size()) - 1;
         const auto td = Clock::now();
@@ -692,6 +695,7 @@ int main(int argc, char** argv) {
                         100.0 * (host.hits - hits0) /
                             std::max(1L, host.hits - hits0 + host.misses - misses0 + host.gpu_misses - gmiss0));
         if (mgr) std::printf(", swaps %ld", cache_manager_stats(mgr).swaps);
+        if (ple_ab) std::printf(", PLE from %s", fwd.ple_in_ram() ? "RAM" : "SSD");
         std::printf("\n");
     }
     cudaProfilerStop();

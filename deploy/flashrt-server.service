@@ -14,7 +14,7 @@
 #
 # KillMode=mixed: a stop signals the server alone, which asks the engine to quit (a plain stop
 # would signal both at once, docs/engine.md). The server exits when the engine dies, so
-# Restart=on-failure restarts the pair.
+# Restart=on-failure restarts the pair, except after the memory guard's kill switch (exit 75).
 [Unit]
 Description=flashrt server (Qwen3.8-Flash-Next; OpenAI and Anthropic APIs)
 After=network-online.target
@@ -35,6 +35,8 @@ KillMode=mixed
 TimeoutStopSec=60
 Restart=on-failure
 RestartSec=10
+# 75: the engine's memory guard stopped inference (core/mem_guard.hpp); do not restart into it
+RestartPreventExitStatus=75
 MemoryMax=56G
 
 [Install]

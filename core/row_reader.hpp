@@ -11,7 +11,9 @@
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <mutex>
+#include <shared_mutex>
 #include <string>
 #include <thread>
 #include <vector>
@@ -31,6 +33,21 @@ public:
     size_t fetch(const uint32_t* rows, size_t n, uint8_t* out);
 
     size_t row_bytes() const { return row_bytes_; }
+
+    // Reads rows [0, n_rows) into an anonymous allocation with `threads` threads (O_DIRECT, so
+    // the page cache does not hold a second copy; the range's cached pages are dropped first).
+    // Blocking: run it on a thread of its own. Returns false if `cancel` became true, `abort`
+    // (polled every 8 MiB piece; e.g. the memory pressure is high) said so, or a read failed:
+    // nothing is kept. True once the rows are in RAM, after which fetch uses them.
+    // Plain 4 KiB pages: with THP defrag at "madvise", a MADV_HUGEPAGE region faults through direct
+    // compaction, and 8 threads filling 11 GB that way held memory pressure at full 50-60% (sw138).
+    bool load_ram(uint64_t n_rows, int threads, const std::atomic<bool>* cancel, const std::function<bool()>& abort = {});
+    // Benchmarks: fetch ignores the RAM copy while off (it stays loaded).
+    void set_ram_enabled(bool on) { ram_enabled_.store(on, std::memory_order_release); }
+    // Frees the RAM copy (waits for a fetch in progress). Returns the bytes freed.
+    size_t drop_ram();
+    bool in_ram() const { return ram_ready_.load(std::memory_order_acquire) && ram_enabled_.load(std::memory_order_acquire); }
+    size_t ram_bytes() const;
 
 private:
     struct Read {
@@ -57,6 +74,14 @@ private:
     std::vector<Read> reads_;
     std::atomic<size_t> next_{0};
     std::atomic<int> error_{0};
+
+    // the RAM copy: rows start at ram_ + ram_skip_ (the table need not start on a page)
+    std::string path_;
+    mutable std::shared_mutex ram_mu_;
+    uint8_t* ram_ = nullptr;
+    size_t ram_alloc_ = 0, ram_skip_ = 0;
+    uint64_t ram_rows_ = 0;
+    std::atomic<bool> ram_ready_{false}, ram_enabled_{true};
 };
 
 }  // namespace flashrt

@@ -1,0 +1,16 @@
+expert arena registered in 0.4 s
+KV cache: q8_0
+VRAM before prefill: 13237 MiB free
+prefill chunk: 2048 tokens (auto; estimated 1761 MiB)
+flashrt memguard: available 30.00 GiB, memory pressure full avg10 12.8%; released 0.00 GiB of optional buffers
+  chunk at      0: 2048 tokens in 4.16 s (492 tok/s)
+prefill: 2048 tokens in 4.2 s (492.0 tok/s, chunks of 2048, experts streamed to the GPU)
+VRAM after prefill: 4267 MiB used, 11573 MiB free (chunk buffers 1576 MiB)
+expert cache: 7977 slots (77.9% of experts), filled in 0.3 s from 13219 MiB free
+adaptive cache: decayed LFU, admit 1.00, margin 1.20, swap budget 64, seed scale 0.030 (set up in 0.0 s)
+decode: 1024 tokens at depth 2048 in 5.48 s: 186.73 tok/s (fast path, doorbell), window 1, hit rate 99.88%, swaps 189
+decode: 1024 tokens at depth 3072 in 5.36 s: 190.88 tok/s (fast path, doorbell), window 2, hit rate 99.92%, swaps 293
+decode: 1024 tokens at depth 4096 in 5.35 s: 191.42 tok/s (fast path, doorbell), window 3, hit rate 99.98%, swaps 330
+flashrt memguard: KILL SWITCH, available 1.00 GiB, memory pressure full avg10 3.0%; inference stops
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  inference stopped by the memory guard (memory pressure: available 1.00 GiB, memory pressure full avg10 3.0%)

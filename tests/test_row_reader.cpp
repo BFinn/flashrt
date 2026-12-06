@@ -6,6 +6,8 @@
 
 #include <unistd.h>
 
+#include <atomic>
+
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
@@ -76,6 +78,46 @@ int main() {
         uint32_t one = n_rows / 2;
         rr.fetch(&one, 1, out.data());
         expect(out[0] == byte_at(base + uint64_t(one) * row), tag + ": works after an error");
+
+        // sw138: the same rows from RAM, then back to the SSD after drop_ram
+        expect(rr.load_ram(n_rows, 3, nullptr), tag + ": load_ram");
+        expect(rr.in_ram() && rr.ram_bytes() >= n_rows * row, tag + ": in RAM");
+        for (int f = 0; f < 50 && all_ok; ++f) {
+            const size_t n = 1 + rng() % 96;
+            std::vector<uint32_t> rows(n);
+            for (auto& r : rows) r = rng() % 4 == 0 ? n_rows - 1 - rng() % 3 : rng() % n_rows;
+            std::vector<uint8_t> got(n * row, 0);
+            expect(rr.fetch(rows.data(), n, got.data()) == 0, tag + ": RAM fetch issues no reads");
+            for (size_t i = 0; i < n && all_ok; ++i)
+                for (size_t b = 0; b < row; ++b)
+                    if (got[i * row + b] != byte_at(base + uint64_t(rows[i]) * row + b)) {
+                        expect(false, tag + ": RAM row " + std::to_string(rows[i]) + " byte " + std::to_string(b));
+                        all_ok = false;
+                        break;
+                    }
+        }
+        uint32_t past_ram[1] = {n_rows};
+        threw = false;
+        try {
+            std::vector<uint8_t> o(row);
+            rr.fetch(past_ram, 1, o.data());
+        } catch (const std::runtime_error&) {
+            threw = true;
+        }
+        expect(threw, tag + ": a row past the end throws in RAM");
+        rr.set_ram_enabled(false);
+        expect(!rr.in_ram(), tag + ": RAM off");
+        rr.fetch(&one, 1, out.data());
+        expect(out[0] == byte_at(base + uint64_t(one) * row), tag + ": the SSD while RAM is off");
+        rr.set_ram_enabled(true);
+        expect(rr.in_ram(), tag + ": RAM on again");
+        expect(rr.drop_ram() > 0 && !rr.in_ram(), tag + ": drop_ram");
+        rr.fetch(&one, 1, out.data());
+        expect(out[0] == byte_at(base + uint64_t(one) * row), tag + ": the SSD again after drop_ram");
+        std::atomic<bool> cancel{true};
+        expect(!rr.load_ram(n_rows, 2, &cancel) && !rr.in_ram(), tag + ": a cancelled load keeps nothing");
+        int asks = 0;
+        expect(!rr.load_ram(n_rows, 2, nullptr, [&] { return ++asks >= 1; }) && !rr.in_ram() && asks >= 1, tag + ": an aborted load keeps nothing");
     }
     bool threw = false;
     try {

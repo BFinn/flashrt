@@ -42,6 +42,7 @@ Ple parse_ple(const Gguf& g) {
     if (t->type != ggml_type::kIQ4_NL || t->dims.at(0) % 32) throw std::runtime_error("qwen4exp PLE: expected an IQ4_NL table");
     p.row_bytes = uint64_t(t->dims.at(0)) / 32 * 18;
     if (p.row_bytes * uint64_t(t->dims.at(1)) > t->bytes) throw std::runtime_error("qwen4exp PLE: table is truncated");
+    p.n_rows = uint64_t(t->dims.at(1));
     p.table_offset = t->file_offset;
     p.table_shard = t->shard;
     return p;

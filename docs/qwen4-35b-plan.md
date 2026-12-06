@@ -44,9 +44,15 @@ Progress:
   routed launches (MMVQ's summation order); GDN conv + alpha/beta + gates, and delta + norm + Q8_1;
   the hc output's Q8_1; attention loads and a one-CTA index selection at short context. A persistent
   single-kernel hc (grid barrier) lost 6% and was dropped.
-- Next: the chunk-boundary item; the PLE rows from RAM (~85 us of GPU idle per token); cross-kernel
-  overlap (programmatic dependent launch with weight loads before the wait) for the hc mix (~10 us a
-  call), the router and the attention partials.
+- **2026-12-06, sw138** (`bench/results/2026-12-06-sw138-ple-ram`): the PLE table (10.73 GiB) in RAM
+  when it fits (loaded in 1.5 s after start, 4 KiB pages: with MADV_HUGEPAGE the load held memory
+  pressure at 50-60%), decode +2.0% in one process, prefill at 32K 7,525 -> 8,046 (one run), bit-exact
+  (KLD 0.016944). `core/mem_guard`: under pressure the table goes back to the SSD; when memory runs out
+  (available < 1.5 GiB, or PSI full >= 40% for 3 s, cgroup limits and pressure included) the kill
+  switch stops inference and the engine exits with 75, which the server and the unit
+  (`RestartPreventExitStatus=75`) pass on.
+- Next: the chunk-boundary item; cross-kernel overlap (programmatic dependent launch with weight
+  loads before the wait) for the hc mix (~10 us a call), the router and the attention partials.
 
 ## 1. What we are dealing with
 

@@ -157,6 +157,15 @@ impl Engine {
         })
     }
 
+    /// The engine's exit code once it is down (waits up to `wait` for the process to be reaped).
+    pub async fn exit_code(&self, wait: std::time::Duration) -> Option<i32> {
+        let mut child = self.child.lock().await;
+        match tokio::time::timeout(wait, child.wait()).await {
+            Ok(Ok(st)) => st.code(),
+            _ => None,
+        }
+    }
+
     /// Asks the engine to finish the running request and exit; kills it after `grace`.
     pub async fn shutdown(&self, grace: std::time::Duration) {
         self.quitting.store(true, Ordering::SeqCst);

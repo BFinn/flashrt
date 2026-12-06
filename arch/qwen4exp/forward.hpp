@@ -14,14 +14,17 @@
 #include "arch/qwen4exp/ple.hpp"
 #include "core/cpu_pool.hpp"
 #include "core/expert_arena.hpp"
+#include "core/mem_guard.hpp"
 #include "core/row_reader.hpp"
 
 #include <cuda_runtime.h>
 
+#include <atomic>
 #include <cstdint>
 #include <future>
 #include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace flashrt {
@@ -41,6 +44,15 @@ public:
     ~Forward();
     Forward(const Forward&) = delete;
     Forward& operator=(const Forward&) = delete;
+
+    // The memory guard's kill switch (core/mem_guard.hpp) has tripped: forward() throws, and the
+    // engine should exit.
+    bool memory_stop() const { return guard_ && guard_->stop_requested(); }
+    // Whether the PLE rows come from RAM (sw138).
+    bool ple_in_ram() const { return reader_ && reader_->in_ram(); }
+    // Benchmarks (fr_bench --ple-ab): use the RAM copy or not, without freeing it; false if on and
+    // the table is not in RAM.
+    bool set_ple_ram(bool on);
 
     // Clears every cache and state: the next forward() starts a new sequence at position 0. Also
     // drops an uncommitted window and what a forward() that threw left half done.
@@ -175,6 +187,12 @@ private:
     const GpuWeights& w_;
     Ple ple_;
     std::unique_ptr<RowReader> reader_;
+    // sw138: the PLE table in RAM, loaded on ple_loader_ after construction when it fits
+    // (FLASHRT_PLE_RAM=auto|0|1|wait, FLASHRT_PLE_RAM_RESERVE_GB); the guard drops it under pressure.
+    std::unique_ptr<MemGuard> guard_;
+    std::thread ple_loader_;
+    std::atomic<bool> ple_load_cancel_{false};
+    void start_ple_ram();
     PleHost ple_host_;
     MoeHost moe_host_;
     // working buffers: one set for decode steps and batches up to max_batch, one for chunks

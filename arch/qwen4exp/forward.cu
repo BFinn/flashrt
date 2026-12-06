@@ -8,6 +8,7 @@
 #include "kernels/cuda/ggml_gemm.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -16,6 +17,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <thread>
 
 namespace flashrt::qwen4exp {
 
@@ -57,9 +59,85 @@ Forward::Forward(const Gguf& g, const Spec& s, const GpuWeights& w, const Expert
     ck(cudaMalloc(&params_dev_, 16 * sizeof(int32_t)), "cudaMalloc decode params");
     ck(cudaHostAlloc(&params_host_, 16 * sizeof(int32_t), cudaHostAllocDefault), "cudaHostAlloc decode params");
     ck(cudaHostAlloc(&argmax_host_, 4, cudaHostAllocDefault), "cudaHostAlloc argmax");
+    start_ple_ram();
+}
+
+void Forward::start_ple_ram() {
+    const MemGuardConfig gc = MemGuardConfig::from_env();
+    if (gc.enabled) guard_ = std::make_unique<MemGuard>(gc);
+    if (s_.ple_layers.empty() || ple_.n_rows == 0) return;
+    const char* mode_env = std::getenv("FLASHRT_PLE_RAM");
+    const std::string mode = mode_env && *mode_env ? mode_env : "auto";
+    if (mode == "0") return;
+    const double kGiB = 1024.0 * 1024.0 * 1024.0;
+    const double table_gb = double(ple_.n_rows * ple_.row_bytes) / kGiB;
+    const char* res_env = std::getenv("FLASHRT_PLE_RAM_RESERVE_GB");
+    const double reserve_gb = res_env && *res_env ? std::atof(res_env) : 8.0;
+    const int64_t avail = available_bytes(gc);   // MemAvailable, or a cgroup memory.max headroom if smaller
+    const double avail_gb = avail < 0 ? 0.0 : double(avail) / kGiB;
+    if (mode != "1" && avail_gb < table_gb + reserve_gb) {
+        std::fprintf(stderr, "flashrt: the PLE table (%.2f GiB) stays on the SSD: available %.2f GiB < table + reserve %.1f GiB\n",
+                     table_gb, avail_gb, reserve_gb);
+        return;
+    }
+    if (guard_) guard_->add_release([this] {
+        ple_load_cancel_.store(true);
+        return reader_->drop_ram();
+    });
+    ple_loader_ = std::thread([this, table_gb, gc] {
+        unpin_current_thread();
+        // first a calm host: the stall share under a quarter of the guard's soft line for 2 s (a
+        // start leaves avg10 at 12-16%: the arena's pages, a previous engine's teardown; sw138),
+        // at most 120 s; then 4 threads, stopping (the table stays on the SSD) if the load pushes
+        // the share to half the soft line (checked at most every 100 ms)
+        if (gc.enabled) {
+            int calm = 0, waited = 0;
+            for (; calm < 8 && waited < 480 && !ple_load_cancel_.load(); ++waited) {
+                const double psi = pressure_full_avg10(gc);
+                calm = psi < gc.psi_soft / 4 ? calm + 1 : 0;
+                if (calm < 8) std::this_thread::sleep_for(std::chrono::milliseconds(250));
+            }
+            if (calm < 8) {
+                if (!ple_load_cancel_.load())
+                    std::fprintf(stderr, "flashrt: the PLE table stays on the SSD: memory pressure did not settle in 120 s\n");
+                return;
+            }
+        }
+        const auto t0 = std::chrono::steady_clock::now();
+        auto last = std::chrono::steady_clock::now() - std::chrono::seconds(1);
+        bool pressed = false;
+        const auto abort = [&] {
+            const auto now = std::chrono::steady_clock::now();
+            if (now - last < std::chrono::milliseconds(100)) return false;
+            last = now;
+            const double psi = pressure_full_avg10(gc);
+            pressed = pressed || (gc.enabled && psi >= gc.psi_soft / 2);
+            if (pressed) std::fprintf(stderr, "flashrt: the PLE table load stops: memory pressure full avg10 %.1f%%\n", psi);
+            return pressed;
+        };
+        const bool ok = reader_->load_ram(ple_.n_rows, 4, &ple_load_cancel_, abort);
+        const double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        if (ok && guard_ && guard_->released()) {   // the guard fired during the load
+            reader_->drop_ram();
+            std::fprintf(stderr, "flashrt: the PLE table stays on the SSD: the memory guard released it\n");
+        }
+        else if (ok) std::fprintf(stderr, "flashrt: PLE table in RAM (%.2f GiB, %.1f s)\n", table_gb, sec);
+        else if (!ple_load_cancel_.load()) std::fprintf(stderr, "flashrt: loading the PLE table into RAM failed; it stays on the SSD\n");
+        else std::fprintf(stderr, "flashrt: the PLE table stays on the SSD: the load was cancelled\n");
+    });
+    if (mode == "wait") ple_loader_.join();   // benchmarks: every step reads from RAM
+}
+
+bool Forward::set_ple_ram(bool on) {
+    if (ple_loader_.joinable()) ple_loader_.join();
+    reader_->set_ram_enabled(on);   // the copy stays loaded: no reload per window
+    return !on || reader_->in_ram();
 }
 
 Forward::~Forward() {
+    guard_.reset();   // its release callback uses the reader
+    ple_load_cancel_.store(true);
+    if (ple_loader_.joinable()) ple_loader_.join();
     for (int il : s_.gdn_layers) free_gdn_state(gdn_[il]);
     for (int il : s_.qsa_layers) free_qsa_cache(kv_[il]);
     for (int il : s_.ple_layers) free_ple_state(ple_state_[il]);
@@ -487,6 +565,7 @@ int Forward::pick_chunk(int n, int end_pos, size_t free_bytes, int max_chunk) co
 
 void Forward::forward(const int32_t* seq, int T, int out_from, float* logits_dev) {
     if (T < 1) throw std::runtime_error("Forward: bad batch size");
+    if (memory_stop()) throw std::runtime_error("inference stopped by the memory guard (" + guard_->reason() + ")");
     in_chunk_ = T > max_batch_ || force_chunk_;
     if (in_chunk_) begin_chunk(T);
     else use_bufs(dec_);
@@ -544,6 +623,10 @@ std::future<void> Forward::fetch_ple_rows(const int32_t* seq, int T) {
     }
     const bool have_rows = !s_.ple_layers.empty() && ple_next_pos_ == pos_ && ple_next_T_ == T;
     ple_next_pos_ = -1;
+    if (!s_.ple_layers.empty() && !have_rows && T <= 64 && reader_->in_ram()) {   // a few µs: no thread
+        ple_fetch(ple_host_, seq, pos_, T);
+        return ple_rows;
+    }
     if (!s_.ple_layers.empty() && !have_rows) ple_rows = std::async(std::launch::async, [this, seq, pos = pos_, T] {
             unpin_current_thread();
             ple_fetch(ple_host_, seq, pos, T);

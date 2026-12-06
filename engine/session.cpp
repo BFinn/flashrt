@@ -411,7 +411,8 @@ int Session::max_context() const { return m_->o.max_ctx; }
 int Session::n_vocab() const { return m_->s.n_vocab; }
 std::string Session::arch() const { return m_->s.arch; }
 bool Session::speculative() const { return m_->mtp != nullptr; }
-bool Session::healthy() const { return m_->healthy; }
+bool Session::healthy() const { return m_->healthy && !memory_stopped(); }
+bool Session::memory_stopped() const { return m_->fwd && m_->fwd->memory_stop(); }
 
 GenerateResult Session::generate(const GenerateRequest& r, const std::function<void(int32_t)>& on_token,
                                  const std::function<void(int, int)>& on_progress, const std::atomic<bool>& cancel) {

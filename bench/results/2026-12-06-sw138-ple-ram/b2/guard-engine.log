@@ -1,0 +1,12 @@
+flashrt: GPU weights loaded in 0.7 s
+flashrt: experts read into the host arena and registered in 2.9 s
+flashrt: the PLE table (10.73 GiB) stays on the SSD: available 1.00 GiB < table + reserve 8.0 GiB
+flashrt: forward pass set up in 1.1 s
+flashrt: 8 prefill checkpoints of 63.1 MiB in host RAM
+flashrt: buffers and checkpoints allocated in 0.2 s
+flashrt: expert cache and miss server set up in 0.0 s
+flashrt: qwen4exp, 40 layers, expert cache 7649 slots (74.7%), no speculation
+{"ev":"ready","version":"0.1.0","arch":"qwen4exp","max_context":262144,"features":["stop","sampling","prefix_reuse"]}
+flashrt memguard: available 1.00 GiB, memory pressure full avg10 0.0%; released 0.00 GiB of optional buffers
+flashrt memguard: KILL SWITCH, available 1.00 GiB, memory pressure full avg10 0.0%; inference stops
+flashrt memguard: available 1.00 GiB, memory pressure full avg10 0.0% 2000 ms after the kill switch; exiting

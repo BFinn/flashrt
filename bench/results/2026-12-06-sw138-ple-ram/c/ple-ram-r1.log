@@ -1,0 +1,10 @@
+PLE: 3-gram, 16 heads, 72 B rows, table at offset 192 of shard 1
+prompt: 32768 tokens, 524288 row reads, 324918 distinct rows (62.0%), 306585 distinct pages
+whole prompt at depth 64: 306585 device reads in 0.354 s (865035 reads/s, 92455 tokens/s)
+2048-token chunks: 391145 device reads in 0.427 s (76661 tokens/s)
+decode (one token, 16 rows): p50 99 us, p90 118 us, p99 140 us over 512 tokens
+verify: 2000 sampled rows, 0 mismatches
+RAM load: done, 10.73 GiB in 1.5 s (7.49 GB/s); pressure full avg10 0.0% at the start, max 0.0%; available 57.6 -> min 46.8 GiB
+whole prompt from RAM: 0.011 s (2968225 tokens/s); equal to the SSD's bytes
+decode from RAM (one token, 16 rows): p50 0.5 us, p90 0.8 us, p99 0.9 us
+fr_ple OK

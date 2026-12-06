@@ -273,7 +273,7 @@ int main(int argc, char** argv) {
         } catch (const std::exception& e) {
             if (!session->healthy()) {
                 error(id, std::string(e.what()) + " (fatal: the engine exits)");
-                std::_Exit(3);   // destructors could wait on a stuck miss server or a broken device
+                std::_Exit(session->memory_stopped() ? 75 : 3);   // destructors could wait on a stuck miss server or a broken device
             }
             error(id, e.what());
             (void)cudaGetLastError();   // a failed request must not leave its error to the next one's checks (sw86)

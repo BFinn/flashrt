@@ -22,6 +22,7 @@ struct Ple {
     std::vector<uint64_t> mult;                  // [ngram]
     std::vector<uint64_t> offset, vocab;         // [n_heads]
     uint64_t row_bytes = 0;                      // bytes per table row
+    uint64_t n_rows = 0;                         // rows in the table
     uint64_t table_offset = 0;                   // absolute file offset of the table
     int table_shard = 0;
 };

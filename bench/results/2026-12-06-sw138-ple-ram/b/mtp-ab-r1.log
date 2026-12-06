@@ -1,0 +1,16 @@
+expert arena registered in 0.4 s
+flashrt: PLE table in RAM (10.73 GiB, 10.8 s)
+KV cache: q8_0
+MTP draft head: layer 40, 875 MiB of weights in VRAM, 2 drafts per verify round
+VRAM before prefill: 9073 MiB free
+prefill chunk: 2048 tokens (auto; estimated 1761 MiB)
+  chunk at      0: 2048 tokens in 0.75 s (2720 tok/s)
+prefill: 2048 tokens in 0.8 s (2719.9 tok/s, chunks of 2048, experts streamed to the GPU)
+VRAM after prefill: 8436 MiB used, 7403 MiB free (chunk buffers 1576 MiB)
+MTP draft vocabulary: 32862 tokens (32768 ranked, 94 from the prompt)
+expert cache: 5378 slots (52.5% of experts), filled in 0.2 s from 8996 MiB free
+adaptive cache: decayed LFU, admit 1.00, margin 1.20, swap budget 64, seed scale 0.030 (set up in 0.0 s)
+drafts: the head's argmax, kept while the sampled token equals them
+decode: 128 tokens at depth 2048 in 0.67 s: 191.84 tok/s (speculative, MTP drafts), window 1, hit rate 98.35%, swaps 379, PLE from RAM
+decode: 130 tokens at depth 2176 in 1.04 s: 125.44 tok/s (speculative, MTP drafts), window 2, hit rate 98.42%, swaps 708, PLE from SSD
+flashrt memguard: KILL SWITCH, available 29.53 GiB, memory pressure full avg10 68.3%; inference stops

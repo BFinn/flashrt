@@ -1,0 +1,4 @@
+flashrt memguard: available 36.06 GiB, memory pressure full avg10 11.2%; released 0.00 GiB of optional buffers
+KV cache: q8_0, hot set 0 blocks per layer
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  moe_block: the reference MoE path (CPU experts) is Q2_0-only; other expert types run on the fast path (decode, windows) or the expert stream (prefill chunks)

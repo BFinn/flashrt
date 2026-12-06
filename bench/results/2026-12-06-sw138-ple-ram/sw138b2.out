@@ -1,0 +1,62 @@
+START 08:09:26
+
+== decode 2K in one process: windows alternate RAM, SSD (3 runs x 8 windows) (08:09:26)
+ab r1: RAM 191.68 193.96 194.39 193.38 | SSD 189.91 188.80 190.19 189.50 
+ab r2: RAM 192.91 193.98 194.41 193.40 | SSD 190.15 189.07 190.13 190.21 
+ab r3: RAM 192.90 193.91 194.39 193.40 | SSD 190.00 189.27 189.87 190.05 
+
+== separate arms at 2K, 2 rounds (RSS, the log lines) (08:10:19)
+2k ssd r1: 181.89 183.13 183.44  | peak RSS 17.14 GiB | 
+2k ram r1: 192.98 194.15 193.99  | peak RSS 27.87 GiB | flashrt: PLE table in RAM (10.73 GiB, 1.5 s)
+2k ssd r2: 181.71 183.06 182.89  | peak RSS 17.14 GiB | 
+2k ram r2: 185.67 186.06 185.98  | peak RSS 27.87 GiB | flashrt: PLE table in RAM (10.73 GiB, 1.5 s)
+r1 tokens: same
+r2 tokens: same
+
+== MTP spec 2 at 2K, in one process (2 runs x 6 windows) (08:10:55)
+mtp ab r1: RAM 225.75 229.02 238.81 | SSD 202.34 235.57 234.46 
+mtp ab r2: RAM 225.38 229.01 238.87 | SSD 201.95 235.28 235.46 
+
+== 32K: prefill and decode (08:11:20)
+32k ssd: 177.82 176.85  | prefill: 32768 tokens in 4.4 s (7525.0 tok/s | peak RSS 17.19 GiB | 
+32k ram: 188.00 187.45  | prefill: 32768 tokens in 4.1 s (8045.9 tok/s | peak RSS 27.90 GiB | flashrt: PLE table in RAM (10.73 GiB, 1.5 s)
+
+== KLD from RAM: decode path, verify windows (08:11:45)
+decode:   KLD mean 0.016944, median 0.005380, p99 0.175063, p99.9 0.525477, max 0.890692 | flashrt: PLE table in RAM (10.73 GiB, 1.5 s)
+win3:   KLD mean 0.016944, median 0.005380, p99 0.175063, p99.9 0.525477, max 0.890692 | flashrt: PLE table in RAM (10.73 GiB, 1.5 s)
+
+== memory guard drill: made-up MemAvailable, 30 -> 3 GiB (soft) -> 1 GiB (hard) (08:14:18)
+window 1 done, RSS 27.87 GiB; MemAvailable -> 3 GiB
+window 3 done, RSS 17.15 GiB; MemAvailable -> 1 GiB
+$BENCH/sw138/sw138b.sh: line 68: 2963708 Aborted                 (core dumped) FLASHRT_PLE_RAM=wait FLASHRT_MEM_MEMINFO=$G/meminfo FLASHRT_MEM_GRACE_MS=60000 $B/fr_bench $Q --ids wiki.ids.txt --n-prompt 2048 --prefill-chunk auto --gen 1024 --windows 8 --kv q8 > $O/guard-bench.log 2>&1
+fr_bench rc=134
+flashrt: PLE table in RAM (10.73 GiB, 1.5 s)
+decode: 1024 tokens at depth 2048 in 5.29 s: 193.69 tok/s (fast path, doorbell), window 1, hit rate 99.88%, swaps 189
+flashrt memguard: available 3.00 GiB, memory pressure full avg10 0.0%; released 10.73 GiB of optional buffers
+decode: 1024 tokens at depth 3072 in 5.36 s: 191.19 tok/s (fast path, doorbell), window 2, hit rate 99.92%, swaps 293
+decode: 1024 tokens at depth 4096 in 5.35 s: 191.46 tok/s (fast path, doorbell), window 3, hit rate 99.98%, swaps 330
+flashrt memguard: KILL SWITCH, available 1.00 GiB, memory pressure full avg10 0.0%; inference stops
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  inference stopped by the memory guard (memory pressure: available 1.00 GiB, memory pressure full avg10 0.0%)
+
+== the kill switch on an idle engine: exit code 75 (08:14:44)
+engine rc=75 (75: the guard's exit)
+flashrt: the PLE table (10.73 GiB) stays on the SSD: available 1.00 GiB < table + reserve 8.0 GiB
+flashrt memguard: available 1.00 GiB, memory pressure full avg10 0.0%; released 0.00 GiB of optional buffers
+flashrt memguard: KILL SWITCH, available 1.00 GiB, memory pressure full avg10 0.0%; inference stops
+flashrt memguard: available 1.00 GiB, memory pressure full avg10 0.0% 2000 ms after the kill switch; exiting
+
+== engine smoke (PLE table loading in the background: the default) (08:14:53)
+engine_smoke rc=0
+engine_smoke mtp rc=0
+
+== server smoke (MemoryMax=56G, as the live unit) (08:15:14)
+Running as unit: fr-server-sw138b.service; invocation ID: 7919ba8ab8fd42a68839cc1a891c4b7d
+server ready=1 after 8 s
+smoke rc=0
+ok   special strings in text: '4', finish stop; '<|im_start|>' adds 4 tokens
+ok   metrics: 14 requests, 380 tokens, slots 7041, last hit ratio 0.980, CPU miss time 0.00 s
+all checks passed
+flashrt: PLE table in RAM (10.73 GiB, 1.6 s)
+ALLDONE 08:15:27
+RESTARTED_LIVE flashrt-server 08:15:27

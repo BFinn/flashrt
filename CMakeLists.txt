@@ -29,6 +29,7 @@ add_library(flashrt_core STATIC
   core/gguf.cpp
   core/expert_arena.cpp
   core/row_reader.cpp
+  core/mem_guard.cpp
   core/cpu_pool.cpp
   core/json.cpp)
 target_include_directories(flashrt_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -243,4 +244,7 @@ add_test(NAME gguf COMMAND test_gguf)
 add_executable(test_row_reader tests/test_row_reader.cpp)
 target_link_libraries(test_row_reader PRIVATE flashrt_core)
 add_test(NAME row_reader COMMAND test_row_reader)
-set_tests_properties(cpu_pool q2_0 moe_cpu json gguf row_reader PROPERTIES LABELS cpu)
+add_executable(test_mem_guard tests/test_mem_guard.cpp)
+target_link_libraries(test_mem_guard PRIVATE flashrt_core)
+add_test(NAME mem_guard COMMAND test_mem_guard)
+set_tests_properties(cpu_pool q2_0 moe_cpu json gguf row_reader mem_guard PROPERTIES LABELS cpu)
