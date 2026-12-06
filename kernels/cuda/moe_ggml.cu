@@ -6,6 +6,7 @@
 
 #include "kernels/cuda/ggml_gemv.h"
 #include "kernels/cuda/moe_ggml.h"
+#include "kernels/cuda/pdl.cuh"
 
 #include <stdexcept>
 #include <string>
@@ -136,6 +137,12 @@ __global__ void __launch_bounds__(kWarps * 32) k_gate_up_sh(const uint8_t* const
                                                             const uint8_t* sg, const uint8_t* su, size_t row_s, float* h) {
     const int e = blockIdx.y;
     const int r = blockIdx.x * kWarps + (threadIdx.x >> 5);
+    flashrt::pdl_trigger();
+    if (e >= TK && r < ff) {   // sw139: the shared expert's rows into L2 while the router finishes
+        flashrt::pdl_prefetch_l2(sg + size_t(r) * row_s, row_s, threadIdx.x & 31, 32);
+        flashrt::pdl_prefetch_l2(su + size_t(r) * row_s, row_s, threadIdx.x & 31, 32);
+    }
+    flashrt::pdl_wait();   // hit_ptr, hit_n (the router), xq after this
     if (r >= ff || (e < TK && e % K >= hit_n[e / K])) return;
     float g, u;
     if (e < TK) {
@@ -157,6 +164,9 @@ __global__ void __launch_bounds__(kWarps * 32) k_down_sh(const uint8_t* const* h
                                                          size_t row_d, const uint8_t* sd, size_t row_sd, float* yh) {
     const int e = blockIdx.y;
     const int r = blockIdx.x * kWarps + (threadIdx.x >> 5);
+    flashrt::pdl_trigger();
+    if (e >= TK && r < n) flashrt::pdl_prefetch_l2(sd + size_t(r) * row_sd, row_sd, threadIdx.x & 31, 32);
+    flashrt::pdl_wait();   // hq, hit_ptr, hit_n after this
     if (r >= n) return;
     float v;
     if (e < TK) {
@@ -243,16 +253,16 @@ void hits_shared(const uint32_t types[3], const uint8_t* const* hit_ptr, const i
     if (xq_pre) xq = const_cast<void*>(xq_pre);
     else gemv::quantize_q8_1(x, n, T, xq, stream);
     with_type(types[0], [&](auto tg) {
-        k_gate_up_sh<decltype(tg)::value, GGML_TYPE_Q8_0><<<dim3((ff + kWarps - 1) / kWarps, NE), kWarps * 32, 0, stream>>>(
-            hit_ptr, hit_n, K, TK, static_cast<const block_q8_1*>(xq), n, int(padded(n) / QK8_1), ff, size_t(row_g), sh.gate, sh.up,
-            size_t(row_s), h);
+        flashrt::launch_pdl(flashrt::kPdlMoe, k_gate_up_sh<decltype(tg)::value, GGML_TYPE_Q8_0>, dim3((ff + kWarps - 1) / kWarps, NE), dim3(kWarps * 32), 0,
+                            stream, hit_ptr, hit_n, K, TK, static_cast<const block_q8_1*>(xq), n, int(padded(n) / QK8_1), ff, size_t(row_g),
+                            static_cast<const uint8_t*>(sh.gate), static_cast<const uint8_t*>(sh.up), size_t(row_s), h);
     });
     gemv::quantize_q8_1(h, ff, NE, hq, stream);
     const size_t down_off = 2 * size_t(ff) * size_t(row_g);
     with_type(types[2], [&](auto td) {
-        k_down_sh<decltype(td)::value, GGML_TYPE_Q8_0><<<dim3((n + kWarps - 1) / kWarps, NE), kWarps * 32, 0, stream>>>(
-            hit_ptr, hit_n, K, TK, static_cast<const block_q8_1*>(hq), int(padded(ff) / QK8_1), n, ff, down_off, size_t(row_d), sh.down,
-            size_t(row_sd), yh);
+        flashrt::launch_pdl(flashrt::kPdlMoe, k_down_sh<decltype(td)::value, GGML_TYPE_Q8_0>, dim3((n + kWarps - 1) / kWarps, NE), dim3(kWarps * 32), 0, stream,
+                            hit_ptr, hit_n, K, TK, static_cast<const block_q8_1*>(hq), int(padded(ff) / QK8_1), n, ff, down_off, size_t(row_d),
+                            static_cast<const uint8_t*>(sh.down), size_t(row_sd), yh);
     });
     ck(cudaGetLastError(), "moe_ggml::hits_shared");
 }

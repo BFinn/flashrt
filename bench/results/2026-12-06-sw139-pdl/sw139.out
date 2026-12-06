@@ -1,0 +1,33 @@
+START 08:19:38
+
+== decode 2K, PDL on/off in one process (3 runs x 8 windows, each order) (08:19:38)
+r1: PDL on 196.11 198.01 198.62 197.54 | PDL off 187.38 192.63 193.49 193.66 
+r1-swap: PDL on 196.89 197.25 198.08 198.34 | PDL off 187.11 192.05 193.91 192.83 
+r2: PDL on 196.02 197.43 198.48 197.35 | PDL off 187.24 192.51 193.36 193.50 
+r2-swap: PDL on 196.88 197.26 198.06 198.32 | PDL off 187.17 190.15 193.93 192.92 
+r3: PDL on 196.05 197.10 198.47 197.29 | PDL off 187.37 192.64 193.34 193.51 
+r3-swap: PDL on 196.82 197.13 197.97 198.18 | PDL off 187.04 188.30 193.84 192.81 
+
+== MTP spec 2 at 2K, PDL on/off (2 runs x 6 windows, each order) (08:21:03)
+r1: PDL on 227.16 230.16 240.29 | PDL off 205.57 239.80 238.66 
+r1-swap: PDL on 206.79 240.58 239.73 | PDL off 225.53 228.54 238.30 
+r2: PDL on 227.26 230.15 240.06 | PDL off 205.46 239.46 238.33 
+r2-swap: PDL on 207.14 240.94 240.10 | PDL off 225.90 228.66 238.67 
+
+== 32K decode, PDL on/off (one run x 4 windows, each order) (08:21:54)
+32k: PDL on 192.48 190.33 | PDL off 186.67 187.42  | prefill: 32768 tokens in 4.1 s (8029.5 tok/s
+32k-swap: PDL on 191.32 192.04 | PDL off 187.78 185.92  | prefill: 32768 tokens in 4.1 s (8033.1 tok/s
+
+== sw138's PLE A/B in the other order (2 runs x 8 windows) (08:22:25)
+r1: PLE from RAM 198.21 197.22 198.17 198.38 | PLE from SSD 193.19 194.23 194.53 194.10 
+r2: PLE from RAM 198.16 197.21 198.11 198.30 | PLE from SSD 192.68 193.60 194.67 193.62 
+
+== KLD with PDL: decode path, verify windows, prefill path; Flash-Next (08:22:53)
+decode:   KLD mean 0.016944, median 0.005380, p99 0.175063, p99.9 0.525477, max 0.890692
+win3:   KLD mean 0.016944, median 0.005380, p99 0.175063, p99.9 0.525477, max 0.890692
+prefill:   KLD mean 0.016841, median 0.005438, p99 0.182995, p99.9 0.459738, max 1.504334
+WATCHDOG 08:26:08: memory pressure host 30.95%, user slice 22.84%; killed the tools
+$BENCH/sw139/sw139.sh: line 53: 2976458 Killed                  $B/fr_kld $FN $BENCH/kld/kl8k-f16.bin --ctx 8192 --chunks 2 --batch 64 --fast --kv q8 > $O/fn-kld.log 2>&1
+Flash-Next: 
+aborted: WATCHDOG 08:26:08: memory pressure host 30.95%, user slice 22.84%; killed the tools
+RESTARTED_LIVE flashrt-server 08:26:08

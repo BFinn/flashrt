@@ -53,6 +53,8 @@ public:
     // Benchmarks (fr_bench --ple-ab): use the RAM copy or not, without freeing it; false if on and
     // the table is not in RAM.
     bool set_ple_ram(bool on);
+    // Drops the captured decode graphs (the next step captures again; fr_bench --pdl-ab).
+    void reset_graphs() { drop_graphs(); }
 
     // Clears every cache and state: the next forward() starts a new sequence at position 0. Also
     // drops an uncommitted window and what a forward() that threw left half done.

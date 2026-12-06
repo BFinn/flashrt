@@ -123,7 +123,7 @@ int main(int argc, char** argv) {
     const WeightPlan plan = qwen4exp::plan(g, s);
     GpuWeights w;
     w.load(g, plan);
-    ExpertArena arena = arena_alloc(s.n_layer, s.n_expert, expert_blob_bytes(s), PageMode::THP, 0);
+    ExpertArena arena = arena_alloc(s.n_layer, s.n_expert, expert_blob_bytes(s), PageMode::Default, 0);
     if (!arena.buf.ptr) { std::fprintf(stderr, "arena allocation failed\n"); return 1; }
     load_experts(g, s, arena, 12);
     const std::vector<int> cpus = physical_cpus();

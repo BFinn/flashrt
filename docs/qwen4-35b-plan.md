@@ -51,8 +51,13 @@ Progress:
   (available < 1.5 GiB, or PSI full >= 40% for 3 s, cgroup limits and pressure included) the kill
   switch stops inference and the engine exits with 75, which the server and the unit
   (`RestartPreventExitStatus=75`) pass on.
-- Next: the chunk-boundary item; cross-kernel overlap (programmatic dependent launch with weight
-  loads before the wait) for the hc mix (~10 us a call), the router and the attention partials.
+- **2026-12-06, sw139** (`bench/results/2026-12-06-sw139-pdl`): the decode chain as programmatic
+  dependent launches (hc down, GDN, router, MoE, combine, attention; weights or L2 prefetches before
+  the wait), bit-exact: decode at 2K +3.2% (197.5 against 191.4 in one process), 32K +2.5%, MTP +0.6%,
+  Flash-Next +1.6%. The expert arena in 4 KiB pages: Flash-Next's start no longer takes memory
+  pressure to ~50% (0.0%), decode no slower.
+- Next: deploy (the live server's restarts still spike); the chunk-boundary item; the MTP path's
+  kernels (draft head, verify windows) as dependents; the hc mix itself (~10 us a call for 4 MB).
 
 ## 1. What we are dealing with
 

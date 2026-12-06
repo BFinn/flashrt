@@ -1,0 +1,8 @@
+START 08:28:53
+
+== KLD with PDL: Flash-Next (08:28:53)
+WATCHDOG 08:29:10: memory pressure host 47.70%, user slice 50.05%; killed the tools
+$BENCH/sw139/sw139b.sh: line 37: 2979570 Killed                  $B/fr_kld $FN $BENCH/kld/kl8k-f16.bin --ctx 8192 --chunks 2 --batch 64 --fast --kv q8 > $O/fn-kld.log 2>&1
+Flash-Next: 
+aborted: WATCHDOG 08:29:10: memory pressure host 47.70%, user slice 50.05%; killed the tools
+RESTARTED_LIVE flashrt-server 08:29:11

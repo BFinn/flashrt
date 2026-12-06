@@ -243,7 +243,7 @@ void test_qsa_proj(const BlockCtx& c, const Frd& ref, const std::vector<int>& st
 // expert computed by the CPU miss path from the host arena (loaded here: 32 GB of RAM).
 void test_moe(const BlockCtx& c, const Gguf& g, const Frd& ref, const std::vector<int>& steps, Checker& ck) {
     const Spec& s = c.s;
-    ExpertArena arena = arena_alloc(s.n_layer, s.n_expert, expert_blob_bytes(s), PageMode::THP, 0);
+    ExpertArena arena = arena_alloc(s.n_layer, s.n_expert, expert_blob_bytes(s), PageMode::Default, 0);
     if (!arena.buf.ptr) throw std::runtime_error("arena allocation failed");
     const LoadStats ls = load_experts(g, s, arena, 12);
     std::printf("moe: expert arena loaded in %.1f s\n", ls.seconds);
@@ -348,7 +348,7 @@ void test_full(const BlockCtx& c, const Gguf& g, const std::string& frd_path, co
                Checker& ck) {
     const Spec& s = c.s;
     const int n = s.d_model, hc = s.hc_count;
-    ExpertArena arena = arena_alloc(s.n_layer, s.n_expert, expert_blob_bytes(s), PageMode::THP, 0);
+    ExpertArena arena = arena_alloc(s.n_layer, s.n_expert, expert_blob_bytes(s), PageMode::Default, 0);
     if (!arena.buf.ptr) throw std::runtime_error("arena allocation failed");
     load_experts(g, s, arena, 12);
     CpuPool pool(8, physical_cpus());

@@ -346,6 +346,7 @@ __global__ void __launch_bounds__(32 * kHcDownWarps) k_hc_down2(const float* x, 
 #pragma unroll
             for (int k = 0; k < kHcDownMaxK; ++k)
                 if (k < nk) raw[j][k] = Wd.load(size_t(r0 + j) * hcn + size_t(g) * n + 8 * size_t(lane + 32 * k));
+    pdl_wait();   // sw139: launched as a dependent of the step's previous kernel; x, cout, cinj after this
     // x * w_norm into shared memory, and the sum of squares. With cout, x is first combined with
     // the previous mixer's output (as k_hc_combine: x + out * 2 sigmoid(inject / hc), as an fma);
     // k_hc_up_mix2 stores that x, and block (0, 0) leaves the weights in wv_out for it.
@@ -524,6 +525,7 @@ __global__ void __launch_bounds__(256, 4) k_hc_up_mix2(WU W, const float* part, 
     const int st = grp >> 3, il = grp & 7, i = min(blockIdx.x * 8 + il, n - 1);
     typename WU::Raw raw[NCH];
     const size_t e0 = (size_t(st) * n + i) * rank;
+    pdl_trigger();   // sw139: the next kernel may start loading its weights
     if (!LATE)
 #pragma unroll
         for (int k = 0; k < NCH; ++k) raw[k] = W.load(e0 + 8 * size_t(l8 + 8 * k));
@@ -658,8 +660,8 @@ bool hc_fused_launch(const float* x, const float* w_norm, WD Wd, WI Wi, WU Wu, f
                 attr2 = true;
             }
             constexpr int per = kHcDownWarps * R;
-            k_hc_down2<TT, WD, WI, R><<<dim3((rows + per - 1) / per, hc), 32 * kHcDownWarps, smem, st>>>(x, w_norm, Wd, Wi, xn, part, n, rank,
-                                                                                                    n_inj, eps, comb.out, comb.inj, wv);
+            launch_pdl(kPdlHc, k_hc_down2<TT, WD, WI, R>, dim3((rows + per - 1) / per, hc), dim3(32 * kHcDownWarps), smem, st, x, w_norm, Wd, Wi,
+                       xn, part, n, rank, n_inj, eps, static_cast<const float*>(comb.out), static_cast<const float*>(comb.inj), wv);
         };
         if (rpw == 2) down2_launch(std::integral_constant<int, 2>{});
         else down2_launch(std::integral_constant<int, 1>{});

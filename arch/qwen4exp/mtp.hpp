@@ -41,6 +41,8 @@ void convert_q8_0_to_q2_0(const uint8_t* src, uint8_t* dst, size_t nblocks64, in
 
 class MtpHead {
 public:
+    // Drops the captured draft-chain graphs (the next draft captures again; fr_bench --pdl-ab).
+    void reset_graphs();
     // g: the draft GGUF; target, target_w: the target model (embedding, LM head, shapes). The KV
     // cache is sized and formatted like the target's (kv_q8, kv_hot_blocks: see Forward).
     MtpHead(const Gguf& g, const Spec& target, const GpuWeights& target_w, cudaStream_t stream, int max_ctx, int max_batch,

@@ -3,6 +3,7 @@
 
 #include "kernels/cuda/ggml_gemv.h"
 #include "kernels/cuda/moe_ggml.h"
+#include "kernels/cuda/pdl.cuh"
 #include "quant/q2_0/moe_cpu.hpp"
 
 #include "core/platform.hpp"
@@ -642,6 +643,10 @@ __global__ void __launch_bounds__(32 * kRouterWarps) k_router_route(const float*
     const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31, E = a.E, q = warp & 3;
     const int row = blockIdx.x * (kRouterWarps / 4) + (warp >> 2), rows = E + (Wg ? 1 : 0);
     __shared__ float pair[kRouterWarps / 4][TT][4];
+    pdl_trigger();
+    if (row < rows)   // sw139: this row's weights into L2, then wait for x (the previous kernel)
+        pdl_prefetch_l2(row < E ? Wr + size_t(row) * n : Wg, size_t(n) * 4, threadIdx.x & 127, 128);
+    pdl_wait();
     if (row < rows) {
         const float2* w2 = reinterpret_cast<const float2*>(row < E ? Wr + size_t(row) * n : Wg);
         const int n2 = n / 2;
@@ -725,6 +730,8 @@ __global__ void k_moe_combine(float* out, const float* yh, const float* hit_w, c
 __global__ void k_moe_combine_db(float* out, const float* yh, const float* hit_w, const int32_t* hit_n, uint8_t* mb,
                                  size_t out_off, uint32_t seq, const float* shexp, const float* gate, int n, int Kmax, const int32_t* dp,
                                  const int32_t* miss_n) {
+    pdl_trigger();   // sw139: the next layer's k_hc_down2 may load its weights
+    pdl_wait();
     if (dp) seq = uint32_t(dp[2]);
     const bool cpu = miss_n[blockIdx.y] != 0;
     if (cpu && threadIdx.x == 0) {
@@ -1324,11 +1331,11 @@ void moe_block_fast(const BlockCtx& c, int il, const float* x, const ExpertCache
         const float *wr = static_cast<const float*>(rg[0].W->dev), *wg = static_cast<const float*>(rg[1].W->dev);
         unsigned* ctr = h.router_ctr + il;
         switch (T) {
-            case 1: k_router_route<1><<<grid, 32 * kRouterWarps, 0, c.stream>>>(wr, wg, x, n, logits, gate, ctr, ra, T); break;
-            case 2: k_router_route<2><<<grid, 32 * kRouterWarps, 0, c.stream>>>(wr, wg, x, n, logits, gate, ctr, ra, T); break;
-            case 3: k_router_route<3><<<grid, 32 * kRouterWarps, 0, c.stream>>>(wr, wg, x, n, logits, gate, ctr, ra, T); break;
-            case 4: k_router_route<4><<<grid, 32 * kRouterWarps, 0, c.stream>>>(wr, wg, x, n, logits, gate, ctr, ra, T); break;
-            default: k_router_route<8><<<grid, 32 * kRouterWarps, 0, c.stream>>>(wr, wg, x, n, logits, gate, ctr, ra, T); break;
+            case 1: launch_pdl(kPdlMoe, k_router_route<1>, dim3(grid), dim3(32 * kRouterWarps), 0, c.stream, wr, wg, x, n, logits, gate, ctr, ra, T); break;
+            case 2: launch_pdl(kPdlMoe, k_router_route<2>, dim3(grid), dim3(32 * kRouterWarps), 0, c.stream, wr, wg, x, n, logits, gate, ctr, ra, T); break;
+            case 3: launch_pdl(kPdlMoe, k_router_route<3>, dim3(grid), dim3(32 * kRouterWarps), 0, c.stream, wr, wg, x, n, logits, gate, ctr, ra, T); break;
+            case 4: launch_pdl(kPdlMoe, k_router_route<4>, dim3(grid), dim3(32 * kRouterWarps), 0, c.stream, wr, wg, x, n, logits, gate, ctr, ra, T); break;
+            default: launch_pdl(kPdlMoe, k_router_route<8>, dim3(grid), dim3(32 * kRouterWarps), 0, c.stream, wr, wg, x, n, logits, gate, ctr, ra, T); break;
         }
     } else {
         if (rg_fused) linear_multi(c, rg, 2, x, T);
@@ -1373,7 +1380,7 @@ void moe_block_fast(const BlockCtx& c, int il, const float* x, const ExpertCache
     if (!rg_fused && !rr_fused) linear(c, *rg[1].W, x, gate, T);
 
     if (h.doorbell) {   // 3'. the miss server fills the mailbox; the combine waits for it on the GPU
-        k_moe_combine_db<<<dim3((n + 255) / 256, T), 256, 0, c.stream>>>(out, yh, hit_w, hit_n, mb, mb_out_off(n, h.max_window), h.seq,
+        launch_pdl(kPdlCombine, k_moe_combine_db, dim3((n + 255) / 256, T), dim3(256), 0, c.stream, out, yh, hit_w, hit_n, mb, mb_out_off(n, h.max_window), h.seq,
                                                                         sh, gate, n, K, c.dparams, miss_n);
         if (!publish && il == s.n_layer - 1)   // the step's routing records, for doorbell_end_token
             ck(cudaMemcpyAsync(h.routes_host, h.routes_dev, size_t(s.n_layer) * h.max_window * kRouteInts * 4, cudaMemcpyDeviceToHost,

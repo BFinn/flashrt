@@ -6,6 +6,7 @@
 #pragma once
 
 #include "arch/qwen4exp/blocks.hpp"
+#include "kernels/cuda/pdl.cuh"
 
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -75,7 +76,6 @@ inline __device__ void l2_prefetch(const void* p, size_t bytes, int tid, int nth
     for (size_t off = size_t(tid) * 128; off < bytes; off += size_t(nthreads) * 128)
         asm volatile("prefetch.global.L2::evict_last [%0];" ::"l"(b + off));
 }
-
 
 }  // namespace
 

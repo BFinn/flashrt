@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: Apache-2.0
+// The switch for the dependent launches of pdl.cuh (sw139), usable from host-only code.
+#pragma once
+
+#include <atomic>
+#include <cstdlib>
+
+namespace flashrt {
+
+// -1: not read yet; FLASHRT_PDL sets the start; set_pdl_enabled flips it (fr_bench --pdl-ab:
+// the captured graphs must be dropped too, they keep the launches they were captured with)
+inline std::atomic<int>& pdl_state() {
+    static std::atomic<int> s{-1};
+    return s;
+}
+inline bool pdl_enabled() {
+    int v = pdl_state().load(std::memory_order_relaxed);
+    if (v < 0) {
+        const char* e = std::getenv("FLASHRT_PDL");
+        v = (e && e[0] == '0') ? 0 : 1;
+        pdl_state().store(v, std::memory_order_relaxed);
+    }
+    return v != 0;
+}
+inline void set_pdl_enabled(bool on) { pdl_state().store(on ? 1 : 0, std::memory_order_relaxed); }
+
+// Kernel families (FLASHRT_PDL_MASK, default all): which launch as dependents
+enum PdlFamily : unsigned { kPdlHc = 1, kPdlGdn = 2, kPdlCombine = 4, kPdlAttn = 8, kPdlMoe = 16 };
+inline unsigned pdl_mask() {
+    static const unsigned m = [] {
+        const char* e = std::getenv("FLASHRT_PDL_MASK");
+        return e && *e ? unsigned(std::strtoul(e, nullptr, 0)) : 0xffffffffu;
+    }();
+    return m;
+}
+inline bool pdl_enabled(unsigned family) { return pdl_enabled() && (pdl_mask() & family) != 0; }
+
+}  // namespace flashrt

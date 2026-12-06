@@ -33,6 +33,8 @@ __device__ __forceinline__ void store_out(__half* p, float v) { *p = __float2hal
 template <typename OutT>
 __global__ void k_norm_rope(const float* src, int src_stride, int head_stride, const float* w, OutT* dst, int heads,
                             int dim, int n_rot, int pos0, float theta_scale, float eps, size_t dst_pos_stride, const int32_t* dp) {
+    pdl_trigger();   // sw139: a dependent launch; the previous kernel's outputs after the wait
+    pdl_wait();
     if (dp) pos0 = dp[1];
     dst += size_t(pos0) * dst_pos_stride;
     const int t = blockIdx.x / heads, h = blockIdx.x % heads;
@@ -74,6 +76,8 @@ __global__ void k_copy_h(const float* src, __half* dst, int n, int pos0, size_t 
 __global__ void k_quant_q8(const float* src, int8_t* dst, __half* dsc, int n_rows, int dim, int pos0, size_t pos_stride_rows,
                            const int32_t* dp, int8_t* hdst, __half* hdsc, const int32_t* slot_of_block, int r, int kvh,
                            int8_t* mdst = nullptr, __half* mdsc = nullptr) {
+    pdl_trigger();   // sw139: a dependent launch; the previous kernel's outputs after the wait
+    pdl_wait();
     if (dp) pos0 = dp[1];
     const int lane = threadIdx.x & 31;
     const long g = (long(blockIdx.x) * blockDim.x + threadIdx.x) >> 5;   // block of 32
@@ -286,6 +290,8 @@ constexpr int kAttnMaxGroup = 16;  // query heads per KV head
 template <int G, typename KV>
 __global__ void k_attn_part(const float* q, KV kvr, int heads, int kv_heads, int pos0, float scale,
                             const int32_t* cells, const int32_t* counts, int ldc, int n_splits, float* part, const int32_t* dp) {
+    pdl_trigger();   // sw139: a dependent launch; the previous kernel's outputs after the wait
+    pdl_wait();
     if (dp) pos0 = dp[1];
     constexpr int D = 256;
     __shared__ __align__(16) float qs[G][D];
@@ -395,6 +401,8 @@ __global__ void k_attn_part(const float* q, KV kvr, int heads, int kv_heads, int
 // One block per (token, head): combine the splits, then the sigmoid output gate.
 __global__ void k_attn_combine(const float* part, int n_splits, const float* qfull, float* o, int heads, int dim,
                                int gate_stride, int gate_head_stride, int gate_off) {
+    pdl_trigger();   // sw139: a dependent launch; the previous kernel's outputs after the wait
+    pdl_wait();
     const int t = blockIdx.x / heads, h = blockIdx.x % heads;
     const float* ph = part + (size_t(t) * heads + h) * n_splits * (dim + 2);
     float m = -INFINITY;
@@ -657,6 +665,8 @@ __global__ void __launch_bounds__(32 * W) k_attn_tc(const float* q, const void* 
 // position. One CUDA block per token; tokens that complete no block exit.
 __global__ void k_idx_pool(const float* kraw, const float* ring, const float* w, __half* pooled, int pos0, int r, int dim,
                            int n_rot, float theta_scale, float eps, const int32_t* dp) {
+    pdl_trigger();   // sw139: a dependent launch; the previous kernel's outputs after the wait
+    pdl_wait();
     if (dp) pos0 = dp[1];
     const int t = blockIdx.x, p = pos0 + t;
     if (p % r != r - 1) return;
@@ -693,6 +703,8 @@ __global__ void k_idx_pool(const float* kraw, const float* ring, const float* w,
 
 // the last 2r raw keys of this call go to ring slot position % 2r
 __global__ void k_idx_ring(const float* kraw, float* ring, int pos0, int T, int r, int dim, const int32_t* dp) {
+    pdl_trigger();   // sw139: a dependent launch; the previous kernel's outputs after the wait
+    pdl_wait();
     if (dp) pos0 = dp[1];
     const int t = T - 1 - int(blockIdx.x);   // the last min(T, 2r) tokens
     const int p = pos0 + t;
@@ -724,6 +736,8 @@ __global__ void k_idx_scores(const float* qi, const __half* pooled, float* score
 constexpr int kIdxKeysPerWarp = 4;
 __global__ void k_idx_scores128(const float* qi, const __half* pooled, float* scores, int ld, int pos0, int r, int heads,
                                 const int32_t* dp) {
+    pdl_trigger();   // sw139: a dependent launch; the previous kernel's outputs after the wait
+    pdl_wait();
     if (dp) pos0 = dp[1];
     extern __shared__ __align__(16) float qs[];   // [heads][128]
     const int t = blockIdx.y;
@@ -1311,26 +1325,26 @@ void qsa_mixer(const BlockCtx& c, int il, const float* x, int T, int pos0, QsaCa
     }
     const float theta_scale = powf(float(s.rope_base), -2.0f / float(s.rope_dims));
     const float eps = float(s.rms_eps);
-    k_norm_rope<float><<<T * H, 128, 0, c.stream>>>(qfull, H * 2 * D, 2 * D, static_cast<const float*>(c.w.layer(il, "attn_q_norm.weight").dev),
+    launch_pdl(kPdlAttn, k_norm_rope<float>, dim3(T * H), dim3(128), 0, c.stream, qfull, H * 2 * D, 2 * D, static_cast<const float*>(c.w.layer(il, "attn_q_norm.weight").dev),
                                                    q, H, D, s.rope_dims, pos0, theta_scale, eps, 0, c.dparams);
     // K goes straight into the cache rows pos0.. (cell = position); V is copied as is
     __half* Kc = static_cast<__half*>(kv.K);
     __half* Vc = static_cast<__half*>(kv.V);
     if (kv.q8) {   // K normed and roped in place (float), then both quantized into the cache rows
         if (D % 32) throw std::runtime_error("qsa_mixer: q8 KV needs head_dim % 32 == 0");
-        k_norm_rope<float><<<T * KH, 128, 0, c.stream>>>(kraw, KH * D, D, static_cast<const float*>(c.w.layer(il, "attn_k_norm.weight").dev),
+        launch_pdl(kPdlAttn, k_norm_rope<float>, dim3(T * KH), dim3(128), 0, c.stream, kraw, KH * D, D, static_cast<const float*>(c.w.layer(il, "attn_k_norm.weight").dev),
                                                         kraw, KH, D, s.rope_dims, pos0, theta_scale, eps, 0, c.dparams);
         const int groups = T * KH * D / 32;
-        k_quant_q8<<<(groups * 32 + 255) / 256, 256, 0, c.stream>>>(kraw, static_cast<int8_t*>(kv.K), reinterpret_cast<__half*>(kv.Ks),
+        launch_pdl(kPdlAttn, k_quant_q8, dim3((groups * 32 + 255) / 256), dim3(256), 0, c.stream, kraw, static_cast<int8_t*>(kv.K), reinterpret_cast<__half*>(kv.Ks),
                                                                    T * KH, D, pos0, size_t(KH), c.dparams, static_cast<int8_t*>(kv.hK),
                                                                    reinterpret_cast<__half*>(kv.hKs), kv.slot_of_block, r, KH,
                                                                    static_cast<int8_t*>(kv.mK), reinterpret_cast<__half*>(kv.mKs));
-        k_quant_q8<<<(groups * 32 + 255) / 256, 256, 0, c.stream>>>(vraw, static_cast<int8_t*>(kv.V), reinterpret_cast<__half*>(kv.Vs),
+        launch_pdl(kPdlAttn, k_quant_q8, dim3((groups * 32 + 255) / 256), dim3(256), 0, c.stream, vraw, static_cast<int8_t*>(kv.V), reinterpret_cast<__half*>(kv.Vs),
                                                                    T * KH, D, pos0, size_t(KH), c.dparams, static_cast<int8_t*>(kv.hV),
                                                                    reinterpret_cast<__half*>(kv.hVs), kv.slot_of_block, r, KH,
                                                                    static_cast<int8_t*>(kv.mV), reinterpret_cast<__half*>(kv.mVs));
     } else {
-        k_norm_rope<__half><<<T * KH, 128, 0, c.stream>>>(kraw, KH * D, D, static_cast<const float*>(c.w.layer(il, "attn_k_norm.weight").dev),
+        launch_pdl(kPdlAttn, k_norm_rope<__half>, dim3(T * KH), dim3(128), 0, c.stream, kraw, KH * D, D, static_cast<const float*>(c.w.layer(il, "attn_k_norm.weight").dev),
                                                          Kc, KH, D, s.rope_dims, pos0, theta_scale, eps, size_t(KH) * D, c.dparams);
         k_copy_h<<<(T * KH * D + 255) / 256, 256, 0, c.stream>>>(vraw, Vc, T * KH * D, pos0, size_t(KH) * D, c.dparams);
     }
@@ -1343,11 +1357,11 @@ void qsa_mixer(const BlockCtx& c, int il, const float* x, int T, int pos0, QsaCa
         float* ys2[2] = {qi, ki};
         linear_shared(c, ws2, ys2, 2, x, T);
     }
-    k_norm_rope<float><<<T * IH, 128, 0, c.stream>>>(qi, IH * ID, ID, static_cast<const float*>(c.w.layer(il, "indexer.q_norm.weight").dev),
+    launch_pdl(kPdlAttn, k_norm_rope<float>, dim3(T * IH), dim3(128), 0, c.stream, qi, IH * ID, ID, static_cast<const float*>(c.w.layer(il, "indexer.q_norm.weight").dev),
                                                     qi, IH, ID, s.rope_dims, pos0, theta_scale, eps, 0, c.dparams);
-    k_idx_pool<<<T, 128, 0, c.stream>>>(ki, kv.idx_ring, static_cast<const float*>(c.w.layer(il, "indexer.k_norm.weight").dev),
+    launch_pdl(kPdlAttn, k_idx_pool, dim3(T), dim3(128), 0, c.stream, ki, kv.idx_ring, static_cast<const float*>(c.w.layer(il, "indexer.k_norm.weight").dev),
                                        reinterpret_cast<__half*>(kv.idx_pooled), pos0, r, ID, s.rope_dims, theta_scale, eps, c.dparams);
-    k_idx_ring<<<std::min(T, qsa_ring_slots(s)), 128, 0, c.stream>>>(ki, kv.idx_ring, pos0, T, r, ID, c.dparams);
+    launch_pdl(kPdlAttn, k_idx_ring, dim3(std::min(T, qsa_ring_slots(s))), dim3(128), 0, c.stream, static_cast<const float*>(ki), kv.idx_ring, pos0, T, r, ID, c.dparams);
 
     const int ldc = nsel * r;
     const bool graph = c.dparams != nullptr;
@@ -1380,7 +1394,7 @@ void qsa_mixer(const BlockCtx& c, int il, const float* x, int T, int pos0, QsaCa
                 k_idx_scores_tc<<<dim3(tx, ty), 128, 0, c.stream>>>(qi_s, reinterpret_cast<const __half*>(kv.idx_pooled), bs.idx_scores, max_nb, p0, r, Ts);
             } else if (ID == 128) {
                 const int per_block = 8 * kIdxKeysPerWarp;
-                k_idx_scores128<<<dim3((max_nb + per_block - 1) / per_block, Ts), 256, size_t(IH) * 128 * 4, c.stream>>>(
+                launch_pdl(kPdlAttn, k_idx_scores128, dim3((max_nb + per_block - 1) / per_block, Ts), dim3(256), size_t(IH) * 128 * 4, c.stream,
                     qi_s, reinterpret_cast<const __half*>(kv.idx_pooled), bs.idx_scores, max_nb, p0, r, IH, c.dparams);
             } else {
                 k_idx_scores<<<dim3((max_nb + 127) / 128, Ts), 128, 0, c.stream>>>(qi_s, reinterpret_cast<const __half*>(kv.idx_pooled), bs.idx_scores, max_nb, p0, r, IH, ID);
@@ -1440,9 +1454,9 @@ void qsa_mixer(const BlockCtx& c, int il, const float* x, int T, int pos0, QsaCa
         auto launch = [&](auto kvr) {
             using KV = decltype(kvr);
             switch (G) {
-                case 12: k_attn_part<12, KV><<<grid, 256, 0, c.stream>>>(q_s, kvr, H, KH, p0, scale, cells, counts, ldc, n_splits, c.scratch.attn_part, c.dparams); break;
-                case 8: k_attn_part<8, KV><<<grid, 256, 0, c.stream>>>(q_s, kvr, H, KH, p0, scale, cells, counts, ldc, n_splits, c.scratch.attn_part, c.dparams); break;
-                case 16: k_attn_part<16, KV><<<grid, 256, 0, c.stream>>>(q_s, kvr, H, KH, p0, scale, cells, counts, ldc, n_splits, c.scratch.attn_part, c.dparams); break;
+                case 12: launch_pdl(kPdlAttn, k_attn_part<12, KV>, dim3(grid), dim3(256), 0, c.stream, q_s, kvr, H, KH, p0, scale, cells, counts, ldc, n_splits, c.scratch.attn_part, c.dparams); break;
+                case 8: launch_pdl(kPdlAttn, k_attn_part<8, KV>, dim3(grid), dim3(256), 0, c.stream, q_s, kvr, H, KH, p0, scale, cells, counts, ldc, n_splits, c.scratch.attn_part, c.dparams); break;
+                case 16: launch_pdl(kPdlAttn, k_attn_part<16, KV>, dim3(grid), dim3(256), 0, c.stream, q_s, kvr, H, KH, p0, scale, cells, counts, ldc, n_splits, c.scratch.attn_part, c.dparams); break;
                 default: throw std::runtime_error("qsa_mixer: unsupported GQA group size");
             }
         };
@@ -1460,7 +1474,7 @@ void qsa_mixer(const BlockCtx& c, int il, const float* x, int T, int pos0, QsaCa
         } else {
             launch(KvF16{Kc, Vc, KH});
         }
-        k_attn_combine<<<Ts * H, 256, 0, c.stream>>>(c.scratch.attn_part, n_splits, qfull + size_t(t0) * H * 2 * D, o + size_t(t0) * H * D,
+        launch_pdl(kPdlAttn, k_attn_combine, dim3(Ts * H), dim3(256), 0, c.stream, c.scratch.attn_part, n_splits, qfull + size_t(t0) * H * 2 * D, o + size_t(t0) * H * D,
                                                      H, D, H * 2 * D, 2 * D, D);
     }
     if (gated_out) ck(cudaMemcpyAsync(gated_out, o, size_t(T) * H * D * 4, cudaMemcpyDeviceToDevice, c.stream), "copy gated");

@@ -1,0 +1,12 @@
+START 08:32:51
+
+== Flash-Next KLD, 4 KiB arena (08:32:51)
+Flash-Next:   KLD mean 0.008510, median 0.001169, p99 0.103467, p99.9 0.282240, max 0.550622 |  | peak pressure host 0.0%, user slice 0.0%
+
+== Flash-Next decode, PDL on/off, run 1 (08:35:28)
+fn r1: PDL on 120.63 121.66 121.30 | PDL off 122.39 124.01 123.35 | expert arena registered in 1.6 s | peak pressure host 0.0%, user slice 0.0%
+
+== Flash-Next decode, PDL on/off, run 2 (08:35:47)
+fn r2: PDL on 120.61 121.90 122.82 | PDL off 122.69 124.00 125.06 | expert arena registered in 1.6 s | peak pressure host 0.0%, user slice 0.0%
+ALLDONE 08:36:07
+RESTARTED_LIVE flashrt-server 08:36:07

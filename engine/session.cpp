@@ -110,7 +110,7 @@ struct Session::Impl {
         };
         w.load(g, plan, true);
         stage("GPU weights loaded");
-        arena = arena_alloc(s.n_layer, s.n_expert, expert_blob_bytes(s), PageMode::THP, 0);
+        arena = arena_alloc(s.n_layer, s.n_expert, expert_blob_bytes(s), PageMode::Default, 0);
         if (!arena.buf.ptr) throw std::runtime_error("expert arena allocation failed");
         load_experts(g, s, arena, 12);
         arena_register(arena);   // now, not in the first long prompt's prefill

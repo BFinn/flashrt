@@ -52,7 +52,9 @@ __device__ __forceinline__ int dp4a(int a, int b, int c) { return __dp4a(a, b, c
 __global__ void k_gdn_conv_ab(const float* qkv, float* hist, const float* w, float* y, int channels, int T, int K, int norm_heads, float eps,
                               int conv_blocks, const uint8_t* wa, const uint8_t* wb, const Q81* xq, int n, int H, const float* dt_bias,
                               const float* ssm_a, float* alpha, float* beta, const void* pf, size_t pf_bytes) {
+    pdl_trigger();
     if (pf) l2_prefetch(pf, pf_bytes, blockIdx.x * blockDim.x + threadIdx.x, gridDim.x * blockDim.x);
+    pdl_wait();   // sw139: qkv, xq (the products before) after this
     if (int(blockIdx.x) < conv_blocks) {
         const int c = blockIdx.x * blockDim.x + threadIdx.x;
         const bool norm = int(blockIdx.x) < norm_heads;
@@ -277,6 +279,13 @@ template <int DK>
 __global__ void k_gdn_delta_norm(const float* S_in, float* S_out, float* S_bak, const float* conv_out, const float* g, const float* beta,
                                  float* o, int T, int k_heads, int v_heads, int channels, const float* w_norm, const float* z, float eps,
                                  Q81* yq) {
+    pdl_trigger();
+    {   // sw139: this block's state columns (32 floats of each of DK rows) into L2, then wait
+        const int tid = threadIdx.y * 32 + threadIdx.x;
+        if (tid < DK)
+            asm volatile("prefetch.global.L2::evict_last [%0];" ::"l"(S_in + size_t(blockIdx.x) * DK * DK + size_t(tid) * DK + blockIdx.y * 32));
+    }
+    pdl_wait();
     k_gdn_delta_reg_body<DK>(S_in, S_out, S_bak, conv_out, g, beta, o, T, k_heads, v_heads, channels);
     __shared__ bool last;
     __threadfence();
@@ -926,11 +935,11 @@ void gdn_mixer(const BlockCtx& c, int il, const float* x, int T, GdnState& st, f
                          q8_act(w_qkv, T) && q8_act(c.w.layer(il, "attn_gate.weight"), T) && !gdn_unfused();
     if (conv_ab) {
         const int conv_blocks = (ch + 127) / 128, ab_blocks = (2 * H + 3) / 4;
-        k_gdn_conv_ab<<<conv_blocks + ab_blocks, 128, 0, c.stream>>>(qkv, st.conv, static_cast<const float*>(c.w.layer(il, "ssm_conv1d.weight").dev),
-                                                                   conv, ch, T, s.ssm_conv, 2 * s.ssm_groups, float(s.rms_eps), conv_blocks,
-                                                                   static_cast<const uint8_t*>(ab[0].W->dev), static_cast<const uint8_t*>(ab[1].W->dev),
-                                                                   static_cast<const Q81*>(c.scratch.q8), int(w_qkv.cols()), H, dt_bias, ssm_a,
-                                                                   alpha, beta, gdn_prefetch() ? w_out.dev : nullptr, w_out.bytes);
+        launch_pdl(kPdlGdn, k_gdn_conv_ab, dim3(conv_blocks + ab_blocks), dim3(128), 0, c.stream, static_cast<const float*>(qkv), st.conv,
+                   static_cast<const float*>(c.w.layer(il, "ssm_conv1d.weight").dev), conv, ch, T, s.ssm_conv, 2 * s.ssm_groups, float(s.rms_eps),
+                   conv_blocks, static_cast<const uint8_t*>(ab[0].W->dev), static_cast<const uint8_t*>(ab[1].W->dev),
+                   static_cast<const Q81*>(c.scratch.q8), int(w_qkv.cols()), H, dt_bias, ssm_a, alpha, beta,
+                   static_cast<const void*>(gdn_prefetch() ? w_out.dev : nullptr), size_t(w_out.bytes));
     } else if (ab_fused) linear_multi(c, ab, 2, x, T);
     else {
         const GpuTensor* ws2[2] = {ab[1].W, ab[0].W};
@@ -967,9 +976,9 @@ void gdn_mixer(const BlockCtx& c, int il, const float* x, int T, GdnState& st, f
         k_gdn_delta_col<128><<<dim3(H, 128 / (16 * kGdnColWarps)), 32 * kGdnColWarps, 0, c.stream>>>(st.S, st.S, win ? win->S_bak : nullptr, conv, alpha, beta, o, T,
                                                                      s.ssm_groups, H, ch);
     else if (dk == 128 && delta_norm)
-        k_gdn_delta_norm<128><<<dim3(H, 128 / 32), dim3(32, 8), 0, c.stream>>>(st.S, st.S, win ? win->S_bak : nullptr, conv, alpha, beta, o, T,
-                                                                             s.ssm_groups, H, ch, w_norm, z, float(s.rms_eps),
-                                                                             static_cast<Q81*>(c.scratch.q8));
+        launch_pdl(kPdlGdn, k_gdn_delta_norm<128>, dim3(H, 128 / 32), dim3(32, 8), 0, c.stream, static_cast<const float*>(st.S), st.S,
+                   win ? win->S_bak : nullptr, static_cast<const float*>(conv), static_cast<const float*>(alpha), static_cast<const float*>(beta),
+                   o, T, int(s.ssm_groups), H, ch, w_norm, static_cast<const float*>(z), float(s.rms_eps), static_cast<Q81*>(c.scratch.q8));
     else if (dk == 128)
         gdn_delta_decode(s, st.S, st.S, win ? win->S_bak : nullptr, conv, alpha, beta, o, T, c.stream);
     else k_gdn_delta<<<H, dk, size_t(2) * dk * 4, c.stream>>>(st.S, conv, alpha, beta, o, T, s.ssm_groups, H, dk, ch);

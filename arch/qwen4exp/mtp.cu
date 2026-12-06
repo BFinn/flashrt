@@ -403,15 +403,16 @@ void MtpHead::set_draft_sampling(const sample::Params& p, uint64_t seed) {
     ck(cudaMemcpyAsync(dcfg_dev_, &dcfg_host_, sizeof(dcfg_host_), cudaMemcpyHostToDevice, stream_), "MTP draft sampling");
 }
 
+void MtpHead::reset_graphs() {
+    for (cudaGraphExec_t* gp : {&chain_graph_, &chain_graph_s_})
+        if (*gp) {
+            cudaGraphExecDestroy(*gp);
+            *gp = nullptr;
+        }
+}
+
 void MtpHead::set_vocab(const std::vector<int32_t>& ids) {
-    if (chain_graph_) {
-        cudaGraphExecDestroy(chain_graph_);
-        chain_graph_ = nullptr;
-    }
-    if (chain_graph_s_) {
-        cudaGraphExecDestroy(chain_graph_s_);
-        chain_graph_s_ = nullptr;
-    }
+    reset_graphs();
     vocab_ids_ = ids;
     if (ids.empty()) return;
     reserve_vocab(int(ids.size()));

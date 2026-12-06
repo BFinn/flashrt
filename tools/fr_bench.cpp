@@ -2,7 +2,7 @@
 // fr_bench: decode speed of flashrt at a given depth.
 //
 //   fr_bench MODEL.gguf --ids PROMPT.txt --n-prompt N --gen G [--slots S] [--reserve-mib R]
-//            [--reference] [--workers W] [--no-doorbell] [--spin-us U] [--windows N] [--ple-ab] [--trace FILE]
+//            [--reference] [--workers W] [--no-doorbell] [--spin-us U] [--windows N] [--ple-ab] [--pdl-ab] [--ab-swap] [--trace FILE]
 //            [--static-cache] [--swap-budget B] [--cache-admit A] [--cache-margin M] [--cache-seed-scale S] [--cache-tail-tokens N --cache-tail-weight W] [--pcie-frac F] [--save-state FILE | --load-state FILE] [--no-q3r]
 //            [--no-graphs] [--kv q8] [--kv-hot BLOCKS] [--count-half-life N] [--mtp DRAFT.gguf [--draft K | --spec K]]
 //
@@ -55,6 +55,7 @@
 #include "arch/qwen4exp/spec.hpp"
 #include "core/formats.hpp"
 #include "core/gguf.hpp"
+#include "kernels/cuda/pdl.h"
 #include "kernels/cuda/sample.h"
 #include "quant/q2_0/q2_0.hpp"
 
@@ -105,6 +106,9 @@ int main(int argc, char** argv) {
     int mtp_bits = 0;   // 0: MtpHead picks (2 for a Q2_0 target, else 8)
     int n_prompt = 1024, gen = 128, slots = 0, reserve_mib = 256, workers = 8, windows = 1;
     bool ple_ab = false;   // sw138: odd windows read the PLE rows from the SSD, even ones from RAM
+    bool pdl_ab = false;   // sw139: odd windows launch without the dependent launches, even ones with
+    bool ab_swap = false;  // --ple-ab / --pdl-ab: the other arm first (a window's text, and so its
+                           // draft acceptance, belongs to its position, so both orders are needed)
     bool teacher = false;
     bool reference = false, doorbell = true, adaptive = true;
     int swap_budget = CachePolicyConfig{}.budget;   // as the engine (sw104)
@@ -135,6 +139,8 @@ int main(int argc, char** argv) {
         else if (a == "--spin-us") spin_us = std::atoi(next());
         else if (a == "--windows") windows = std::max(1, std::atoi(next()));
         else if (a == "--ple-ab") ple_ab = true;
+        else if (a == "--pdl-ab") pdl_ab = true;
+        else if (a == "--ab-swap") ab_swap = true;
         else if (a == "--trace") trace_path = next();
         else if (a == "--static-cache") adaptive = false;
         else if (a == "--swap-budget") swap_budget = std::atoi(next());
@@ -203,7 +209,7 @@ int main(int argc, char** argv) {
     const WeightPlan plan = qwen4exp::plan(g, s);
     GpuWeights w;
     w.load(g, plan, q3r);
-    ExpertArena arena = arena_alloc(s.n_layer, s.n_expert, expert_blob_bytes(s), PageMode::THP, 0);
+    ExpertArena arena = arena_alloc(s.n_layer, s.n_expert, expert_blob_bytes(s), PageMode::Default, 0);
     if (!arena.buf.ptr) { std::fprintf(stderr, "arena allocation failed\n"); return 1; }
     load_experts(g, s, arena, 12);
     {
@@ -564,7 +570,13 @@ int main(int argc, char** argv) {
     if (!round_log.empty() && !rlog) throw std::runtime_error("cannot write " + round_log);
     cudaProfilerStart();   // nsys --capture-range=cudaProfilerApi profiles the decode loop only
     for (int wi = 0; wi < windows; ++wi) {
-        if (ple_ab && !fwd.set_ple_ram(wi % 2 == 0)) throw std::runtime_error("--ple-ab: the PLE table could not be loaded into RAM");
+        const bool arm_a = (wi % 2 == 0) != ab_swap;
+        if (ple_ab && !fwd.set_ple_ram(arm_a)) throw std::runtime_error("--ple-ab: the PLE table could not be loaded into RAM");
+        if (pdl_ab) {
+            set_pdl_enabled(arm_a);
+            fwd.reset_graphs();
+            if (mtp) mtp->reset_graphs();
+        }
         const long hits0 = host.hits, misses0 = host.misses, gmiss0 = host.gpu_misses;
         const int depth = int(seq.size()) - 1;
         const auto td = Clock::now();
@@ -696,6 +708,7 @@ int main(int argc, char** argv) {
                             std::max(1L, host.hits - hits0 + host.misses - misses0 + host.gpu_misses - gmiss0));
         if (mgr) std::printf(", swaps %ld", cache_manager_stats(mgr).swaps);
         if (ple_ab) std::printf(", PLE from %s", fwd.ple_in_ram() ? "RAM" : "SSD");
+        if (pdl_ab) std::printf(", PDL %s", pdl_enabled() ? "on" : "off");
         std::printf("\n");
     }
     cudaProfilerStop();
