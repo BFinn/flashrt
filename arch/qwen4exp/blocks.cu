@@ -124,8 +124,15 @@ bool q8_act(const GpuTensor& W, int T) {
     return T >= 1 && T <= gemv::kMaxTokens && W.type < kTypeQ3R && gemv::supported(W.type) && !gemv::is_float(W.type);
 }
 
+bool take_q8(BlockScratch& b, const float* x, int T, int64_t cols) {
+    const bool ok = x && b.q8_of == x && b.q8_rows == T && b.q8_cols == cols;
+    b.q8_of = nullptr;
+    return ok;
+}
+
 void linear_shared(const BlockCtx& c, const GpuTensor* const* Ws, float* const* ys, int n, const float* x, int T) {
     using ggml_type::kBF16;
+    const bool pre = take_q8(c.scratch, x, T, Ws[0]->cols());
     if (T >= kGemmMinTokens) {   // prefill: the BF16 products share one conversion of x
         int nb = 0;
         for (int i = 0; i < n; ++i) nb += Ws[i]->type == kBF16 && Ws[i]->cols() == Ws[0]->cols();
@@ -150,7 +157,7 @@ void linear_shared(const BlockCtx& c, const GpuTensor* const* Ws, float* const* 
     int nq = 0;
     for (int i = 0; i < n; ++i) nq += q8_act(*Ws[i], T);
     const bool share = nq >= 2 && Ws[0]->cols() > 0;
-    if (share) gemv::quantize_q8_1(x, Ws[0]->cols(), T, c.scratch.q8, c.stream);
+    if (share && !pre) gemv::quantize_q8_1(x, Ws[0]->cols(), T, c.scratch.q8, c.stream);
     for (int i = 0; i < n; ++i) {
         if (share && q8_act(*Ws[i], T)) {
             if (Ws[i]->cols() != Ws[0]->cols()) throw std::runtime_error("linear_shared: row lengths differ");
@@ -186,6 +193,11 @@ void linear_multi(const BlockCtx& c, const LinearOut* outs, int n, const float* 
 
 void linear(const BlockCtx& c, const GpuTensor& W, const float* x, float* y, int T) {
     const int64_t cols = W.cols(), rows = W.rows();
+    const bool pre = take_q8(c.scratch, x, T, cols);
+    if (pre && q8_act(W, T)) {   // the activations are quantized already (the hc mix's output)
+        gemv::matvec_q(W.type, W.dev, c.scratch.q8, y, cols, rows, T, c.stream);
+        return;
+    }
     uint32_t mm_type = W.type == kTypeQ3R ? ggml_type::kQ3_K : W.type;
     if (T >= kGemmMinTokens && gemm::supported(mm_type)) {
         BlockScratch& bs = c.scratch;

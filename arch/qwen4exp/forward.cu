@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <future>
 #include <memory>
@@ -190,6 +191,17 @@ void Forward::enqueue_post(const BlockCtx& c, int T, int out_from, float* logits
     }
 }
 
+namespace {
+// FLASHRT_DECODE_COMBINE=0: decode combines each layer's output in its own launch (before sw137)
+bool decode_combine_unfused() {
+    static const bool v = [] {
+        const char* e = std::getenv("FLASHRT_DECODE_COMBINE");
+        return e && e[0] == '0';
+    }();
+    return v;
+}
+}  // namespace
+
 // In a prefill chunk the combine that ends a layer is deferred into the next layer's first mix
 // (hc_combine_mix fuses it into the norm) unless a PLE block comes between.
 void Forward::enqueue_layer(const BlockCtx& c, int il, int T) {
@@ -215,7 +227,10 @@ void Forward::enqueue_layer(const BlockCtx& c, int il, int T) {
                                     moe_host_.tail_from);
     else if (fast_rows(T)) moe_block_fast(c, il, mixed_, *fast_cache_, *fast_host_, blk_, T);
     else moe_block(c, il, mixed_, T, moe_host_, blk_);
-    if (in_chunk_) combine_pending_ = true;
+    // the combine that ends the layer goes into the next layer's first mix (prefill: the norm,
+    // hc_combine_mix; decode: the fused down kernel, sw137) unless a PLE block or the head comes
+    // between (they run hc_combine first)
+    if (in_chunk_ || !decode_combine_unfused()) combine_pending_ = true;
     else hc_combine(c, x_, blk_, inject_, T);
 }
 

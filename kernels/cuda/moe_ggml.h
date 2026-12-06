@@ -31,4 +31,19 @@ size_t scratch_bytes(int n, int ff, int K, int T);
 void hits(const uint32_t types[3], const uint8_t* const* hit_ptr, const int32_t* hit_n, int K, int T, const float* x, int n,
           int ff, void* scratch, float* yh, cudaStream_t stream);
 
+// hits with the shared expert in the same launches: its gate/up ([ff][n]) and down ([n][ff])
+// tensors, ff the routed experts' (Q8_0 for now). yh is then [T * K + T][n], the shared expert's
+// output for token t in row T * K + t: its dots sum in ggml's MMVQ order, so it is what the
+// separate launches gave bit for bit.
+struct Shared {
+    const uint8_t* gate;
+    const uint8_t* up;
+    const uint8_t* down;
+    uint32_t type_gate, type_up, type_down;
+};
+bool shared_supported(uint32_t type_gate, uint32_t type_up, uint32_t type_down);
+// xq_pre: x already as Q8_1 rows (quantize_q8_1's layout), or null to quantize it here.
+void hits_shared(const uint32_t types[3], const uint8_t* const* hit_ptr, const int32_t* hit_n, int K, int T, const float* x, int n,
+                 int ff, const Shared& sh, void* scratch, float* yh, cudaStream_t stream, const void* xq_pre = nullptr);
+
 }  // namespace flashrt::moe_ggml

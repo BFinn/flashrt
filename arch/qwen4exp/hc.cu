@@ -9,6 +9,7 @@
 #include <cuda_bf16.h>
 #include <cuda_fp16.h>
 
+#include <cstdlib>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
@@ -322,12 +323,12 @@ __global__ void k_hc_down(const float* x, const float* w_norm, WD Wd, WI wi, flo
 // after the dot product: part = inv * W (x * w_norm). One barrier. Needs n % 256 == 0 and
 // n / 256 <= kHcDownMaxK. The inject rows (BF16, r >= rank, whole warps since rank % RPW == 0)
 // take the plain loop.
-constexpr int kHcDownMaxK = 12, kHcDownWarps = 8, kHcDownRpw = 2;
-template <int TT, typename WD, typename WI>
+constexpr int kHcDownMaxK = 12, kHcDownWarps = 8;
+template <int TT, typename WD, typename WI, int RPW>
 __global__ void __launch_bounds__(32 * kHcDownWarps) k_hc_down2(const float* x, const float* w_norm, WD Wd, WI wi,
                                                                 float* xn_out, float* part, int n, int rank, int n_inject, float eps,
                                                                 const float* cout, const float* cinj, float* wv_out) {
-    constexpr int RPW = kHcDownRpw, NW = kHcDownWarps;
+    constexpr int NW = kHcDownWarps;
     extern __shared__ __align__(16) float xs[];   // [TT][n]: x * w_norm
     __shared__ float red[TT][NW];
 #if __CUDA_ARCH__ >= 900
@@ -509,9 +510,12 @@ __global__ void k_hc_up_mix(WU W, const float* part, int n_inject, float scale, 
 // (cudaGridDependencySynchronize; a no-op without the launch attribute). The partials and xn are
 // read with plain loads after the wait. At most 64 registers: 4 blocks per SM, so the 320
 // blocks run in one wave (at 80 registers they took two; sw75).
+// xq (or null): mixed's Q8_1 rows [TT][n / 32] too, each 32-column group by the last of its four
+// blocks to finish (sw137; as gemv::quantize_q8_1 bit for bit), so the next product quantizes no more
+__device__ unsigned g_hcq_ctr[1024];
 template <int TT, typename WU, int NCH, bool LATE = false>
 __global__ void __launch_bounds__(256, 4) k_hc_up_mix2(WU W, const float* part, int n_inject, float scale, const float* xn, float* mixed,
-                                                    float* inject, int n, float* xres, const float* cout, const float* wvb) {
+                                                    float* inject, int n, float* xres, const float* cout, const float* wvb, Q81* xq) {
     constexpr int HC = 4, rank = 64 * NCH;
     __shared__ __align__(16) float xs[TT * rank];
     __shared__ float contrib[TT][HC][8];
@@ -582,9 +586,31 @@ __global__ void __launch_bounds__(256, 4) k_hc_up_mix2(WU W, const float* part, 
             mixed[size_t(t) * n + ii] = m * (1.0f / HC);
         }
     }
+    if (xq) {
+        __shared__ bool last;
+        const int grp = blockIdx.x >> 2;
+        __threadfence();
+        __syncthreads();
+        if (threadIdx.x == 0) last = atomicAdd(&g_hcq_ctr[grp], 1u) == 3u;
+        __syncthreads();
+        if (!last) return;
+        __threadfence();
+        if (threadIdx.x == 0) g_hcq_ctr[grp] = 0;
+        const int warp = threadIdx.x >> 5;
+        if (warp < TT) store_q81(xq[size_t(warp) * (n / 32) + grp], __ldcg(mixed + size_t(warp) * n + grp * 32 + (threadIdx.x & 31)));
+    }
 }
 
 __global__ void k_hc_combine(float* x, const float* out, const float* inject, int n, int hc, int T);
+
+// the decode hc mix may write its output's Q8_1 into scratch.q8 (sized for T rows of n)
+bool mixed_q8_ok(const BlockCtx& c, int T) {
+    static const bool off = [] {
+        const char* e = std::getenv("FLASHRT_HC_Q8");
+        return e && e[0] == '0';
+    }();
+    return !off && c.scratch.q8 && c.scratch.q8_bytes >= size_t(T) * (c.s.d_model / 32) * sizeof(Q81);
+}
 
 // comb: the previous mixer's output and inject to combine into x first (x += out * 2 sigmoid(inject /
 // hc)): folded into the v2 kernels, else a k_hc_combine launch
@@ -595,8 +621,8 @@ struct HcComb {
 };
 
 template <int TT, typename WD, typename WI, typename WU>
-void hc_fused_launch(const float* x, const float* w_norm, WD Wd, WI Wi, WU Wu, float* xn, float* part, float* mixed,
-                     float* inject, int n, int hc, int rank, int n_inj, float eps, cudaStream_t st, HcComb comb = {}) {
+bool hc_fused_launch(const float* x, const float* w_norm, WD Wd, WI Wi, WU Wu, float* xn, float* part, float* mixed,
+                     float* inject, int n, int hc, int rank, int n_inj, float eps, cudaStream_t st, HcComb comb = {}, void* xq = nullptr) {
     const int rows = rank + n_inj;
     const size_t smem = size_t(TT) * n * 4;
     static bool attr = false;
@@ -606,8 +632,17 @@ void hc_fused_launch(const float* x, const float* w_norm, WD Wd, WI Wi, WU Wu, f
     }
     // the v2 kernels (sw75) and the folded combine (sw78) where the shape allows; the first
     // kernels otherwise
-    const bool down2 = n % 256 == 0 && n / 256 <= kHcDownMaxK && rank % kHcDownRpw == 0;
-    const bool upv2 = rank == 320 && hc == 4;
+    // rows per warp in k_hc_down2: 2 when that still fills the GPU (Flash-Next: 84 blocks), else 1
+    // (Qwen4-35B-A3B: 260 rows x 4 streams in 132 blocks rather than 68, sw137)
+    static int n_sm = 0;
+    if (!n_sm) {
+        int dev = 0;
+        ck(cudaGetDevice(&dev), "hc device");
+        ck(cudaDeviceGetAttribute(&n_sm, cudaDevAttrMultiProcessorCount, dev), "hc SM count");
+    }
+    const int rpw = (rows + 2 * kHcDownWarps - 1) / (2 * kHcDownWarps) * hc >= n_sm ? 2 : 1;
+    const bool down2 = n % 256 == 0 && n / 256 <= kHcDownMaxK && rank % rpw == 0;
+    const bool upv2 = (rank == 320 || rank == 256) && hc == 4;
     const bool fold = comb.out && down2 && upv2 && n % 4 == 0;
     if (comb.out && !fold) {
         k_hc_combine<<<dim3((n + 255) / 256, TT), 256, 0, st>>>(comb.x, comb.out, comb.inj, n, hc, TT);
@@ -615,14 +650,19 @@ void hc_fused_launch(const float* x, const float* w_norm, WD Wd, WI Wi, WU Wu, f
     }
     float* wv = part + size_t(TT) * hc * rows;   // [TT][hc] combine weights, after the partials
     if (down2) {
-        static bool attr2 = false;
-        if (!attr2 && smem > 48 * 1024) {
-            ck(cudaFuncSetAttribute(k_hc_down2<TT, WD, WI>, cudaFuncAttributeMaxDynamicSharedMemorySize, 96 * 1024), "hc_down2 smem");
-            attr2 = true;
-        }
-        constexpr int per = kHcDownWarps * kHcDownRpw;
-        k_hc_down2<TT, WD, WI><<<dim3((rows + per - 1) / per, hc), 32 * kHcDownWarps, smem, st>>>(x, w_norm, Wd, Wi, xn, part, n, rank, n_inj, eps,
-                                                                                        comb.out, comb.inj, wv);
+        auto down2_launch = [&](auto rpw_c) {
+            constexpr int R = decltype(rpw_c)::value;
+            static bool attr2 = false;
+            if (!attr2 && smem > 48 * 1024) {
+                ck(cudaFuncSetAttribute(k_hc_down2<TT, WD, WI, R>, cudaFuncAttributeMaxDynamicSharedMemorySize, 96 * 1024), "hc_down2 smem");
+                attr2 = true;
+            }
+            constexpr int per = kHcDownWarps * R;
+            k_hc_down2<TT, WD, WI, R><<<dim3((rows + per - 1) / per, hc), 32 * kHcDownWarps, smem, st>>>(x, w_norm, Wd, Wi, xn, part, n, rank,
+                                                                                                    n_inj, eps, comb.out, comb.inj, wv);
+        };
+        if (rpw == 2) down2_launch(std::integral_constant<int, 2>{});
+        else down2_launch(std::integral_constant<int, 1>{});
     } else
         k_hc_down<TT, WD, WI><<<dim3((rows + 15) / 16, hc), 512, smem, st>>>(x, w_norm, Wd, Wi, xn, part, n, rank, n_inj, eps);
     if (upv2) {
@@ -638,11 +678,16 @@ void hc_fused_launch(const float* x, const float* w_norm, WD Wd, WI Wi, WU Wu, f
         attr[0].val.programmaticStreamSerializationAllowed = 1;
         cfg.attrs = attr;
         cfg.numAttrs = 1;
-        ck(cudaLaunchKernelEx(&cfg, TT == 1 ? k_hc_up_mix2<TT, WU, 5> : k_hc_up_mix2<TT, WU, 5, true>, Wu, static_cast<const float*>(part), n_inj,
-                              1.0f / hc, static_cast<const float*>(xn), mixed, inject, n, comb.x, comb.out, static_cast<const float*>(wv)),
+        auto up = rank == 320 ? (TT == 1 ? k_hc_up_mix2<TT, WU, 5> : k_hc_up_mix2<TT, WU, 5, true>)
+                              : (TT == 1 ? k_hc_up_mix2<TT, WU, 4> : k_hc_up_mix2<TT, WU, 4, true>);
+        Q81* q = n % 32 == 0 && n / 32 <= 1024 ? static_cast<Q81*>(xq) : nullptr;
+        ck(cudaLaunchKernelEx(&cfg, up, Wu, static_cast<const float*>(part), n_inj, 1.0f / hc, static_cast<const float*>(xn), mixed, inject, n,
+                              comb.x, comb.out, static_cast<const float*>(wv), q),
            "hc_up_mix2");
-    } else
-        k_hc_up_mix<TT, WU><<<(n + 7) / 8, 256, 0, st>>>(Wu, part, n_inj, 1.0f / hc, xn, mixed, inject, n, rank);
+        return q != nullptr;
+    }
+    k_hc_up_mix<TT, WU><<<(n + 7) / 8, 256, 0, st>>>(Wu, part, n_inj, 1.0f / hc, xn, mixed, inject, n, rank);
+    return false;
 }
 
 // Q8P (kTypeQ8P) -> BF16, for the hc paths that multiply BF16 (one thread per element)
@@ -736,6 +781,7 @@ void hc_mix_impl(const BlockCtx& c, int il, int which, float* x, const float* co
     if (which == 2) pre = "output_hc_";
     else if (which == 3) pre = "blk." + std::to_string(il) + ".nextn.hc_head_";
     else pre = "blk." + std::to_string(il) + (which == 0 ? ".hc_attn_" : ".hc_ffn_");
+    c.scratch.q8_of = nullptr;   // set again below if the fused decode kernels write mixed's Q8_1
     const GpuTensor& w_norm = c.w.get(pre + "norm.weight");
     const GpuTensor& w_down = c.w.get(pre + "down.weight");
     const GpuTensor& w_up = c.w.get(pre + "up.weight");
@@ -773,25 +819,27 @@ void hc_mix_impl(const BlockCtx& c, int il, int which, float* x, const float* co
             return WQ8P{q, reinterpret_cast<const __half*>(q + size_t(t.rows()) * t.cols())};
         };
         auto bf = [](const GpuTensor& t) { return WBf16{static_cast<const uint16_t*>(t.dev)}; };
+        bool qd = false;   // the up kernel wrote mixed's Q8_1 into scratch.q8
+        void* xq = mixed_q8_ok(c, T) ? c.scratch.q8 : nullptr;
         auto run = [&](auto tt) {
             constexpr int TT = decltype(tt)::value;
             const float* wn = static_cast<const float*>(w_norm.dev);
             const float eps = float(s.rms_eps);
             const HcComb cb{comb_out ? x : nullptr, comb_out, comb_inject};
             auto go = [&](auto wi) {
-                if (q8d && q8u) hc_fused_launch<TT>(x, wn, q8p(w_down), wi, q8p(w_up), xn, part, mixed, inject, n, hc, s.hc_rank, n_inj, eps, c.stream, cb);
-                else if (q8d) hc_fused_launch<TT>(x, wn, q8p(w_down), wi, bf(w_up), xn, part, mixed, inject, n, hc, s.hc_rank, n_inj, eps, c.stream, cb);
-                else if (q8u) hc_fused_launch<TT>(x, wn, bf(w_down), wi, q8p(w_up), xn, part, mixed, inject, n, hc, s.hc_rank, n_inj, eps, c.stream, cb);
-                else hc_fused_launch<TT>(x, wn, bf(w_down), wi, bf(w_up), xn, part, mixed, inject, n, hc, s.hc_rank, n_inj, eps, c.stream, cb);
+                if (q8d && q8u) qd = hc_fused_launch<TT>(x, wn, q8p(w_down), wi, q8p(w_up), xn, part, mixed, inject, n, hc, s.hc_rank, n_inj, eps, c.stream, cb, xq);
+                else if (q8d) qd = hc_fused_launch<TT>(x, wn, q8p(w_down), wi, bf(w_up), xn, part, mixed, inject, n, hc, s.hc_rank, n_inj, eps, c.stream, cb, xq);
+                else if (q8u) qd = hc_fused_launch<TT>(x, wn, bf(w_down), wi, q8p(w_up), xn, part, mixed, inject, n, hc, s.hc_rank, n_inj, eps, c.stream, cb, xq);
+                else qd = hc_fused_launch<TT>(x, wn, bf(w_down), wi, bf(w_up), xn, part, mixed, inject, n, hc, s.hc_rank, n_inj, eps, c.stream, cb, xq);
             };
             if (native) {
                 const WQ8_0 wd{static_cast<const uint8_t*>(w_down.dev)}, wi{w_inj ? static_cast<const uint8_t*>(w_inj->dev) : nullptr};
                 if (w_up.type == ggml_type::kQ6_K)
-                    hc_fused_launch<TT>(x, wn, wd, wi, WQ6K{static_cast<const uint8_t*>(w_up.dev)}, xn, part, mixed, inject, n, hc, s.hc_rank,
-                                        n_inj, eps, c.stream, cb);
+                    qd = hc_fused_launch<TT>(x, wn, wd, wi, WQ6K{static_cast<const uint8_t*>(w_up.dev)}, xn, part, mixed, inject, n, hc,
+                                             s.hc_rank, n_inj, eps, c.stream, cb, xq);
                 else
-                    hc_fused_launch<TT>(x, wn, wd, wi, WQ8_0{static_cast<const uint8_t*>(w_up.dev)}, xn, part, mixed, inject, n, hc, s.hc_rank,
-                                        n_inj, eps, c.stream, cb);
+                    qd = hc_fused_launch<TT>(x, wn, wd, wi, WQ8_0{static_cast<const uint8_t*>(w_up.dev)}, xn, part, mixed, inject, n, hc,
+                                             s.hc_rank, n_inj, eps, c.stream, cb, xq);
             } else {
                 go(WBf16{wi_bf});
             }
@@ -803,6 +851,9 @@ void hc_mix_impl(const BlockCtx& c, int il, int which, float* x, const float* co
             default: run(std::integral_constant<int, 4>{}); break;
         }
         ck(cudaGetLastError(), "hc_mix");
+        c.scratch.q8_of = qd && xq ? mixed : nullptr;
+        c.scratch.q8_rows = T;
+        c.scratch.q8_cols = n;
         return;
     }
     GpuTensor down_bf, up_bf;   // Q8P down/up dequantized for the paths below

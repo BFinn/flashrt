@@ -1,0 +1,35 @@
+flashrt: GPU weights loaded in 0.7 s
+flashrt: experts read into the host arena and registered in 2.9 s
+flashrt: forward pass set up in 0.0 s
+flashrt: 8 prefill checkpoints of 63.1 MiB in host RAM
+flashrt: buffers and checkpoints allocated in 0.2 s
+flashrt: expert cache and miss server set up in 0.0 s
+flashrt: qwen4exp, 40 layers, expert cache 7790 slots (76.1%), no speculation
+flashrt: prefill of 2047 tokens in chunks of 512 (13171 MiB free)
+flashrt: prefill of 2047 tokens in chunks of 512 (13147 MiB free)
+flashrt: prefill of 2047 tokens in chunks of 512 (13147 MiB free)
+flashrt: prefill of 2047 tokens in chunks of 512 (13141 MiB free)
+flashrt: prefill of 2047 tokens in chunks of 512 (13141 MiB free)
+flashrt: prefill of 2047 tokens in chunks of 512 (13141 MiB free)
+flashrt: prefill of 2047 tokens in chunks of 512 (13141 MiB free)
+ready after 3.9 s: {'ev': 'ready', 'version': '0.1.0', 'arch': 'qwen4exp', 'max_context': 8192, 'features': ['stop', 'sampling', 'prefix_reuse']}
+PASS reference: length, 64 tokens
+PASS too-long rejected: prompt longer than the context
+PASS too-long: next request reused 2047 (want >= 2047), KL(top 8) 0.00000, relative logits within 0.0000 (shift +0.000); 64 of 64 tokens shared
+PASS bad-token rejected: token id out of range: 1000000000
+PASS bad-token: next request reused 2047 (want >= 2047), KL(top 8) 0.00000, relative logits within 0.0000 (shift +0.000); 64 of 64 tokens shared
+PASS bad-top-k rejected: top_k must be a whole number in 1..64
+PASS bad-top-k: next request reused 2047 (want >= 2047), KL(top 8) 0.00000, relative logits within 0.0000 (shift +0.000); 64 of 64 tokens shared
+PASS bad-temperature rejected: temperature must be >= 0
+PASS bad-temperature: next request reused 2047 (want >= 2047), KL(top 8) 0.00000, relative logits within 0.0000 (shift +0.000); 64 of 64 tokens shared
+PASS bad-top-p rejected: top_p must be in (0, 1]
+PASS bad-top-p: next request reused 2047 (want >= 2047), KL(top 8) 0.00000, relative logits within 0.0000 (shift +0.000); 64 of 64 tokens shared
+PASS fault-prefill reported: injected fault after a prefill step
+FAIL fault-prefill: next request reused 0 (want 0), KL(top 8) 0.46183, relative logits within 0.1858 (shift -0.265); 7 of 64 tokens shared
+PASS fault-decode reported: injected fault in a decode step
+FAIL fault-decode: next request reused 0 (want 0), KL(top 8) 0.46183, relative logits within 0.1858 (shift -0.265); 7 of 64 tokens shared
+PASS stop-in-prefill cancelled: cancelled
+FAIL stop-in-prefill: next request reused 0 (want 0), KL(top 8) 0.46183, relative logits within 0.1858 (shift -0.265); 7 of 64 tokens shared
+PASS negative control detected: top token 57158 against 279
+info reference top 8: [[279, 18.100540161132812], [2945, 17.989757537841797], [780, 16.05427360534668], [1092, 16.051841735839844], [2624, 15.674492835998535], [243693, 15.36888313293457], [17631, 15.349149703979492], [22426, 14.948053359985352]]
+engine exited with 0; 3 check(s) failed: fault-prefill, fault-decode, stop-in-prefill

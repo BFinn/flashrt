@@ -1,0 +1,21 @@
+n 2560, rank 320
+T 1: mixed 8.9e-08, inject 2.7e-07 relative ok; 16.92 us per mix, 598 GB/s of weights
+T 2: mixed 9.1e-08, inject 2.6e-07 relative ok; 20.41 us per mix, 496 GB/s of weights
+T 3: mixed 9.3e-08, inject 2.6e-07 relative ok; 22.38 us per mix, 452 GB/s of weights
+T 4: mixed 9.2e-08, inject 2.5e-07 relative ok; 24.53 us per mix, 412 GB/s of weights
+T 1 with the combine: x 2.7e-08, mixed 7.2e-08, inject 9.8e-08 relative ok; 18.36 us per combine + mix
+T 2 with the combine: x 3.7e-08, mixed 7.4e-08, inject 1.1e-07 relative ok; 20.55 us per combine + mix
+T 3 with the combine: x 3.7e-08, mixed 7.3e-08, inject 1.5e-07 relative ok; 23.31 us per combine + mix
+T 4 with the combine: x 3.9e-08, mixed 7.4e-08, inject 1.5e-07 relative ok; 26.61 us per combine + mix
+weights 10.12 MB per mix
+n 2048, rank 256
+T 1: mixed 9.9e-08, inject 1.7e-07 relative ok; 12.39 us per mix, 524 GB/s of weights
+T 2: mixed 9.4e-08, inject 1.4e-07 relative ok; 16.33 us per mix, 397 GB/s of weights
+T 3: mixed 9.4e-08, inject 1.4e-07 relative ok; 18.41 us per mix, 352 GB/s of weights
+T 4: mixed 9.1e-08, inject 1.5e-07 relative ok; 20.41 us per mix, 318 GB/s of weights
+T 1 with the combine: x 4.7e-08, mixed 6.4e-08, inject 1.5e-07 relative ok; 13.19 us per combine + mix
+T 2 with the combine: x 4.4e-08, mixed 7.2e-08, inject 1.6e-07 relative ok; 16.42 us per combine + mix
+T 3 with the combine: x 4.3e-08, mixed 7.4e-08, inject 1.4e-07 relative ok; 19.40 us per combine + mix
+T 4 with the combine: x 4.2e-08, mixed 7.2e-08, inject 1.6e-07 relative ok; 22.44 us per combine + mix
+weights 6.49 MB per mix
+all passed

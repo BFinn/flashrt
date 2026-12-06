@@ -1,0 +1,43 @@
+argmax count 64
+kernels per token [(697, 31), (698, 9)]
+busy us 5485.0 span us 5908.6
+gaps<50us per token 335.5 us, big gaps 482.9 us
+ 867.5 us   81.0/tok  void k_hc_up_mix2< g256
+ 696.4 us   40.0/tok  void mg::k_gate_up_sh< g128
+ 661.4 us   40.0/tok  void mul_mat_vec_q< g8192
+ 490.7 us   80.0/tok  void k_hc_down2< g33
+ 461.2 us    1.0/tok  void mul_mat_vec_q< g248320
+ 394.5 us   40.0/tok  void mul_mat_vec_q< g2048
+ 346.7 us   40.0/tok  void mg::k_down_sh< g512
+ 295.7 us   40.0/tok  void k_router_route< g129
+ 237.5 us   30.0/tok  void mul_mat_vec_q< g4096
+ 189.0 us   30.0/tok  k_gdn_conv_ab g80
+ 167.5 us   30.0/tok  void k_gdn_delta_norm< g32
+ 143.5 us   10.0/tok  void k_attn_part< g33
+  68.6 us   40.0/tok  k_moe_combine_db g8
+  57.2 us   10.0/tok  void k_idx_select< g8
+  55.2 us   20.0/tok  void mul_mat_vec_q< g512
+  45.2 us   10.0/tok  void k_bf16_multi< g640
+  42.9 us   10.0/tok  k_attn_combine g16
+  39.9 us    1.0/tok  void mul_mat_vec_f<__nv_bfloat16, float,  g8192
+  37.5 us   40.0/tok  quantize_q8_1 g2
+  23.4 us   10.0/tok  k_idx_scores128 g17
+  20.6 us   10.0/tok  void k_norm_rope<float> g16
+  20.5 us   10.0/tok  void k_norm_rope<float> g2
+  19.8 us   20.0/tok  k_quant_q8 g2
+  15.4 us    3.0/tok  k_grouped_rms_norm g4
+  15.0 us   10.0/tok  void k_norm_rope<float> g4
+  12.9 us   10.0/tok  k_idx_pool g1
+  11.0 us    1.0/tok  void mul_mat_vec_f<__nv_bfloat16, float,  g2048
+  10.8 us   10.0/tok  quantize_q8_1 g16
+   9.2 us   10.0/tok  k_idx_ring g1
+   5.9 us    1.0/tok  void k_hc_down2< g32
+   5.2 us    1.0/tok  k_embed_q3k g8
+   5.1 us    1.0/tok  k_argmax_cl g8
+   3.5 us    2.0/tok  k_hc_combine g8
+   3.0 us    1.0/tok  k_ple_conv g64
+   2.3 us    1.0/tok  k_ple_gate g4
+   1.2 us    1.0/tok  void dequantize_block_iq4_nl<float> g8
+   1.0 us    1.0/tok  k_ple_gated g8
+   0.8 us    1.0/tok  k_hc_init g8
+   0.3 us    0.2/tok  k_table_update g1

@@ -36,10 +36,17 @@ Progress:
   `<think>`. server_smoke, engine_smoke (plain, head, reuse) pass. Open: chunk boundaries cost a
   little KLD (0.0168 in one chunk, 0.0172-0.0185 in chunks of 512-1,000), and engine_smoke --faults'
   0.001 tolerance does not hold for a re-run whose prompt takes another route.
-- Next: the chunk-boundary item; then the step's kernel count (1,851 per token, mostly 1-4 us): the
-  shared expert into the routed-expert launch, fewer Q8_1 quantizations, the routed kernels grouped
-  per window. Answering the owner's question on hand-written assembly starts from an ncu pass over
-  the top decode kernels (achieved bandwidth and stall reasons).
+- **2026-12-06, sw137** (`bench/results/2026-12-06-sw137-qwen4-fusion`): kernel fusion, every change
+  bit-exact (KLD 0.016944 decode and verify windows, 0.016841 prefill; Flash-Next 0.008510, +2.2%).
+  Decode at 2K 152.8 -> 182.5 tok/s, at 32K 162.4 -> 183.8, MTP spec 2 206.8 -> 216.1; 1,286 -> 697
+  kernels per token. The hc mix's fast path at rank 256 with the combine folded in (decode too); router,
+  shared gate and routing in one launch, routing records kept on the GPU; the shared expert inside the
+  routed launches (MMVQ's summation order); GDN conv + alpha/beta + gates, and delta + norm + Q8_1;
+  the hc output's Q8_1; attention loads and a one-CTA index selection at short context. A persistent
+  single-kernel hc (grid barrier) lost 6% and was dropped.
+- Next: the chunk-boundary item; the PLE rows from RAM (~85 us of GPU idle per token); cross-kernel
+  overlap (programmatic dependent launch with weight loads before the wait) for the hc mix (~10 us a
+  call), the router and the attention partials.
 
 ## 1. What we are dealing with
 

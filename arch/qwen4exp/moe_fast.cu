@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cstdlib>
 #include <cstring>
 #include <stdexcept>
 #include <string>
@@ -354,12 +355,13 @@ __global__ void k_moe_down_g(const uint8_t* const* g_ptr, const int8_t* g_slot, 
 // record and routed flag.
 // miss_n[t] (device) gets the token's CPU miss count: a token without misses skips the x copy
 // here and the mailbox wait and read in k_moe_combine_db (sw77).
-__global__ void k_route(const float* logits, const int32_t* table, int E, int K, const uint8_t* slots, size_t slot_bytes,
-                        const uint8_t** hit_ptr, float* hit_w, int32_t* hit_n, const uint8_t* arena_dev, size_t arena_stride,
-                        int layer, float pcie_frac, int pcie_max, int32_t* route_dev, const float* x, int n, uint8_t* mb,
-                        size_t x_off, uint32_t seq, const int32_t* dp, int32_t* miss_n) {
-    if (dp) seq = uint32_t(dp[2]);
-    const int tok = blockIdx.x;
+// publish: raise the routed flag (system scope) for the miss server. Without it (every miss on
+// the GPU: the host reads the records after the step, doorbell_end_token), the record is written
+// with plain stores and the block does not wait on the release.
+__device__ void route_token(int tok, const float* logits, const int32_t* table, int E, int K, const uint8_t* slots, size_t slot_bytes,
+                            const uint8_t** hit_ptr, float* hit_w, int32_t* hit_n, const uint8_t* arena_dev, size_t arena_stride,
+                            int layer, float pcie_frac, int pcie_max, int32_t* route_dev, const float* x, int n, uint8_t* mb,
+                            size_t x_off, uint32_t seq, int32_t* miss_n, bool publish) {
     logits += size_t(tok) * E;
     hit_ptr += size_t(tok) * K;
     hit_w += size_t(tok) * K;
@@ -375,7 +377,7 @@ __global__ void k_route(const float* logits, const int32_t* table, int E, int K,
     __shared__ float cand_p[1024];
     __shared__ int s_nm;
     const int e = threadIdx.x;
-    const float lg = e < E ? logits[e] : -INFINITY;
+    const float lg = e < E ? __ldcg(logits + e) : -INFINITY;   // L2: the fused router's other blocks wrote them
     const int my_slot = e < E ? table[e] : -1;   // loaded early, used if e is selected
     // max
     float m = lg;
@@ -486,7 +488,7 @@ __global__ void k_route(const float* logits, const int32_t* table, int E, int K,
         s_nm = nm;
     }
     __syncthreads();
-    if (mb) {
+    if (mb && publish) {
         if (s_nm > 0) {   // the CPU reads x only for its misses
             float* xh = reinterpret_cast<float*>(mb + x_off) + size_t(tok) * n;
             for (int i = e; i < n; i += blockDim.x) xh[i] = x[i];
@@ -494,6 +496,211 @@ __global__ void k_route(const float* logits, const int32_t* table, int E, int K,
         __syncthreads();   // the block's x and route record, then one release publishes them
         if (e == 0) SysFlag(reinterpret_cast<uint32_t*>(mb + kMbRouted)[tok]).store(seq, cuda::memory_order_release);
     }
+    __syncthreads();   // the shared arrays are reused by the next token's call (k_router_route)
+}
+
+__global__ void k_route(const float* logits, const int32_t* table, int E, int K, const uint8_t* slots, size_t slot_bytes,
+                        const uint8_t** hit_ptr, float* hit_w, int32_t* hit_n, const uint8_t* arena_dev, size_t arena_stride,
+                        int layer, float pcie_frac, int pcie_max, int32_t* route_dev, const float* x, int n, uint8_t* mb,
+                        size_t x_off, uint32_t seq, const int32_t* dp, int32_t* miss_n, bool publish) {
+    if (dp) seq = uint32_t(dp[2]);
+    route_token(blockIdx.x, logits, table, E, K, slots, slot_bytes, hit_ptr, hit_w, hit_n, arena_dev, arena_stride, layer, pcie_frac,
+                pcie_max, route_dev, x, n, mb, x_off, seq, miss_n, publish);
+}
+
+// route_token for E == 256 in one warp (no block barriers), for steps that publish nothing (lazy
+// routing records): lane l holds experts l + 32 v (v < 8), as route_token's thread e = l + 32 v,
+// and the softmax sums in its order (per warp of 32, then the 8 warp sums through a second
+// butterfly), so the selection and weights are the same bit for bit (sw137).
+__device__ void route_token_warp(int tok, const float* logits, const int32_t* table, int K, const uint8_t* slots, size_t slot_bytes,
+                                 const uint8_t** hit_ptr, float* hit_w, int32_t* hit_n, const uint8_t* arena_dev, size_t arena_stride,
+                                 int layer, float pcie_frac, int pcie_max, int32_t* route_dev, int32_t* miss_n) {
+    constexpr int E = 256, V = 8;
+    const int lane = threadIdx.x & 31;
+    logits += size_t(tok) * E;
+    hit_ptr += size_t(tok) * K;
+    hit_w += size_t(tok) * K;
+    hit_n += tok;
+    route_dev += size_t(tok) * kRouteInts;
+    float lg[V], p[V];
+#pragma unroll
+    for (int v = 0; v < V; ++v) lg[v] = __ldcg(logits + lane + 32 * v);
+    float m = lg[0];
+#pragma unroll
+    for (int v = 1; v < V; ++v) m = fmaxf(m, lg[v]);
+    for (int o = 16; o > 0; o >>= 1) m = fmaxf(m, __shfl_xor_sync(0xffffffffu, m, o));
+    float sw[V];
+#pragma unroll
+    for (int v = 0; v < V; ++v) {
+        p[v] = __expf(lg[v] - m);
+        sw[v] = p[v];
+        for (int o = 16; o > 0; o >>= 1) sw[v] += __shfl_xor_sync(0xffffffffu, sw[v], o);
+    }
+    const float total = ((sw[0] + sw[4]) + (sw[2] + sw[6])) + ((sw[1] + sw[5]) + (sw[3] + sw[7]));
+#pragma unroll
+    for (int v = 0; v < V; ++v) p[v] = p[v] / total;
+    // top-k: k rounds of argmax by (p, lower index), as route_token's rank order
+    int sel[kMaxK];
+    float selp[kMaxK];
+    unsigned taken = 0;
+    for (int k = 0; k < K; ++k) {
+        float bp = -2.0f;
+        int bi = 1 << 30;
+#pragma unroll
+        for (int v = 0; v < V; ++v)
+            if (!(taken >> v & 1u) && p[v] > bp) {   // ascending v: the lowest index wins a tie
+                bp = p[v];
+                bi = lane + 32 * v;
+            }
+        for (int o = 16; o > 0; o >>= 1) {
+            const float op = __shfl_xor_sync(0xffffffffu, bp, o);
+            const int oi = __shfl_xor_sync(0xffffffffu, bi, o);
+            if (op > bp || (op == bp && oi < bi)) {
+                bp = op;
+                bi = oi;
+            }
+        }
+        sel[k] = bi;
+        selp[k] = bp;
+        if ((bi & 31) == lane) taken |= 1u << (bi >> 5);
+    }
+    if (lane != 0) return;
+    float ws = 0.0f;
+    for (int k = 0; k < K; ++k) ws += selp[k];
+    ws = fmaxf(ws, 6.103515625e-5f);
+    int sel_slot[kMaxK], misses = 0;
+    for (int k = 0; k < K; ++k) {
+        sel_slot[k] = table[sel[k]];
+        misses += sel_slot[k] < 0;
+    }
+    const int n_gpu = arena_dev ? min(pcie_max, int(float(misses) * pcie_frac)) : 0;
+    int nh = 0, ng = 0, nm = 0;
+    const uint8_t* pad = slots;
+    for (int k = 0; k < K; ++k) {
+        const int slot = sel_slot[k];
+        const float w = selp[k] / ws;
+        if (slot >= 0) {
+            hit_ptr[nh + ng] = pad = slots + size_t(slot) * slot_bytes;
+            hit_w[nh + ng] = w;
+            ++nh;
+        } else if (ng < n_gpu) {
+            hit_ptr[nh + ng] = pad = arena_dev + (size_t(layer) * E + sel[k]) * arena_stride;
+            hit_w[nh + ng] = w;
+            ++ng;
+        } else {
+            route_dev[2 + nm] = sel[k];
+            reinterpret_cast<float*>(route_dev)[2 + K + nm] = w;
+            ++nm;
+        }
+    }
+    for (int k = nh + ng; k < K; ++k) {
+        hit_ptr[k] = pad;
+        hit_w[k] = 0.0f;
+    }
+    for (int k = 0; k < K; ++k) route_dev[kRouteSel + k] = sel[k];
+    route_dev[0] = nh;
+    route_dev[1] = nm;
+    route_dev[kRouteGpu] = ng;
+    *hit_n = nh + ng;
+    miss_n[tok] = nm;
+}
+
+// The router (F32 [E][n]) and the shared expert's gate row (F32 [1][n], or null) for TT tokens in
+// one launch, and the routing (route_token) in its last block to finish (sw137). One warp per row,
+// with mul_mat_vec_f's arithmetic at n / 2 >= 256 float2 columns (block of 256 threads: thread j
+// fma-sums the float2 columns j, j + 256, ...; warp butterfly; the 8 warp sums through a second
+// butterfly): lane l plays threads l + 32 v (v < 8), so the logits are those of the separate
+// launches bit for bit. ctr: a per-layer completion counter, zero between launches.
+struct RouteArgs {
+    const int32_t* table;
+    int E, K;
+    const uint8_t* slots;
+    size_t slot_bytes;
+    const uint8_t** hit_ptr;
+    float* hit_w;
+    int32_t* hit_n;
+    const uint8_t* arena_dev;
+    size_t arena_stride;
+    int layer;
+    float pcie_frac;
+    int pcie_max;
+    int32_t* route_dev;
+    uint8_t* mb;
+    size_t x_off;
+    uint32_t seq;
+    const int32_t* dp;
+    int32_t* miss_n;
+    bool publish;
+};
+constexpr int kRouterWarps = 8;
+template <int TT>
+__global__ void __launch_bounds__(32 * kRouterWarps) k_router_route(const float* Wr, const float* Wg, const float* x, int n, float* logits,
+                                                                  float* gate, unsigned* ctr, RouteArgs a, int T) {
+    // 4 warps per row: warp q plays the virtual warps q and q + 4, whose sums it adds (s_q + s_q+4,
+    // the second butterfly's first useful step); the four pair sums meet in shared memory as
+    // (P0 + P2) + (P1 + P3), the butterfly's last two steps
+    const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31, E = a.E, q = warp & 3;
+    const int row = blockIdx.x * (kRouterWarps / 4) + (warp >> 2), rows = E + (Wg ? 1 : 0);
+    __shared__ float pair[kRouterWarps / 4][TT][4];
+    if (row < rows) {
+        const float2* w2 = reinterpret_cast<const float2*>(row < E ? Wr + size_t(row) * n : Wg);
+        const int n2 = n / 2;
+        float sv[TT][2];
+#pragma unroll
+        for (int t = 0; t < TT; ++t) sv[t][0] = sv[t][1] = 0.0f;
+        for (int c0 = 0; c0 < n2; c0 += 1024) {
+            float2 wv[4][2];   // [iteration][virtual warp]
+#pragma unroll
+            for (int i = 0; i < 4; ++i)
+#pragma unroll
+                for (int h = 0; h < 2; ++h) wv[i][h] = c0 + 256 * i < n2 ? __ldg(w2 + c0 + 256 * i + lane + 32 * (q + 4 * h)) : make_float2(0.0f, 0.0f);
+#pragma unroll
+            for (int i = 0; i < 4; ++i)
+                if (c0 + 256 * i < n2)
+#pragma unroll
+                    for (int t = 0; t < TT; ++t)
+#pragma unroll
+                        for (int h = 0; h < 2; ++h) {
+                            const float2 xv = reinterpret_cast<const float2*>(x + size_t(t) * n)[c0 + 256 * i + lane + 32 * (q + 4 * h)];
+                            sv[t][h] = __fmaf_rn(wv[i][h].x, xv.x, sv[t][h]);
+                            sv[t][h] = __fmaf_rn(wv[i][h].y, xv.y, sv[t][h]);
+                        }
+        }
+#pragma unroll
+        for (int t = 0; t < TT; ++t) {
+#pragma unroll
+            for (int h = 0; h < 2; ++h)
+#pragma unroll
+                for (int o = 16; o > 0; o >>= 1) sv[t][h] += __shfl_xor_sync(0xffffffffu, sv[t][h], o);
+            if (lane == 0) pair[warp >> 2][t][q] = sv[t][0] + sv[t][1];
+        }
+    }
+    __syncthreads();
+    if (row < rows && q == 0 && lane < TT && lane < T) {
+        const float* P = pair[warp >> 2][lane];
+        const float r = (P[0] + P[2]) + (P[1] + P[3]);
+        if (row < E) logits[size_t(lane) * E + row] = r;
+        else gate[lane] = r;
+    }
+    __shared__ bool last;
+    __threadfence();
+    __syncthreads();
+    if (threadIdx.x == 0) last = atomicAdd(ctr, 1u) == gridDim.x - 1;
+    __syncthreads();
+    if (!last) return;
+    __threadfence();
+    if (threadIdx.x == 0) *ctr = 0;
+    if (!a.publish && !a.mb && E == 256 && a.K <= kMaxK) {   // one warp per token
+        const int w = threadIdx.x >> 5;
+        if (w < T)
+            route_token_warp(w, logits, a.table, a.K, a.slots, a.slot_bytes, a.hit_ptr, a.hit_w, a.hit_n, a.arena_dev, a.arena_stride,
+                             a.layer, a.pcie_frac, a.pcie_max, a.route_dev, a.miss_n);
+        return;
+    }
+    const uint32_t seq = a.dp ? uint32_t(a.dp[2]) : a.seq;
+    for (int t = 0; t < T; ++t)   // (blockDim.x == E rounded up to warps: see moe_block_fast)
+        route_token(t, logits, a.table, E, a.K, a.slots, a.slot_bytes, a.hit_ptr, a.hit_w, a.hit_n, a.arena_dev, a.arena_stride, a.layer,
+                    a.pcie_frac, a.pcie_max, a.route_dev, x, n, a.mb, a.x_off, seq, a.miss_n, a.publish);
 }
 
 // out = sum_k hit_w[k] * yh[k] + cpu + shexp * sigmoid(gate)
@@ -624,6 +831,9 @@ MoeFastHost alloc_moe_fast_host(const Spec& s, int max_window) {
     ck(cudaHostAlloc(&h.x_host, size_t(s.d_model) * 4, cudaHostAllocDefault), "cudaHostAlloc x");
     ck(cudaHostAlloc(&h.cpu_out, size_t(s.d_model) * 4, cudaHostAllocDefault), "cudaHostAlloc cpu out");
     ck(cudaEventCreateWithFlags(&h.routed, cudaEventDisableTiming), "cudaEventCreate");
+    h.n_router_ctr = s.n_layer + 8;   // (+ room for a head's layer indices)
+    ck(cudaMalloc(&h.router_ctr, size_t(h.n_router_ctr) * 4), "cudaMalloc router counters");
+    ck(cudaMemset(h.router_ctr, 0, size_t(h.n_router_ctr) * 4), "memset router counters");
     return h;
 }
 
@@ -962,17 +1172,41 @@ void start_doorbell(const Spec& s, MoeFastHost& h, int cpu) {
     h.server->cpu = cpu;
     h.server->th = std::thread([srv = h.server] { srv->run(); });
     h.doorbell = true;
+    // every miss on the GPU (experts other than Q2_0: moe_block_fast requires it): nothing for the
+    // server to compute, so the routing records are read after the step instead (sw137)
+    h.lazy_routes = !s.experts_q2_0();
+    if (h.lazy_routes) {   // device records, copied to the host once per step (k_route's host stores held each kernel's end)
+        const size_t b = size_t(s.n_layer) * h.max_window * kRouteInts * 4;
+        ck(cudaMalloc(&h.routes_dev, b), "cudaMalloc route records");
+        ck(cudaMemset(h.routes_dev, 0, b), "memset route records");
+        ck(cudaHostAlloc(&h.routes_host, b, cudaHostAllocDefault), "cudaHostAlloc route records");
+        std::memset(h.routes_host, 0, b);
+    }
 }
 
 void doorbell_begin_token(MoeFastHost& h, int T) {
     if (T < 1 || T > h.max_window) throw std::runtime_error("doorbell_begin_token: window longer than the mailboxes");
     h.window_T = T;
     ++h.seq;
+    if (h.lazy_routes) return;
     h.server->post.store(h.seq, std::memory_order_release);
     h.server->post.notify_one();
 }
 
 void doorbell_end_token(MoeFastHost& h, const Spec& s) {
+    if (h.lazy_routes) {   // the step has synchronised: its routing records are in the mailboxes
+        const int K = s.top_k;
+        for (int il = 0; il < s.n_layer; ++il) {
+            for (int t = 0; t < h.window_T; ++t) {
+                const int32_t* route = h.routes_host + (size_t(il) * h.max_window + t) * kRouteInts;
+                h.hits += route[0];
+                h.misses += route[1];
+                h.gpu_misses += route[kRouteGpu];
+                for (int k = 0; k < K; ++k) h.access[(size_t(t) * s.n_layer + il) * K + k] = route[kRouteSel + k];
+            }
+        }
+        return;
+    }
     for (int il = 0; il < s.n_layer; ++il) {
         const uint32_t err =
             std::atomic_ref<uint32_t>(*reinterpret_cast<uint32_t*>(h.mbox + size_t(il) * h.mbox_stride + kMbErr)).load(std::memory_order_acquire);
@@ -1016,8 +1250,30 @@ void free_moe_fast_host(MoeFastHost& h) {
     if (h.x_host) cudaFreeHost(h.x_host);
     if (h.cpu_out) cudaFreeHost(h.cpu_out);
     if (h.routed) cudaEventDestroy(h.routed);
+    if (h.router_ctr) cudaFree(h.router_ctr);
+    if (h.routes_dev) cudaFree(h.routes_dev);
+    if (h.routes_host) cudaFreeHost(h.routes_host);
     h = MoeFastHost{};
 }
+
+namespace {
+// FLASHRT_SH_UNFUSED=1: the shared expert in its own launches (the path before sw137), for A/B runs
+bool shared_unfused() {
+    static const bool v = [] {
+        const char* e = std::getenv("FLASHRT_SH_UNFUSED");
+        return e && e[0] == '1';
+    }();
+    return v;
+}
+// FLASHRT_ROUTER_UNFUSED=1: router, shared gate and routing as three launches (before sw137)
+bool router_unfused() {
+    static const bool v = [] {
+        const char* e = std::getenv("FLASHRT_ROUTER_UNFUSED");
+        return e && e[0] == '1';
+    }();
+    return v;
+}
+}  // namespace
 
 void moe_block_fast(const BlockCtx& c, int il, const float* x, const ExpertCache& cache, MoeFastHost& h, float* out, int T) {
     const Spec& s = c.s;
@@ -1030,8 +1286,8 @@ void moe_block_fast(const BlockCtx& c, int il, const float* x, const ExpertCache
     float* su = sg + size_t(T) * ffs;              // [T][ffs]
     float* sh = su + size_t(T) * ffs;              // [T][n]
     float* gate = sh + size_t(T) * n;              // [T] (padded to 8)
-    float* yh = gate + 8;                          // [T][K][n]
-    float* cpu_dev = yh + size_t(T) * K * n;       // [n]
+    float* yh = gate + 8;                          // [T][K][n], then [T][n] (the shared expert, hits_shared)
+    float* cpu_dev = yh + size_t(T) * (K + 1) * n; // [n]
     float* hit_w = cpu_dev + n;                    // [T][K]
     const uint8_t** hit_ptr = reinterpret_cast<const uint8_t**>(hit_w + size_t(T) * kMaxK);   // [T][K] (8-byte aligned: n even)
     int32_t* route_dev = reinterpret_cast<int32_t*>(hit_ptr + size_t(T) * kMaxK);             // [T][kRouteInts]
@@ -1048,40 +1304,81 @@ void moe_block_fast(const BlockCtx& c, int il, const float* x, const ExpertCache
 
     // 1. routing (with the shared expert's gate logit when both are BF16), and the input for the CPU
     const LinearOut rg[2] = {{&c.w.layer(il, "ffn_gate_inp.weight"), logits}, {&c.w.layer(il, "ffn_gate_inp_shexp.weight"), gate}};
-    const bool rg_fused = linear_multi_ok(rg, 2, T);
-    if (rg_fused) linear_multi(c, rg, 2, x, T);
-    else linear(c, *rg[0].W, x, logits, T);
-    uint8_t* mb = h.doorbell ? h.mbox_dev + size_t(il) * h.mbox_stride : nullptr;
-    k_route<<<T, ((E + 31) / 32) * 32, 0, c.stream>>>(logits, cache.table_dev + size_t(il) * E, E, K, cache.slots, cache.slot_bytes,
-                                                     hit_ptr, hit_w, hit_n, h.arena_dev, h.arena_stride, il, h.pcie_frac, h.pcie_max,
-                                                     route_dev, x, n, mb, mb_x_off(h.max_window), h.seq, c.dparams, miss_n);
+    const bool publish = !h.lazy_routes;
+    // lazy records go to device memory (copied to the host after the last layer), not the mailbox
+    uint8_t* mb = h.doorbell && publish ? h.mbox_dev + size_t(il) * h.mbox_stride : nullptr;
+    if (h.doorbell && !publish) {
+        if (il >= s.n_layer) throw std::runtime_error("moe_block_fast: lazy route records cover the trunk's layers only");
+        route_dev = h.routes_dev + size_t(il) * h.max_window * kRouteInts;
+    }
+    // F32 router and shared gate (Qwen4-35B-A3B): both products and the routing in one launch
+    const bool rr_fused = rg[0].W->type == ggml_type::kF32 && rg[1].W->type == ggml_type::kF32 && rg[0].W->cols() == n &&
+                          rg[1].W->cols() == n && rg[1].W->rows() == 1 && n % 512 == 0 && ((E + 31) / 32) * 32 == 32 * kRouterWarps &&
+                          h.router_ctr && il < h.n_router_ctr && !router_unfused();
+    const bool rg_fused = !rr_fused && linear_multi_ok(rg, 2, T);
+    if (rr_fused) {
+        const RouteArgs ra{cache.table_dev + size_t(il) * E, E, K, cache.slots, cache.slot_bytes, hit_ptr, hit_w, hit_n, h.arena_dev,
+                           h.arena_stride, il, h.pcie_frac, h.pcie_max, route_dev, mb, mb_x_off(h.max_window), h.seq, c.dparams, miss_n,
+                           publish};
+        const unsigned grid = unsigned((E + 1 + kRouterWarps / 4 - 1) / (kRouterWarps / 4));
+        const float *wr = static_cast<const float*>(rg[0].W->dev), *wg = static_cast<const float*>(rg[1].W->dev);
+        unsigned* ctr = h.router_ctr + il;
+        switch (T) {
+            case 1: k_router_route<1><<<grid, 32 * kRouterWarps, 0, c.stream>>>(wr, wg, x, n, logits, gate, ctr, ra, T); break;
+            case 2: k_router_route<2><<<grid, 32 * kRouterWarps, 0, c.stream>>>(wr, wg, x, n, logits, gate, ctr, ra, T); break;
+            case 3: k_router_route<3><<<grid, 32 * kRouterWarps, 0, c.stream>>>(wr, wg, x, n, logits, gate, ctr, ra, T); break;
+            case 4: k_router_route<4><<<grid, 32 * kRouterWarps, 0, c.stream>>>(wr, wg, x, n, logits, gate, ctr, ra, T); break;
+            default: k_router_route<8><<<grid, 32 * kRouterWarps, 0, c.stream>>>(wr, wg, x, n, logits, gate, ctr, ra, T); break;
+        }
+    } else {
+        if (rg_fused) linear_multi(c, rg, 2, x, T);
+        else linear(c, *rg[0].W, x, logits, T);
+        k_route<<<T, ((E + 31) / 32) * 32, 0, c.stream>>>(logits, cache.table_dev + size_t(il) * E, E, K, cache.slots, cache.slot_bytes,
+                                                         hit_ptr, hit_w, hit_n, h.arena_dev, h.arena_stride, il, h.pcie_frac, h.pcie_max,
+                                                         route_dev, x, n, mb, mb_x_off(h.max_window), h.seq, c.dparams, miss_n, publish);
+    }
     if (!h.doorbell) {
         ck(cudaMemcpyAsync(h.route_host, route_dev, size_t(kRouteInts) * 4, cudaMemcpyDeviceToHost, c.stream), "route to host");
         ck(cudaMemcpyAsync(h.x_host, x, size_t(n) * 4, cudaMemcpyDeviceToHost, c.stream), "x to host");
         ck(cudaEventRecord(h.routed, c.stream), "event");
     }
 
-    // 2. GPU: cache hits (fused gate+up, then down) and the shared expert
+    // 2. GPU: cache hits (fused gate+up, then down) and the shared expert; for ggml-typed experts
+    // the shared expert rides in the same launches when its types allow (sw137)
+    const GpuTensor &w_sg = c.w.layer(il, "ffn_gate_shexp.weight"), &w_su = c.w.layer(il, "ffn_up_shexp.weight"),
+                    &w_sd = c.w.layer(il, "ffn_down_shexp.weight");
+    const bool sh_fused = !q2 && ffs == ff && w_sg.cols() == n && w_sd.cols() == ff &&
+                          moe_ggml::shared_supported(w_sg.type, w_su.type, w_sd.type) && !shared_unfused();
     if (q2) moe_hits(hit_ptr, hit_n, K, x, n, ff, hits_scratch, yh, c.stream, T);
-    else moe_ggml::hits(s.expert_type, hit_ptr, hit_n, K, T, x, n, ff, hits_scratch, yh, c.stream);
-    {
+    else if (sh_fused) {
+        const moe_ggml::Shared shx{static_cast<const uint8_t*>(w_sg.dev), static_cast<const uint8_t*>(w_su.dev),
+                                  static_cast<const uint8_t*>(w_sd.dev), w_sg.type, w_su.type, w_sd.type};
+        const bool pre = take_q8(c.scratch, x, T, n);   // the hc mix's Q8_1 of x
+        moe_ggml::hits_shared(s.expert_type, hit_ptr, hit_n, K, T, x, n, ff, shx, hits_scratch, yh, c.stream, pre ? c.scratch.q8 : nullptr);
+        sh = yh + size_t(T) * K * n;
+    } else moe_ggml::hits(s.expert_type, hit_ptr, hit_n, K, T, x, n, ff, hits_scratch, yh, c.stream);
+    if (!sh_fused) {
         const GpuTensor* ws[2] = {&c.w.layer(il, "ffn_gate_shexp.weight"), &c.w.layer(il, "ffn_up_shexp.weight")};
         float* ys[2] = {sg, su};
         linear_shared(c, ws, ys, 2, x, T);
+        const GpuTensor& w_down = w_sd;
+        if (q8_act(w_down, T)) {   // SwiGLU writes the down projection's activations
+            gemv::swiglu_q8_1(sg, su, ffs, T, c.scratch.q8, c.stream);
+            gemv::matvec_q(w_down.type, w_down.dev, c.scratch.q8, sh, ffs, n, T, c.stream);
+        } else {
+            k_swiglu_1<<<(T * ffs + 255) / 256, 256, 0, c.stream>>>(sg, su, T * ffs);
+            linear(c, w_down, sg, sh, T);
+        }
     }
-    const GpuTensor& w_down = c.w.layer(il, "ffn_down_shexp.weight");
-    if (q8_act(w_down, T)) {   // SwiGLU writes the down projection's activations
-        gemv::swiglu_q8_1(sg, su, ffs, T, c.scratch.q8, c.stream);
-        gemv::matvec_q(w_down.type, w_down.dev, c.scratch.q8, sh, ffs, n, T, c.stream);
-    } else {
-        k_swiglu_1<<<(T * ffs + 255) / 256, 256, 0, c.stream>>>(sg, su, T * ffs);
-        linear(c, w_down, sg, sh, T);
-    }
-    if (!rg_fused) linear(c, *rg[1].W, x, gate, T);
+    if (!rg_fused && !rr_fused) linear(c, *rg[1].W, x, gate, T);
 
     if (h.doorbell) {   // 3'. the miss server fills the mailbox; the combine waits for it on the GPU
         k_moe_combine_db<<<dim3((n + 255) / 256, T), 256, 0, c.stream>>>(out, yh, hit_w, hit_n, mb, mb_out_off(n, h.max_window), h.seq,
                                                                         sh, gate, n, K, c.dparams, miss_n);
+        if (!publish && il == s.n_layer - 1)   // the step's routing records, for doorbell_end_token
+            ck(cudaMemcpyAsync(h.routes_host, h.routes_dev, size_t(s.n_layer) * h.max_window * kRouteInts * 4, cudaMemcpyDeviceToHost,
+                               c.stream),
+               "route records to host");
         ck(cudaGetLastError(), "moe_block_fast");
         return;
     }

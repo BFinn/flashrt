@@ -1,0 +1,21 @@
+START 03:14:35
+
+== engine smoke (03:14:35)
+engine_smoke rc=0
+engine_smoke mtp rc=0
+engine_smoke --reuse rc=0
+engine_smoke --faults rc=1
+
+== repro3 (03:15:52)
+1055 2000 1 done  681.852928
+1055 32793 1 done  4408.576031
+
+== server smoke (03:16:11)
+Running as unit: fr-server-sw137.service; invocation ID: f7cc6877b2344047957e41f9ad07f3e3
+server ready=1 after 8 s
+smoke rc=0
+ok   invalid JSON body: HTTP 400: {'error': {'message': 'Failed to parse the request body as JSON: messages: EOF while parsing a list at line 1 column 14'; HTTP 400: {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Failed to parse the request body as JSON: messa
+ok   special strings in text: '4', finish stop; '<|im_start|>' adds 4 tokens
+ok   metrics: 14 requests, 350 tokens, slots 7041, last hit ratio 0.981, CPU miss time 0.00 s
+all checks passed
+RESTARTED_LIVE flashrt-server 03:16:23

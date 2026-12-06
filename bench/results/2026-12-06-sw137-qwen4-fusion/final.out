@@ -1,0 +1,27 @@
+START 03:10:40
+
+== decode 2K, 3 rounds (03:10:40)
+2k base r1: 152.07 152.82 152.77 
+2k new r1: 181.43 182.40 182.89 
+2k base r2: 152.63 153.01 152.99 
+2k new r2: 182.00 183.25 183.07 
+2k base r3: 152.72 152.84 153.76 
+2k new r3: 182.04 183.06 182.64 
+
+== MTP spec 2 at 2K, 2 rounds (03:11:25)
+mtp base r1: 211.29 193.96 215.35 
+mtp new r1: 221.16 202.65 224.66 
+mtp base r2: 211.22 193.66 215.29 
+mtp new r2: 220.68 202.45 225.20 
+
+== decode at 32K, 2 rounds (03:11:54)
+32k base r1: 162.51 162.73  | prefill: 32768 tokens in 4.3 s (7550.9 tok/s
+32k new r1: 181.91 184.54  | prefill: 32768 tokens in 4.3 s (7553.7 tok/s
+32k base r2: 161.51 163.03  | prefill: 32768 tokens in 4.3 s (7541.5 tok/s
+32k new r2: 184.28 184.53  | prefill: 32768 tokens in 4.3 s (7533.6 tok/s
+
+== KLD: verify windows (new), prefill path (base, new) (03:12:36)
+win3 new:   KLD mean 0.016944, median 0.005380, p99 0.175063, p99.9 0.525477, max 0.890692
+prefill base:   KLD mean 0.016841, median 0.005438, p99 0.182995, p99.9 0.459738, max 1.504334
+prefill new:   KLD mean 0.016841, median 0.005438, p99 0.182995, p99.9 0.459738, max 1.504334
+RESTARTED_LIVE flashrt-server 03:14:35

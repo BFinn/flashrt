@@ -49,6 +49,11 @@ struct MoeFastHost {
     uint32_t seq = 0;                 // token sequence number, the flag value for this token
     struct MissServer* server = nullptr;
     bool db_failed = false;           // a doorbell step failed (doorbell_failed)
+    bool lazy_routes = false;         // no CPU misses: routing records read after the step, no per-layer flags
+    unsigned* router_ctr = nullptr;   // device, per layer: k_router_route's completion counters (zero between launches)
+    int n_router_ctr = 0;
+    int32_t* routes_dev = nullptr;    // lazy_routes: [n_layer][max_window][route record] on the device,
+    int32_t* routes_host = nullptr;   // and its pinned copy, made after the last layer of each step
     // PCIe misses (enable_pcie_misses): the GPU reads some misses straight from the mapped arena
     const uint8_t* arena_dev = nullptr;
     size_t arena_stride = 0;

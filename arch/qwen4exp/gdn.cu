@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <stdexcept>
 
 namespace flashrt::qwen4exp {
@@ -37,6 +38,75 @@ __global__ void k_gdn_conv(const float* qkv, float* hist, const float* w, float*
         for (int k = 0; k < K - 1; ++k) win[k] = win[k + 1];
     }
     for (int k = 0; k < K - 1; ++k) hist[size_t(k) * channels + c] = win[k];
+}
+
+__device__ __forceinline__ int dp4a(int a, int b, int c) { return __dp4a(a, b, c); }
+
+// Decode (T <= 8): k_gdn_conv in blocks [0, conv_blocks) and, in the blocks after them, the alpha
+// and beta products (Q8_0 [H][n] against the Q8_1 activations the qkv product used) with
+// k_gdn_gates' epilogue, one warp per row: so the quantize, the two products and the gates need
+// no launches of their own (sw137). The products follow ggml's MMVQ for Q8_0 at T tokens bit for
+// bit: nw = 4 warps per row (T <= 4) or 2, thread j (< 32 nw) sums vec_dot(block j / 4 + 8 nw i,
+// ints 2 (j % 4) ..) over i, warp 0 adds the other warps' partials in order, then a butterfly;
+// lane l plays threads l + 32 w. Also: the ssm_out weights into L2 (pf, pf_bytes).
+__global__ void k_gdn_conv_ab(const float* qkv, float* hist, const float* w, float* y, int channels, int T, int K, int norm_heads, float eps,
+                              int conv_blocks, const uint8_t* wa, const uint8_t* wb, const Q81* xq, int n, int H, const float* dt_bias,
+                              const float* ssm_a, float* alpha, float* beta, const void* pf, size_t pf_bytes) {
+    if (pf) l2_prefetch(pf, pf_bytes, blockIdx.x * blockDim.x + threadIdx.x, gridDim.x * blockDim.x);
+    if (int(blockIdx.x) < conv_blocks) {
+        const int c = blockIdx.x * blockDim.x + threadIdx.x;
+        const bool norm = int(blockIdx.x) < norm_heads;
+        if (c >= channels) return;
+        float win[8];
+        for (int k = 0; k < K - 1; ++k) win[k] = hist[size_t(k) * channels + c];
+        for (int t = 0; t < T; ++t) {
+            win[K - 1] = qkv[size_t(t) * channels + c];
+            float acc = 0.0f;
+            for (int k = 0; k < K; ++k) acc += win[k] * w[size_t(c) * K + k];
+            float v = acc / (1.0f + __expf(-acc));
+            if (norm) v *= rsqrtf(block_sum(v * v) + eps);
+            y[size_t(t) * channels + c] = v;
+            for (int k = 0; k < K - 1; ++k) win[k] = win[k + 1];
+        }
+        for (int k = 0; k < K - 1; ++k) hist[size_t(k) * channels + c] = win[k];
+        return;
+    }
+    const int lane = threadIdx.x & 31, r = (blockIdx.x - conv_blocks) * (blockDim.x >> 5) + (threadIdx.x >> 5);
+    if (r >= 2 * H) return;
+    const bool is_a = r < H;
+    const int hr = is_a ? r : r - H;
+    const uint8_t* row = (is_a ? wa : wb) + size_t(hr) * (n / 32) * 34;
+    const int nb = n / 32, nw = T <= 4 ? 4 : 2, bpi = 8 * nw;
+    for (int t = 0; t < T; ++t) {
+        const Q81* yq = xq + size_t(t) * nb;
+        float acc = 0.0f;
+        for (int wv = 0; wv < nw; ++wv) {
+            const int j = lane + 32 * wv;
+            float p = 0.0f;
+            for (int kb = j / 4; kb < nb; kb += bpi) {
+                const uint8_t* b = row + size_t(kb) * 34;
+                const int iq = 2 * (j % 4);
+                const uint16_t* q16 = reinterpret_cast<const uint16_t*>(b + 2 + 4 * iq);
+                const int v0 = int(uint32_t(q16[0]) | (uint32_t(q16[1]) << 16)), v1 = int(uint32_t(q16[2]) | (uint32_t(q16[3]) << 16));
+                const int* u = reinterpret_cast<const int*>(yq[kb].qs) + iq;
+                int sumi = dp4a(v0, u[0], 0);
+                sumi = dp4a(v1, u[1], sumi);
+                const float d0 = __half2float(*reinterpret_cast<const __half*>(b)), d1 = __low2float(yq[kb].ds);
+                p += d0 * d1 * float(sumi);
+            }
+            acc = wv == 0 ? p : acc + p;
+        }
+        for (int o = 16; o > 0; o >>= 1) acc += __shfl_xor_sync(0xffffffffu, acc, o);
+        if (lane == 0) {
+            if (is_a) {   // as k_gdn_gates
+                const float z = acc + dt_bias[hr];
+                const float sp = z > 20.0f ? z : log1pf(__expf(z));
+                alpha[t * H + hr] = sp * ssm_a[hr];
+            } else {
+                beta[t * H + hr] = 1.0f / (1.0f + __expf(-acc));
+            }
+        }
+    }
 }
 
 // The same conv for many tokens, parallel over (channel, token): input t' < 0 comes from the
@@ -135,8 +205,8 @@ __global__ void k_gdn_delta(float* S, const float* conv_out, const float* g, con
 // S_in -> S_out (the same buffer in a plain call); with S_bak, the state before the call is
 // saved there too (a speculative window's backup). A rewind replays from the backup.
 template <int DK>
-__global__ void k_gdn_delta_reg(const float* S_in, float* S_out, float* S_bak, const float* conv_out, const float* g, const float* beta,
-                                float* o, int T, int k_heads, int v_heads, int channels) {
+__device__ __forceinline__ void k_gdn_delta_reg_body(const float* S_in, float* S_out, float* S_bak, const float* conv_out, const float* g,
+                                                     const float* beta, float* o, int T, int k_heads, int v_heads, int channels) {
     constexpr int JG = 8, JPT = DK / JG;
     __shared__ float qs[DK], ks[DK];
     __shared__ float red[JG][33];
@@ -191,6 +261,48 @@ __global__ void k_gdn_delta_reg(const float* S_in, float* S_out, float* S_bak, c
     float* So = S_out + size_t(h) * DK * DK;
 #pragma unroll
     for (int jj = 0; jj < JPT; ++jj) So[size_t(ty * JPT + jj) * DK + i] = st[jj];
+}
+
+template <int DK>
+__global__ void k_gdn_delta_reg(const float* S_in, float* S_out, float* S_bak, const float* conv_out, const float* g, const float* beta,
+                                float* o, int T, int k_heads, int v_heads, int channels) {
+    k_gdn_delta_reg_body<DK>(S_in, S_out, S_bak, conv_out, g, beta, o, T, k_heads, v_heads, channels);
+}
+
+// k_gdn_delta_reg, then, in the last of a head's DK / 32 blocks to finish, the gated RMS norm of
+// the head's o and its Q8_1 quantization for ssm_out, as gemv's k_gated_rms_norm_q8_1 (ggml's fast
+// math: div_fm) bit for bit (sw137). g_gdn_norm_ctr: per-head counters, zero between launches.
+__device__ unsigned g_gdn_norm_ctr[256];
+template <int DK>
+__global__ void k_gdn_delta_norm(const float* S_in, float* S_out, float* S_bak, const float* conv_out, const float* g, const float* beta,
+                                 float* o, int T, int k_heads, int v_heads, int channels, const float* w_norm, const float* z, float eps,
+                                 Q81* yq) {
+    k_gdn_delta_reg_body<DK>(S_in, S_out, S_bak, conv_out, g, beta, o, T, k_heads, v_heads, channels);
+    __shared__ bool last;
+    __threadfence();
+    __syncthreads();
+    const int h = blockIdx.x, tid = threadIdx.y * 32 + threadIdx.x;
+    if (tid == 0) last = atomicAdd(&g_gdn_norm_ctr[h], 1u) == gridDim.y - 1;
+    __syncthreads();
+    if (!last) return;
+    __threadfence();
+    if (tid == 0) g_gdn_norm_ctr[h] = 0;
+    if (tid >= DK) return;   // DK threads: one per value, as the norm kernel's block
+    __shared__ float red[DK / 32];
+    const int i = tid;
+    for (int t = 0; t < T; ++t) {
+        const size_t at = (size_t(t) * v_heads + h) * DK + i;
+        const float v = __ldcg(o + at);
+        float ss = v * v;
+        for (int off = 16; off > 0; off >>= 1) ss += __shfl_xor_sync(0xffffffffu, ss, off);
+        if ((i & 31) == 0) red[i >> 5] = ss;
+        asm volatile("bar.sync 1, %0;" ::"r"(DK));
+        ss = 0.0f;
+        for (int k = 0; k < DK / 32; ++k) ss += red[k];
+        const float inv = rsqrtf(div_fm(ss, float(DK)) + eps);
+        store_q81(yq[at / 32], div_fm(v * inv * w_norm[i], 1.0f + __expf(-z[at])));
+        asm volatile("bar.sync 1, %0;" ::"r"(DK));
+    }
 }
 
 // The same delta rule for long calls (prefill). Four lanes share two columns of S, 32 rows each,
@@ -755,6 +867,25 @@ void free_gdn_window(GdnWindow& w) {
     w = GdnWindow{};
 }
 
+namespace {
+// FLASHRT_GDN_UNFUSED=1: the decode GDN chain as separate launches (before sw137), for A/B runs
+bool gdn_unfused() {
+    static const bool v = [] {
+        const char* e = std::getenv("FLASHRT_GDN_UNFUSED");
+        return e && e[0] == '1';
+    }();
+    return v;
+}
+// FLASHRT_GDN_PF=0: no L2 prefetch of ssm_out in the fused conv (A/B)
+bool gdn_prefetch() {
+    static const bool v = [] {
+        const char* e = std::getenv("FLASHRT_GDN_PF");
+        return !(e && e[0] == '0');
+    }();
+    return v;
+}
+}  // namespace
+
 void gdn_mixer(const BlockCtx& c, int il, const float* x, int T, GdnState& st, float* out, float* o_inner, GdnWindow* win) {
     const Spec& s = c.s;
     const int ch = gdn_channels(s), H = s.ssm_heads, dk = s.ssm_state, inner = H * dk;
@@ -785,14 +916,29 @@ void gdn_mixer(const BlockCtx& c, int il, const float* x, int T, GdnState& st, f
     const float* ssm_a = static_cast<const float*>(c.w.layer(il, "ssm_a").dev);
     const LinearOut ab[2] = {{&c.w.layer(il, "ssm_alpha.weight"), alpha, 1, dt_bias, ssm_a}, {&c.w.layer(il, "ssm_beta.weight"), beta, 2}};
     const bool ab_fused = linear_multi_ok(ab, 2, T);   // decode: alpha, beta and the gates in one launch
-    if (ab_fused) linear_multi(c, ab, 2, x, T);
+    const bool conv_l2 = dk == 128;   // the conv kernel normalises q and k (a block per head)
+    const GpuTensor& w_out = c.w.layer(il, "ssm_out.weight");
+    const GpuTensor& w_qkv = c.w.layer(il, "attn_qkv.weight");
+    // decode with Q8_0 alpha/beta (Qwen4-35B-A3B): they, their gates and the conv in one launch,
+    // on the Q8_1 x the qkv product left in scratch.q8 (sw137)
+    const bool conv_ab = !ab_fused && T <= 8 && conv_l2 && ab[0].W->type == ggml_type::kQ8_0 && ab[1].W->type == ggml_type::kQ8_0 &&
+                         ab[0].W->cols() == w_qkv.cols() && ab[1].W->cols() == w_qkv.cols() && w_qkv.cols() == 2048 &&
+                         q8_act(w_qkv, T) && q8_act(c.w.layer(il, "attn_gate.weight"), T) && !gdn_unfused();
+    if (conv_ab) {
+        const int conv_blocks = (ch + 127) / 128, ab_blocks = (2 * H + 3) / 4;
+        k_gdn_conv_ab<<<conv_blocks + ab_blocks, 128, 0, c.stream>>>(qkv, st.conv, static_cast<const float*>(c.w.layer(il, "ssm_conv1d.weight").dev),
+                                                                   conv, ch, T, s.ssm_conv, 2 * s.ssm_groups, float(s.rms_eps), conv_blocks,
+                                                                   static_cast<const uint8_t*>(ab[0].W->dev), static_cast<const uint8_t*>(ab[1].W->dev),
+                                                                   static_cast<const Q81*>(c.scratch.q8), int(w_qkv.cols()), H, dt_bias, ssm_a,
+                                                                   alpha, beta, gdn_prefetch() ? w_out.dev : nullptr, w_out.bytes);
+    } else if (ab_fused) linear_multi(c, ab, 2, x, T);
     else {
         const GpuTensor* ws2[2] = {ab[1].W, ab[0].W};
         float* ys2[2] = {beta, alpha};
         linear_shared(c, ws2, ys2, 2, x, T);
     }
-    const bool conv_l2 = dk == 128;   // the conv kernel normalises q and k (a block per head)
-    if (T > 8) {
+    if (conv_ab) {
+    } else if (T > 8) {
         const int bt = conv_l2 ? 128 : 256;
         k_gdn_conv_par<<<dim3((ch + bt - 1) / bt, T), bt, 0, c.stream>>>(qkv, st.conv,
                                                                         static_cast<const float*>(c.w.layer(il, "ssm_conv1d.weight").dev), conv,
@@ -804,7 +950,10 @@ void gdn_mixer(const BlockCtx& c, int il, const float* x, int T, GdnState& st, f
     }
     // L2-normalise the q and k heads (the first 2 * groups heads of each token's channels)
     if (!conv_l2) k_l2_norm<<<T * 2 * s.ssm_groups, 128, 0, c.stream>>>(conv, dk, ch, 2 * s.ssm_groups, float(s.rms_eps));
-    if (!ab_fused) k_gdn_gates<<<(T * H + 127) / 128, 128, 0, c.stream>>>(alpha, beta, dt_bias, ssm_a, H, T);
+    if (!ab_fused && !conv_ab) k_gdn_gates<<<(T * H + 127) / 128, 128, 0, c.stream>>>(alpha, beta, dt_bias, ssm_a, H, T);
+    const float* w_norm = static_cast<const float*>(c.w.layer(il, "ssm_norm.weight").dev);
+    // decode: the delta rule's last block per head also does the gated norm and ssm_out's Q8_1
+    const bool delta_norm = dk == 128 && T < 16 && q8_act(w_out, T) && gemv::gated_rms_norm_q8_1_ok(dk, H) && H <= 256 && !gdn_unfused();
     if (dk == 128 && T >= kGdnChunk && !win) {   // prefill: the chunked form on tensor cores (sw71)
         BlockScratch& bs = c.scratch;
         const size_t need = gdn_chunk_ws_bytes(s);
@@ -817,14 +966,17 @@ void gdn_mixer(const BlockCtx& c, int il, const float* x, int T, GdnState& st, f
     } else if (dk == 128 && T >= 16)   // prefill (short batches, windows); decode keeps the block kernel
         k_gdn_delta_col<128><<<dim3(H, 128 / (16 * kGdnColWarps)), 32 * kGdnColWarps, 0, c.stream>>>(st.S, st.S, win ? win->S_bak : nullptr, conv, alpha, beta, o, T,
                                                                      s.ssm_groups, H, ch);
+    else if (dk == 128 && delta_norm)
+        k_gdn_delta_norm<128><<<dim3(H, 128 / 32), dim3(32, 8), 0, c.stream>>>(st.S, st.S, win ? win->S_bak : nullptr, conv, alpha, beta, o, T,
+                                                                             s.ssm_groups, H, ch, w_norm, z, float(s.rms_eps),
+                                                                             static_cast<Q81*>(c.scratch.q8));
     else if (dk == 128)
         gdn_delta_decode(s, st.S, st.S, win ? win->S_bak : nullptr, conv, alpha, beta, o, T, c.stream);
     else k_gdn_delta<<<H, dk, size_t(2) * dk * 4, c.stream>>>(st.S, conv, alpha, beta, o, T, s.ssm_groups, H, dk, ch);
     if (o_inner) ck(cudaMemcpyAsync(o_inner, o, size_t(T) * inner * 4, cudaMemcpyDeviceToDevice, c.stream), "copy o");
-    const GpuTensor& w_out = c.w.layer(il, "ssm_out.weight");
-    const float* w_norm = static_cast<const float*>(c.w.layer(il, "ssm_norm.weight").dev);
+    const bool norm_done = dk == 128 && T < 16 && !(T >= kGdnChunk && !win) && delta_norm;
     if (q8_act(w_out, T) && gemv::gated_rms_norm_q8_1_ok(dk, H)) {   // decode: the norm writes ssm_out's activations
-        gemv::gated_rms_norm_q8_1(o, w_norm, z, dk, H, float(s.rms_eps), T, c.scratch.q8, c.stream);
+        if (!norm_done) gemv::gated_rms_norm_q8_1(o, w_norm, z, dk, H, float(s.rms_eps), T, c.scratch.q8, c.stream);
         gemv::matvec_q(w_out.type, w_out.dev, c.scratch.q8, out, inner, w_out.rows(), T, c.stream);
     } else {
         k_gated_rms_norm<<<T * H, 128, 0, c.stream>>>(o, w_norm, z, fin, dk, float(s.rms_eps));

@@ -1,0 +1,50 @@
+argmax count 64
+kernels per token [(1286, 31), (1287, 9)]
+busy us 5912.9 span us 7147.2
+gaps<50us per token 622.0 us, big gaps 628.7 us
+ 691.6 us   80.0/tok  void k_hc_down2< g17
+ 643.1 us   40.0/tok  void mul_mat_vec_q< g8192
+ 513.0 us   40.0/tok  void mg::k_gate_up< g128
+ 466.3 us   40.0/tok  void mul_mat_vec_q< g2048
+ 460.5 us    1.0/tok  void mul_mat_vec_q< g248320
+ 434.4 us   81.0/tok  void k_hc_up_mix< g256
+ 378.1 us  140.0/tok  void mul_mat_vec_q< g512
+ 289.5 us   40.0/tok  void mg::k_down< g512
+ 240.0 us   30.0/tok  void mul_mat_vec_q< g4096
+ 159.8 us   10.0/tok  void k_attn_part< g33
+ 152.1 us   40.0/tok  void mul_mat_vec_f<float, float,  g256
+ 151.8 us  151.0/tok  quantize_q8_1 g8
+ 149.5 us   40.0/tok  k_route g1
+ 143.7 us   10.0/tok  void k_idx_select< g8
+ 131.0 us   30.0/tok  void k_gdn_delta_reg< g32
+ 128.0 us   80.0/tok  k_hc_combine g8
+ 103.4 us   60.0/tok  void mul_mat_vec_q< g32
+  89.7 us   30.0/tok  k_gdn_conv g64
+  65.3 us   40.0/tok  k_moe_combine_db g8
+  54.4 us   40.0/tok  void mul_mat_vec_f<float, float,  g1
+  46.7 us   30.0/tok  k_gdn_gates g1
+  44.6 us   10.0/tok  void k_bf16_multi< g640
+  42.4 us   10.0/tok  k_attn_combine g16
+  40.0 us   30.0/tok  gv::k_gated_rms_norm_q8_1 g32
+  39.3 us    1.0/tok  void mul_mat_vec_f<__nv_bfloat16, float,  g8192
+  34.6 us   40.0/tok  quantize_q8_1 g2
+  33.8 us   40.0/tok  gv::k_swiglu_q8_1 g2
+  23.4 us   10.0/tok  k_idx_scores128 g17
+  20.5 us   10.0/tok  void k_norm_rope<float> g16
+  20.5 us   10.0/tok  void k_norm_rope<float> g2
+  19.6 us   20.0/tok  k_quant_q8 g2
+  15.3 us    3.0/tok  k_grouped_rms_norm g4
+  15.0 us   10.0/tok  void k_norm_rope<float> g4
+  12.8 us   10.0/tok  k_idx_pool g1
+  11.2 us    1.0/tok  void mul_mat_vec_f<__nv_bfloat16, float,  g2048
+  10.7 us   10.0/tok  quantize_q8_1 g16
+   9.2 us   10.0/tok  k_idx_ring g1
+   8.5 us    1.0/tok  void k_hc_down2< g16
+   5.7 us    1.0/tok  k_embed_q3k g8
+   5.1 us    1.0/tok  k_argmax_cl g8
+   3.1 us    1.0/tok  k_ple_conv g64
+   2.3 us    1.0/tok  k_ple_gate g4
+   1.2 us    1.0/tok  void dequantize_block_iq4_nl<float> g8
+   1.0 us    1.0/tok  k_ple_gated g8
+   0.8 us    1.0/tok  k_hc_init g8
+   0.3 us    0.2/tok  k_table_update g1

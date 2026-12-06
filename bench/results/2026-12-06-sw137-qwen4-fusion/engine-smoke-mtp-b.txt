@@ -1,0 +1,20 @@
+flashrt: GPU weights loaded in 0.7 s
+flashrt: experts read into the host arena and registered in 2.9 s
+flashrt: forward pass set up in 1.0 s
+flashrt: MTP head loaded in 0.3 s
+flashrt: 8 prefill checkpoints of 63.2 MiB in host RAM
+flashrt: buffers and checkpoints allocated in 0.2 s
+flashrt: expert cache and miss server set up in 0.0 s
+flashrt: qwen4exp, 40 layers, expert cache 6956 slots (67.9%), MTP drafts 2 per round
+flashrt: prefill of 2047 tokens in chunks of 2047 (11309 MiB free)
+flashrt: prefill of 2047 tokens in chunks of 2047 (11255 MiB free)
+ready after 5.3 s: {'ev': 'ready', 'version': '0.1.0', 'arch': 'qwen4exp', 'max_context': 262144, 'features': ['stop', 'sampling', 'prefix_reuse', 'mtp']}
+r1: prompt 2048 (reused 0) in 0.9 s, 64 tokens in 0.30 s (213.6 tok/s), finish length, drafts {'proposed': 64, 'accepted': 31}, first tokens [279, 2982, 314, 55087, 16355, 318, 9897, 554]
+PASS r1 generates: 64 tokens, finish length
+r2: prompt 2144 (reused 2111) in 0.1 s, 64 tokens in 0.33 s (192.4 tok/s), finish length, drafts {'proposed': 72, 'accepted': 28}, first tokens [24, 641, 695, 733, 220, 22, 19, 17]
+PASS r2 reuses the previous sequence: reused 2111, want 2111
+r3: prompt 2160 (reused 2143) in 0.0 s, 64 tokens in 0.31 s (207.5 tok/s), finish length, drafts {'proposed': 64, 'accepted': 33}, first tokens [359, 276, 1116, 694, 4490, 641, 1061, 6788]
+PASS r3 reuses r2's prompt: reused 2143, want 2143
+r4: prompt 2048 (reused 0) in 0.7 s, 7 tokens in 0.04 s (175.3 tok/s), finish cancelled, drafts {'proposed': 8, 'accepted': 2}, first tokens [279, 2982, 314, 55087, 16355, 318, 9897]
+PASS r4 is cancelled: finish cancelled
+PASS quit: engine exited with 0

@@ -54,6 +54,11 @@ struct BlockScratch {
     // kernels (allocated with the scratch: a window may take that path inside a graph)
     void* hc_bf16 = nullptr;
     size_t hc_bf16_bytes = 0;
+    // q8 holds the Q8_1 of q8_of ([q8_rows][q8_cols]): the decode hc mix writes it with its output
+    // (sw137), and the next product on that input takes it instead of quantizing (take_q8, once)
+    const float* q8_of = nullptr;
+    int q8_rows = 0;
+    int64_t q8_cols = 0;
     int32_t* tok_dev = nullptr;   // token ids of a many-token embed()
     size_t tok_cap = 0;
     // A new value whenever a buffer a captured graph bakes in is (re)allocated: f32, q8 and hc_bf16
@@ -101,6 +106,9 @@ void linear_multi(const BlockCtx& c, const LinearOut* outs, int n, const float* 
 // mat-vec directly (gemv::swiglu_q8_1, gemv::gated_rms_norm_q8_1). q8_act says whether W's decode
 // mat-vec takes q8_1 activations (ggml MMVQ; not float, Q3R or Q8P).
 bool q8_act(const GpuTensor& W, int T);
+// True if scratch.q8 holds the Q8_1 of x ([T][cols]) (BlockScratch::q8_of); the marker is
+// cleared either way, so it serves one product.
+bool take_q8(BlockScratch& b, const float* x, int T, int64_t cols);
 // linear() for n matrices of one input; the ones taking q8_1 activations share one quantization of
 // x, and in prefill the BF16 products one conversion
 void linear_shared(const BlockCtx& c, const GpuTensor* const* Ws, float* const* ys, int n, const float* x, int T);

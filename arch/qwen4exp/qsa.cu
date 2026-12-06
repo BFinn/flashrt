@@ -309,22 +309,40 @@ __global__ void k_attn_part(const float* q, KV kvr, int heads, int kv_heads, int
     __syncthreads();
     // scores: warp w takes cells w, w + 8, ...; lane covers dims [lane*4, +4) and [128 + lane*4, +4)
     // (coalesced K rows, conflict-free shared q)
+    // (sw137: the K rows of a warp's cells, then all the V values, are loaded before they are
+    // used, and the exponentials are taken by all threads; every sum keeps its
+    // order, so the partials are as before bit for bit)
     const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31;
-    for (int j = warp; j < nj; j += blockDim.x >> 5) {
-        const long krow = cell_rows[j];
-        const float4 k0 = kvr.k4(krow, lane * 4), k1 = kvr.k4(krow, 128 + lane * 4);
-        float d[G];
+    constexpr int CPW = kAttnSplit / 8;   // cells per warp (8 warps)
+    {
+        float4 k0[CPW], k1[CPW];
 #pragma unroll
-        for (int h = 0; h < G; ++h) {
-            const float4 q0 = reinterpret_cast<const float4*>(qs[h])[lane], q1 = reinterpret_cast<const float4*>(qs[h])[32 + lane];
-            d[h] = q0.x * k0.x + q0.y * k0.y + q0.z * k0.z + q0.w * k0.w + q1.x * k1.x + q1.y * k1.y + q1.z * k1.z + q1.w * k1.w;
+        for (int c = 0; c < CPW; ++c) {
+            const int j = warp + 8 * c;
+            if (j < nj) {
+                const long krow = cell_rows[j];
+                k0[c] = kvr.k4(krow, lane * 4);
+                k1[c] = kvr.k4(krow, 128 + lane * 4);
+            }
         }
 #pragma unroll
-        for (int h = 0; h < G; ++h)
-            for (int o = 16; o > 0; o >>= 1) d[h] += __shfl_xor_sync(0xffffffff, d[h], o);
-        if (lane == 0)
+        for (int c = 0; c < CPW; ++c) {
+            const int j = warp + 8 * c;
+            if (j >= nj) break;
+            float d[G];
 #pragma unroll
-            for (int h = 0; h < G; ++h) sc[h][j] = d[h] * scale;
+            for (int h = 0; h < G; ++h) {
+                const float4 q0 = reinterpret_cast<const float4*>(qs[h])[lane], q1 = reinterpret_cast<const float4*>(qs[h])[32 + lane];
+                d[h] = q0.x * k0[c].x + q0.y * k0[c].y + q0.z * k0[c].z + q0.w * k0[c].w + q1.x * k1[c].x + q1.y * k1[c].y + q1.z * k1[c].z +
+                       q1.w * k1[c].w;
+            }
+#pragma unroll
+            for (int h = 0; h < G; ++h)
+                for (int o = 16; o > 0; o >>= 1) d[h] += __shfl_xor_sync(0xffffffff, d[h], o);
+            if (lane == 0)
+#pragma unroll
+                for (int h = 0; h < G; ++h) sc[h][j] = d[h] * scale;
+        }
     }
     __syncthreads();
     // per head: max and exp over the split
@@ -333,26 +351,36 @@ __global__ void k_attn_part(const float* q, KV kvr, int heads, int kv_heads, int
         const int h = threadIdx.x;
         float m = -INFINITY;
         for (int j = 0; j < nj; ++j) m = fmaxf(m, sc[h][j]);
-        float s = 0.0f;
-        for (int j = 0; j < nj; ++j) {
-            const float e = expf(sc[h][j] - m);
-            sc[h][j] = e;
-            s += e;
-        }
         mx[h] = m;
-        sm[h] = s;
     }
     __syncthreads();
+    for (int i = threadIdx.x; i < G * kAttnSplit; i += blockDim.x) {
+        const int h = i / kAttnSplit, j = i % kAttnSplit;
+        if (j < nj) sc[h][j] = expf(sc[h][j] - mx[h]);
+    }
+    __syncthreads();
+    if (threadIdx.x < G) {
+        const int h = threadIdx.x;
+        float s = 0.0f;
+        for (int j = 0; j < nj; ++j) s += sc[h][j];
+        sm[h] = s;
+    }
     // V: thread d accumulates dimension d for every head
     const int dd = threadIdx.x;
     float acc[G];
 #pragma unroll
     for (int h = 0; h < G; ++h) acc[h] = 0.0f;
-    for (int j = 0; j < nj; ++j) {
-        const float v = kvr.v(cell_rows[j], dd);
+    {   // all the split's V values in one round of loads (a round per 8 cells left the kernel at 16 us)
+        float v[kAttnSplit];
 #pragma unroll
-        for (int h = 0; h < G; ++h) acc[h] += sc[h][j] * v;
+        for (int u = 0; u < kAttnSplit; ++u) v[u] = u < nj ? kvr.v(cell_rows[u], dd) : 0.0f;
+#pragma unroll
+        for (int u = 0; u < kAttnSplit; ++u)
+            if (u < nj)
+#pragma unroll
+                for (int h = 0; h < G; ++h) acc[h] += sc[h][u] * v[u];
     }
+    __syncthreads();   // sm
 #pragma unroll
     for (int h = 0; h < G; ++h) {
         float* ph = pt + size_t(h) * n_splits * (D + 2);
@@ -880,6 +908,7 @@ constexpr int kSelCluster = 8;
 constexpr int kSelSingleMin = 64;        // sub-batches of this many tokens or more: 1 or 4 CTAs per token
 constexpr int kSelDeepBlocks = 24576;    // (98K positions) the measured crossover between 1 and 4
 constexpr int kSelKeys = 9216;      // a CTA's keys held in shared memory (65,536 blocks over 8 CTAs: 262K positions)
+constexpr int kSelSolo = 2048;      // blocks (8K positions) up to which one CTA of the cluster selects alone
 template <int C>
 __global__ void __cluster_dims__(C, 1, 1) __launch_bounds__(1024)
     k_idx_select(const float* scores, int ld, int32_t* cells, int32_t* counts, int ldc, int pos0, int r, int nsel, int width,
@@ -896,8 +925,13 @@ __global__ void __cluster_dims__(C, 1, 1) __launch_bounds__(1024)
     const int nb = (q + 1) / r, tail = (q + 1) - nb * r, M = nsel - (tail > 0 ? 1 : 0);
     const float* sc = scores + size_t(t) * ld;
     int32_t* out = cells + size_t(t) * ldc;
-    const int per = (nb + C - 1) / C;
-    const int lo = min(nb, rank * per), hi = min(nb, lo + per);
+    // few blocks (shallow contexts): CTA 0 alone, without the cluster's barriers (sw137: 14 us a
+    // call at 2K with all 8 CTAs); the same list
+    const bool solo = C > 1 && nb <= kSelSolo;
+    if (solo && rank != 0) return;
+    const int CE = solo ? 1 : C, rk = solo ? 0 : rank;
+    const int per = (nb + CE - 1) / CE;
+    const int lo = min(nb, rk * per), hi = min(nb, lo + per);
     int filled;
     if (nb <= M) {
         for (int b = lo + int(threadIdx.x); b < hi; b += blockDim.x)
@@ -939,10 +973,13 @@ __global__ void __cluster_dims__(C, 1, 1) __launch_bounds__(1024)
                 const unsigned same = __match_any_sync(0xffffffff, bin);
                 if (bin >= 0 && int(threadIdx.x & 31) == __ffs(same) - 1) atomicAdd(&hist[bin], __popc(same));
             }
-            cl.sync();   // every CTA's histogram is complete (and last pass's buffer read by all)
+            if (solo) __syncthreads();
+            else cl.sync();   // every CTA's histogram is complete (and last pass's buffer read by all)
             for (int d = threadIdx.x; d < 256; d += blockDim.x) {
                 int v = 0;
-                for (int k = 0; k < C; ++k) v += cl.map_shared_rank(hist, k)[d];
+                if (solo) v = hist[d];
+                else
+                    for (int k = 0; k < C; ++k) v += cl.map_shared_rank(hist, k)[d];
                 tot[d] = v;
             }
             __syncthreads();
@@ -990,17 +1027,22 @@ __global__ void __cluster_dims__(C, 1, 1) __launch_bounds__(1024)
             cta_ge[0] = g_cta;
             cta_ge[1] = e_cta;
         }
-        cl.sync();
         int g_off = 0, e_off = 0, g_total = 0;
-        for (int k = 0; k < C; ++k) {
-            const int* o = cl.map_shared_rank(cta_ge, k);
-            if (k < rank) {
-                g_off += o[0];
-                e_off += o[1];
+        if (solo) {
+            __syncthreads();
+            g_total = cta_ge[0];
+        } else {
+            cl.sync();
+            for (int k = 0; k < C; ++k) {
+                const int* o = cl.map_shared_rank(cta_ge, k);
+                if (k < rank) {
+                    g_off += o[0];
+                    e_off += o[1];
+                }
+                g_total += o[0];
             }
-            g_total += o[0];
+            cl.sync();   // no CTA exits while another still reads its counts
         }
-        cl.sync();   // no CTA exits while another still reads its counts
         const int tie_budget = M - g_total;
         int pos = g_off + g_before + min(e_off + e_before, tie_budget), tie_idx = e_off + e_before;
         for (int b = b0; b < b1; ++b) {
