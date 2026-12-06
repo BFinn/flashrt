@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """End-to-end checks of flashrt-server's OpenAI and Anthropic APIs against a running server.
 
-  server_smoke.py [--url http://127.0.0.1:8080] [--key KEY]
+  server_smoke.py [--url http://127.0.0.1:8080] [--key KEY | --key-file FILE]
 
 Each check prints a one-line result (and timings); the script exits non-zero if any fails.
 Standard library only.
@@ -94,7 +94,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", default="http://127.0.0.1:8080")
     ap.add_argument("--key")
+    ap.add_argument("--key-file", help="read the key from FILE (keeps it off the command line)")
     A = ap.parse_args()
+    if A.key_file:
+        with open(A.key_file) as f:
+            A.key = f.read().strip()
 
     m = json.loads(get("/v1/models"))
     check("models", m["data"][0]["id"] != "", json.dumps(m["data"][0]))

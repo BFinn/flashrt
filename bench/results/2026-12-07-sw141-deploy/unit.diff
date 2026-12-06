@@ -1,0 +1,7 @@
+13c13
+< # Restart=on-failure restarts the pair.
+---
+> # Restart=on-failure restarts the pair, except after the memory guard's kill switch (exit 75).
+35a36,37
+> # 75: the engine's memory guard stopped inference (core/mem_guard.hpp); do not restart into it
+> RestartPreventExitStatus=75

@@ -1,0 +1,19 @@
+START 12:34:31, old install $HOME/opt/flashrt/260c399
+13c13
+< # Restart=on-failure restarts the pair.
+---
+> # Restart=on-failure restarts the pair, except after the memory guard's kill switch (exit 75).
+35a36,37
+> # 75: the engine's memory guard stopped inference (core/mem_guard.hpp); do not restart into it
+> RestartPreventExitStatus=75
+== restart on 78b9063 (12:34:31)
+ready after 23 s
+flashrt: experts read into the host arena and registered in 7.5 s
+flashrt: the PLE table (26.82 GiB) stays on the SSD: available 20.56 GiB < table + reserve 8.0 GiB
+== server smoke (12:34:55)
+ok lines: 21
+all checks passed
+peak pressure host 0.0%, user slice 0.0%, lowest MemAvailable 20 GiB
+active
+$HOME/opt/flashrt/78b9063
+ALLDONE 12:35:34
