@@ -1,0 +1,25 @@
+START 14:01:58
+
+== GPU ctest (14:01:58)
+gpu    =  58.77 sec*proc (14 tests)
+
+Total Test time (real) =  66.32 sec
+peak pressure host 0.2%, user slice 0.0%
+
+== engine smoke (14:03:04)
+engine_smoke rc=0
+engine_smoke mtp rc=0
+engine_smoke --reuse rc=0
+peak pressure host 0.0%, user slice 0.0%
+
+== server smoke (MemoryMax=56G) (14:04:11)
+Running as unit: fr-server-sw145g.service; invocation ID: 40093f0cf84941868db923327e8d1b5b
+server ready=1 after 8 s
+smoke rc=0
+ok   metrics: 14 requests, 415 tokens, slots 7041, last hit ratio 0.980, CPU miss time 0.00 s
+all checks passed
+flashrt: experts read into the host arena and registered in 3.4 s
+flashrt: PLE table in RAM (10.73 GiB, 1.6 s)
+peak pressure host 0.0%, user slice 0.0%
+ALLDONE 14:04:27
+RESTARTED_LIVE flashrt-server 14:04:27

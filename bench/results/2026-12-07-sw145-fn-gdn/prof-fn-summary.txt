@@ -1,0 +1,33 @@
+kernels 69119 (1080/token); span 8924.8 us/token, kernel time 11401.3, gaps<50us 72.4, gaps>=50us 970.6, overlap 3519.5
+  advance  (per call)   duration  calls/tok  kernel   [advance: how far the last kernel end moves; sums to the span less big gaps]
+  sum of advances 7954.2 us/token
+  962.5 us    9.92     2231.0 us   97.00  void k_hc_up_mix2< g320
+  874.0 us   18.21      882.4 us   48.00  k_moe_combine_db g10
+  817.0 us   12.97     1399.5 us   63.00  void mul_mat_vec_q< g2560
+  617.2 us   12.86      612.9 us   48.00  k_moe_gate_up g10
+  598.6 us    6.24     1405.0 us   96.00  void k_hc_down2< g21
+  482.4 us  482.44      492.4 us    1.00  void mul_mat_vec_q< g248320
+  393.4 us    8.20      389.6 us   48.00  k_moe_down g20
+  362.2 us    7.55      358.0 us   48.00  k_route g1
+  305.4 us   16.96      303.8 us   18.00  q3r::k_matvec g160
+  284.3 us    2.87      291.0 us   99.00  void mul_mat_vec_q< g640
+  282.0 us   11.28      279.9 us   25.00  q3r::k_matvec g96
+  270.3 us    7.51      277.3 us   36.00  void k_gdn_delta_norm< g48
+  216.9 us    4.52      212.5 us   48.00  void k_bf16_multi< g513
+  209.8 us   17.48      212.1 us   12.00  void k_attn_part< g33
+  133.0 us   22.17      132.5 us    6.00  q3r::k_matvec g192
+  115.3 us    3.20      112.2 us   36.00  k_gdn_conv g80
+  104.3 us   17.38      165.6 us    6.00  void mul_mat_vec_q< g3072
+  100.9 us    2.24      102.0 us   45.00  void mul_mat_vec_q< g160
+   90.2 us    2.50       87.0 us   36.00  void k_bf16_multi< g96
+   72.7 us   18.18      101.4 us    4.00  void mul_mat_vec_q< g10240
+   69.2 us    8.65       69.5 us    8.00  void mul_mat_vec_q< g1536
+   67.4 us    5.62       66.0 us   12.00  void k_idx_select< g8
+   65.0 us    5.41       63.9 us   12.00  void k_bf16_multi< g640
+   64.4 us    5.37      269.1 us   12.00  k_attn_combine g24
+   52.2 us    1.09       48.0 us   48.00  gv::k_swiglu_q8_1 g4
+   46.5 us    2.73       49.7 us   17.00  void mul_mat_vec_q< g512
+   34.7 us   11.55       33.9 us    3.00  void mul_mat_vec_q< g6144
+   25.9 us   25.92        5.2 us    1.00  k_argmax_cl g8
+   25.5 us    2.12       27.8 us   12.00  void k_norm_rope<float> g24
+   25.3 us    2.10       37.7 us   12.00  k_idx_scores128 g17

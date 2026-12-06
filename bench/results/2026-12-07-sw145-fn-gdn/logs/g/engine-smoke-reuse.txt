@@ -1,0 +1,52 @@
+flashrt: GPU weights loaded in 0.7 s
+flashrt: experts read into the host arena and registered in 3.4 s
+flashrt: forward pass set up in 1.0 s
+flashrt: 8 prefill checkpoints of 63.1 MiB in host RAM
+flashrt: buffers and checkpoints allocated in 0.2 s
+flashrt: expert cache and miss server set up in 0.0 s
+flashrt: qwen4exp, 40 layers, expert cache 7649 slots (74.7%), no speculation
+flashrt: prefill of 8216 tokens in chunks of 2048 (12943 MiB free)
+flashrt: PLE table in RAM (10.73 GiB, 1.6 s)
+flashrt: prefill of 299 tokens in chunks of 2048 (12909 MiB free)
+flashrt: prefill of 10270 tokens in chunks of 2048 (12909 MiB free)
+flashrt: prefill of 299 tokens in chunks of 2048 (12909 MiB free)
+flashrt: prefill of 8216 tokens in chunks of 2048 (12909 MiB free)
+flashrt: prefill of 299 tokens in chunks of 2048 (12909 MiB free)
+flashrt: prefill of 8736 tokens in chunks of 2048 (12909 MiB free)
+flashrt: prefill of 299 tokens in chunks of 2048 (12909 MiB free)
+flashrt: prefill of 8216 tokens in chunks of 2048 (12909 MiB free)
+flashrt: prefill of 2078 tokens in chunks of 2048 (12909 MiB free)
+flashrt: prefill of 299 tokens in chunks of 2048 (12909 MiB free)
+flashrt: prefill of 8216 tokens in chunks of 2048 (12909 MiB free)
+flashrt: prefill of 4120 tokens in chunks of 2048 (12909 MiB free)
+flashrt: prefill of 299 tokens in chunks of 2048 (12909 MiB free)
+flashrt: prefill of 8216 tokens in chunks of 2048 (12909 MiB free)
+flashrt: prefill of 12324 tokens in chunks of 2048 (12909 MiB free)
+flashrt: prefill of 544 tokens in chunks of 2048 (12909 MiB free)
+flashrt: prefill of 8216 tokens in chunks of 2048 (12909 MiB free)
+ready after 5.4 s: {'ev': 'ready', 'version': '0.1.0', 'arch': 'qwen4exp', 'max_context': 262144, 'features': ['stop', 'sampling', 'prefix_reuse']}
+  pattern-X: prompt 8217, reused 0, 2.83 s, finish length
+  pattern-A: prompt 8217, reused 8192, 0.07 s, finish length
+  tail-flush: prompt 300, reused 0, 0.73 s, finish length
+  tail-cold: prompt 10271, reused 0, 2.66 s, finish length
+  middle-flush: prompt 300, reused 0, 0.73 s, finish length
+  middle-cold: prompt 8217, reused 0, 1.92 s, finish length
+  cancelled-flush: prompt 300, reused 0, 0.73 s, finish length
+  cancelled-cold: prompt 8737, reused 0, 2.28 s, finish length
+  tail-flush: prompt 300, reused 0, 0.73 s, finish length
+  tail-A: prompt 8217, reused 0, 1.92 s, finish length
+  tail: prompt 10271, reused 8192, 1.14 s, finish length
+PASS tail: reused 8192 (want 8192..8198), KL(top 8) 0.00000, relative logits within 0.0000 (shift +0.000)
+  middle-flush: prompt 300, reused 0, 0.73 s, finish length
+  middle-A: prompt 8217, reused 0, 1.92 s, finish length
+  middle: prompt 8217, reused 4096, 1.16 s, finish length
+PASS middle: reused 4096 (want 1..4108), KL(top 8) 0.00000, relative logits within 0.0000 (shift +0.000)
+  cancelled-flush: prompt 300, reused 0, 0.74 s, finish length
+  cancelled-A: prompt 8217, reused 0, 1.92 s, finish length
+  cancelled-stop: prompt 12325, reused 0, 2.61 s, finish cancelled
+PASS cancelled stopped: cancelled
+  cancelled: prompt 8737, reused 8192, 0.76 s, finish length
+PASS cancelled: reused 8192 (want its own checkpoint, not A's at 8216), KL(top 8) 0.00000, relative logits within 0.0000 (shift +0.000)
+  control: prompt 8217, reused 0, 1.92 s, finish length
+PASS negative control detected: top token 220 against 1324
+engine exited with 0; 0 check(s) failed

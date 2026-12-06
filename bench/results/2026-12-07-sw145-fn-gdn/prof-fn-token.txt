@@ -1,0 +1,61 @@
+   start     end   adv  name
+    0.00     3.84  3.84  k_embed_q3k g10
+    4.38     5.28  1.44  k_hc_init g10
+    5.34    13.06  7.78  void k_hc_down2< g21
+    6.02    23.01  9.95  void k_hc_up_mix2< g320
+   12.38    40.26 17.25  void mul_mat_vec_q< g2560
+   40.58    52.03 11.78  void mul_mat_vec_q< g6144
+   52.13    54.78  2.75  void k_bf16_multi< g96
+   54.88    57.98  3.20  k_gdn_conv g80
+   57.92    65.79  7.81  void k_gdn_delta_norm< g48
+   58.62    79.55 13.76  void mul_mat_vec_q< g2560
+   79.52    87.78  8.22  void k_hc_down2< g21
+   80.93    98.02 10.24  void k_hc_up_mix2< g320
+   98.11   102.72  4.70  void k_bf16_multi< g513
+  102.82   112.42  9.70  k_route g1
+  112.51   126.63 14.21  k_moe_gate_up g10
+  126.69   135.07  8.45  k_moe_down g20
+  135.04   137.67  2.59  void mul_mat_vec_q< g160
+  138.02   141.57  3.90  void mul_mat_vec_q< g640
+  141.47   142.34  0.77  flashrt::gemv::<unnamed>::k_swiglu_q8_1 g4
+  142.27   145.16  2.82  void mul_mat_vec_q< g640
+  145.12   153.86  8.70  k_moe_combine_db g10
+  976.94   978.00 824.14  void dequantize_block_iq4_nl<float> g10
+  978.54   980.34  2.34  k_hc_combine g10
+  980.30   981.30  0.96  quantize_q8_1 g10
+  980.85   990.64  9.34  void mul_mat_vec_q< g2560
+  991.02  1007.82 17.18  void mul_mat_vec_f<__nv_bfloat16, float,  g2560
+ 1008.05  1014.00  6.18  k_grouped_rms_norm g4
+ 1014.07  1019.95  5.95  k_grouped_rms_norm g4
+ 1020.18  1022.83  2.88  k_ple_gate g4
+ 1022.90  1023.95  1.12  k_ple_gated g10
+ 1024.02  1029.94  5.98  k_grouped_rms_norm g4
+ 1030.03  1032.94  3.01  k_ple_conv g80
+ 1032.75  1040.75  7.81  void k_hc_down2< g21
+ 1033.39  1050.80 10.05  void k_hc_up_mix2< g320
+ 1040.24  1067.70 16.90  void mul_mat_vec_q< g2560
+ 1067.92  1078.93 11.23  void mul_mat_vec_q< g1536
+ 1079.12  1081.81  2.88  void k_bf16_multi< g96
+ 1081.91  1085.33  3.52  k_gdn_conv g80
+ 1085.14  1093.59  8.26  void k_gdn_delta_norm< g48
+ 1085.97  1104.79 11.20  void mul_mat_vec_q< g2560
+ 1104.63  1113.07  8.29  void k_hc_down2< g21
+ 1106.26  1123.15 10.08  void k_hc_up_mix2< g320
+ 1123.25  1127.63  4.48  void k_bf16_multi< g513
+ 1127.73  1134.80  7.17  k_route g1
+ 1134.90  1148.28 13.47  k_moe_gate_up g10
+ 1148.37  1156.79  8.51  k_moe_down g20
+ 1156.63  1158.96  2.18  void mul_mat_vec_q< g160
+ 1159.19  1160.98  2.02  void mul_mat_vec_q< g160
+ 1161.08  1162.04  1.06  flashrt::gemv::<unnamed>::k_swiglu_q8_1 g4
+ 1161.88  1163.99  1.95  void mul_mat_vec_q< g640
+ 1163.83  1168.08  4.10  k_moe_combine_db g10
+ 1164.37  1172.79  4.70  void k_hc_down2< g21
+ 1165.04  1182.77  9.98  void k_hc_up_mix2< g320
+ 1172.56  1200.18 17.41  void mul_mat_vec_q< g2560
+ 1200.40  1211.38 11.20  void mul_mat_vec_q< g1536
+ 1211.48  1213.94  2.56  void k_bf16_multi< g96
+ 1214.04  1217.04  3.10  k_gdn_conv g80
+ 1216.85  1224.40  7.36  void k_gdn_delta_norm< g48
+ 1217.46  1235.00 10.59  void mul_mat_vec_q< g2560
+ 1234.84  1242.84  7.84  void k_hc_down2< g21

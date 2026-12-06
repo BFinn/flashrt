@@ -323,11 +323,14 @@ __global__ void k_gdn_delta_norm(const float* S_in, float* S_out, float* S_bak, 
 // (g_gdn_hist_ctr), so none reads it after; the v history has one owner. Then the delta rule and
 // the gated norm epilogue as k_gdn_delta_norm.
 __device__ unsigned g_gdn_hist_ctr[256];
-template <int DK>
+// AB false (sw145, Flash-Next: BF16 alpha / beta): the gated alpha and beta come from the launch before
+// (linear_multi's k_bf16_multi with the gates), read after the wait (g_in, b_in)
+template <int DK, bool AB = true>
 __global__ void __launch_bounds__(256) k_gdn_fused(const float* qkv, float* hist, const float* cw, int channels, int K, float eps,
                                                   const uint8_t* wa, const uint8_t* wb, const Q81* xq, int n, const float* dt_bias,
                                                   const float* ssm_a, const float* S_in, float* S_out, float* o, int k_heads, int v_heads,
-                                                  const float* w_norm, const float* z, float neps, Q81* yq, const void* pf, size_t pf_bytes) {
+                                                  const float* w_norm, const float* z, float neps, Q81* yq, const void* pf, size_t pf_bytes,
+                                                  const float* g_in, const float* b_in) {
     constexpr int KMAX = 4, ABIT = 2;   // conv taps; MMVQ iterations per (lane, virtual warp) at n = 2048
     pdl_trigger();
     const int h = blockIdx.x, tx = threadIdx.x, ty = threadIdx.y, tid = ty * 32 + tx, hk = h % k_heads, i = blockIdx.y * 32 + tx;
@@ -350,7 +353,7 @@ __global__ void __launch_bounds__(256) k_gdn_fused(const float* qkv, float* hist
             cwv[k] = cw[size_t(cv) * K + k];
             if (k < K - 1) vwin[k] = hist[size_t(k) * channels + cv];
         }
-    const bool is_ab = ty == 1 || ty == 2;
+    const bool is_ab = AB && (ty == 1 || ty == 2);
     int av0[4][ABIT], av1[4][ABIT];
     float ad[4][ABIT];
     float ab_bias = 0.0f, ab_a = 0.0f;
@@ -377,6 +380,8 @@ __global__ void __launch_bounds__(256) k_gdn_fused(const float* qkv, float* hist
     pdl_wait();   // qkv, xq (the product before) after this
     __shared__ float qs[DK], ks[DK], vs[32], gb[2];
     __shared__ float nred[2][4];
+    if constexpr (!AB)
+        if (tid == 32) gb[0] = g_in[h], gb[1] = b_in[h];
     // (register arrays indexed by unrolled constants only: a run-time index puts them in local memory)
     {
         const float xc = qkv[c], xv = ty == 0 ? qkv[cv] : 0.0f;
@@ -1178,17 +1183,21 @@ void gdn_mixer(const BlockCtx& c, int il, const float* x, int T, GdnState& st, f
     // one token, no window: the conv, alpha / beta and the delta rule in one launch (sw143)
     // its ssm_out activations go after x's in scratch.q8: x's are still being read by other blocks
     const size_t yq_off = (gemv::q8_1_bytes(w_qkv.cols(), 1) + 255) & ~size_t(255);
-    const bool fused = conv_ab && delta_norm && T == 1 && !win && H % s.ssm_groups == 0 && s.ssm_groups <= 256 && s.ssm_conv <= 4 &&
-                       w_qkv.cols() == 2048 &&
+    // Qwen4 (Q8_0 alpha / beta): computed in the kernel; Flash-Next (BF16): by linear_multi first (sw145)
+    const bool fused_ab = conv_ab && w_qkv.cols() == 2048;
+    const bool fused = (fused_ab || ab_fused) && conv_l2 && delta_norm && T == 1 && !win && H % s.ssm_groups == 0 && s.ssm_groups <= 256 &&
+                       s.ssm_conv <= 4 &&
                        yq_off + gemv::q8_1_bytes(inner, 1) <= c.scratch.q8_bytes && gdn_fused_on();
     void* yq_buf = fused ? static_cast<void*>(static_cast<uint8_t*>(c.scratch.q8) + yq_off) : c.scratch.q8;
+    if (fused && !fused_ab) linear_multi(c, ab, 2, x, T);   // alpha, beta and their gates
     if (fused) {
-        launch_pdl(kPdlGdn, k_gdn_fused<128>, dim3(H, 128 / 32), dim3(32, 8), 0, c.stream, static_cast<const float*>(qkv), st.conv,
+        launch_pdl(kPdlGdn, fused_ab ? k_gdn_fused<128, true> : k_gdn_fused<128, false>, dim3(H, 128 / 32), dim3(32, 8), 0, c.stream, static_cast<const float*>(qkv), st.conv,
                    static_cast<const float*>(c.w.layer(il, "ssm_conv1d.weight").dev), ch, int(s.ssm_conv), float(s.rms_eps),
                    static_cast<const uint8_t*>(ab[0].W->dev), static_cast<const uint8_t*>(ab[1].W->dev), static_cast<const Q81*>(c.scratch.q8),
                    int(w_qkv.cols()), dt_bias, ssm_a, static_cast<const float*>(st.S), st.S, o, int(s.ssm_groups), H, w_norm,
                    static_cast<const float*>(z), float(s.rms_eps), static_cast<Q81*>(yq_buf),
-                   static_cast<const void*>(gdn_prefetch() ? w_out.dev : nullptr), size_t(w_out.bytes));
+                   static_cast<const void*>(gdn_prefetch() ? w_out.dev : nullptr), size_t(w_out.bytes), static_cast<const float*>(alpha),
+                   static_cast<const float*>(beta));
     } else if (conv_ab) {
         const int conv_blocks = (ch + 127) / 128, ab_blocks = (2 * H + 3) / 4;
         launch_pdl(kPdlGdn, k_gdn_conv_ab, dim3(conv_blocks + ab_blocks), dim3(128), 0, c.stream, static_cast<const float*>(qkv), st.conv,
@@ -1202,7 +1211,7 @@ void gdn_mixer(const BlockCtx& c, int il, const float* x, int T, GdnState& st, f
         float* ys2[2] = {beta, alpha};
         linear_shared(c, ws2, ys2, 2, x, T);
     }
-    if (conv_ab) {
+    if (conv_ab || fused) {
     } else if (T > 8) {
         const int bt = conv_l2 ? 128 : 256;
         k_gdn_conv_par<<<dim3((ch + bt - 1) / bt, T), bt, 0, c.stream>>>(qkv, st.conv,

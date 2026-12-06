@@ -1,0 +1,18 @@
+START 13:55:47
+
+== exactness: Flash-Next tokens with and without, KLD (0.008510); Qwen4 tokens (13:55:47)
+Flash-Next tokens: same
+Flash-Next:   KLD mean 0.008510, median 0.001169, p99 0.103467, p99.9 0.282240, max 0.550622
+Qwen4 tokens: same
+
+== Flash-Next decode on/off (2 runs x 6 windows, each order) (13:59:16)
+fn-r1: experiment on 120.86 121.95 122.97 | experiment off 123.94 125.65 127.28 
+fn-r1-swap: experiment on 124.07 125.83 127.54 | experiment off 120.45 121.87 123.42 
+fn-r2: experiment on 119.70 119.07 119.89 | experiment off 120.78 121.85 125.04 
+fn-r2-swap: experiment on 123.81 125.70 127.60 | experiment off 120.77 121.99 122.93 
+
+== Flash-Next MTP spec 2 on/off (6 windows, each order) (14:00:40)
+fn-mtp: experiment on 140.30 134.77 135.91 | experiment off 136.39 150.10 162.45 
+fn-mtp-swap: experiment on 136.24 150.27 162.45 | experiment off 140.78 134.95 136.03 
+ALLDONE 14:01:28
+RESTARTED_LIVE flashrt-server 14:01:28

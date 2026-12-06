@@ -1,0 +1,28 @@
+WARNING: Device-side CUDA Event completion trace is currently enabled.
+         This may increase runtime overhead and the likelihood of false
+         dependencies across CUDA Streams. If you wish to avoid this, please
+         disable the feature with --cuda-event-trace=false.
+WARNING: CPU IP/backtrace sampling not supported, disabling.
+Try the 'nsys status --environment' command to learn more.
+
+WARNING: CPU context switch tracing not supported, disabling.
+Try the 'nsys status --environment' command to learn more.
+
+expert arena registered in 1.6 s
+KV cache: q8_0
+flashrt: the PLE table (26.82 GiB) stays on the SSD: available 24.49 GiB < table + reserve 8.0 GiB
+VRAM before prefill: 12237 MiB free
+prefill chunk: 2048 tokens (auto; estimated 2338 MiB)
+  chunk at      0: 2048 tokens in 0.87 s (2367 tok/s)
+prefill: 2048 tokens in 0.9 s (2366.9 tok/s, chunks of 2048, experts streamed to the GPU)
+VRAM after prefill: 5867 MiB used, 9973 MiB free (chunk buffers 2112 MiB)
+expert cache: 9074 slots (36.9% of experts), filled in 0.3 s from 12219 MiB free
+adaptive cache: decayed LFU, admit 1.00, margin 1.20, swap budget 64, seed scale 0.030 (set up in 0.0 s)
+decode: 64 tokens at depth 2048 in 0.58 s: 109.96 tok/s (fast path, doorbell), swaps 1148, graph launch 32.5 + 831.1 us
+Capture range started in the application.
+Capture range ended in the application.
+Generating '/tmp/nsys-report-cbe2.qdstrm'
+[1/1] [0%                          ] prof-fn.nsys-repProcessing events...
+[1/1] [0%                          ] prof-fn.nsys-rep[1/1] [===23%                      ] prof-fn.nsys-rep[1/1] [=17%                        ] prof-fn.nsys-rep[1/1] [=16%                        ] prof-fn.nsys-rep[1/1] [====27%                     ] prof-fn.nsys-rep[1/1] [=======39%                  ] prof-fn.nsys-rep[1/1] [===========50%              ] prof-fn.nsys-rep[1/1] [============56%             ] prof-fn.nsys-rep[1/1] [========================100%] prof-fn.nsys-rep[1/1] [========================100%] prof-fn.nsys-rep
+Generated:
+	$BENCH/sw145/prof-fn.nsys-rep
