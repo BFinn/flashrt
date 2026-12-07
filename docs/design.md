@@ -84,8 +84,15 @@ Engine to server, while generating:
 {"ev":"error","id":"r1","msg":"..."}
 ```
 
-`features` lists `stop`, `sampling` and `prefix_reuse`, and `mtp` when the engine runs
-speculatively. `finish` is `stop`, `length` or `cancelled`.
+`features` lists `stop`, `sampling`, `prefix_reuse` and `phase_sampling`, and `mtp` when the
+engine runs speculatively.
+
+Phase-aware sampling (`phase_sampling`, 2026-12-08): a `generate` may add `"switch_id":T` and
+`"after":{"temperature":...}` (also `top_k`, `top_p`, `min_p`; an absent one keeps `sampling`'s).
+Once the engine generates token T, every token after it is sampled with `after`. With MTP a verify
+window keeps no token past T, so each token is drawn with its own phase's parameters. The server
+sends T = `</think>` when a chat request carries `answer_temperature` and its prompt opens
+reasoning. `finish` is `stop`, `length` or `cancelled`.
 
 The engine keeps the last conversation's state and reuses the longest matching prompt
 prefix. `reused` reports how many tokens were reused: the whole previous sequence when the prompt
@@ -98,8 +105,8 @@ reader). The server sums these events at `/metrics`.
 
 Requests are checked before anything runs; a bad one gets an `error` event and changes no state.
 The limits: token ids within the vocabulary; `max_new` ≥ 1; `temperature` ≥ 0 (0 is greedy);
-`top_k` 1..64; `top_p` in (0, 1]; `min_p` in [0, 1); `seed` a whole number in 0..2^53.
-A request that fails while running gets an `error` event, and the engine resets to an empty
+`top_k` 1..64; `top_p` in (0, 1]; `min_p` in [0, 1); `seed` a whole number in 0..2^53; the same
+for `after`'s fields, and `switch_id` a token id. A request that fails while running gets an `error` event, and the engine resets to an empty
 sequence, so the next request starts cold. After a failure the process cannot recover from (a
 doorbell timeout, a sticky CUDA error), the `error` message ends with "(fatal: the engine
 exits)", and the engine exits with status 3.

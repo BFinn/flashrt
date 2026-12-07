@@ -56,7 +56,9 @@ the two in step with `design.md`: token ids within the vocabulary, `max_new` ≥
 ≥ 0 (0 is greedy), `top_k` 1..64, `top_p` in (0, 1], `min_p` in [0, 1), `seed` an integer in
 0..2^53. The server side is `chat.rs` `sampling_of`: an absent value takes the server's default
 (its command line), `top_k` 0 means 64 and above 64 is a 400 (never silently capped), and the
-seed is masked to 53 bits.
+seed is masked to 53 bits. `answer_temperature` (flashrt's extension: the temperature after
+`</think>`, sent as the engine's `switch_id` / `after`) must be ≥ 0 and needs the engine's
+`phase_sampling` feature; it is ignored when the prompt does not open reasoning.
 
 ## Invariants the server keeps
 

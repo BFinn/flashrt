@@ -66,6 +66,10 @@ struct GenerateRequest {
     sample::Params sampling;
     uint64_t seed = 0;
     std::vector<int32_t> stop_ids;
+    // Phase-aware sampling: once the token switch_id is generated (the server passes </think> when
+    // the prompt opens reasoning), the tokens after it are sampled with `after`. -1: off.
+    int32_t switch_id = -1;
+    sample::Params after;
     // tests only (engine_smoke.py --faults, FLASHRT_TEST_HOOKS=1):
     int fail_at = 0;                  // throw after the first prefill step (1) or in the first decode step (2)
     bool first_top = false;           // report the first generated position's top logits

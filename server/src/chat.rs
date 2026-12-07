@@ -28,6 +28,9 @@ pub struct ChatRequest {
     pub top_p: Option<f32>,
     pub top_k: Option<u32>,
     pub min_p: Option<f32>,
+    /// Phase-aware sampling (flashrt's extension): the temperature for the answer, the tokens
+    /// after </think>, when the prompt opens reasoning; `temperature` stays the reasoning's.
+    pub answer_temperature: Option<f32>,
     pub seed: Option<u64>,
     pub stop: Vec<String>,
     /// A raw prompt (text completion): no template, and the output is plain text.
@@ -420,6 +423,14 @@ fn write_trace(st: &Arc<AppState>, t: Value) {
 pub async fn start(st: Arc<AppState>, req: ChatRequest) -> Result<(mpsc::Receiver<ChatEvent>, u32)> {
     let raw = req.raw_prompt.is_some();
     let (temperature, top_p, top_k, min_p, seed) = sampling_of(&st, &req)?;
+    if let Some(t) = req.answer_temperature {
+        if !(t.is_finite() && t >= 0.0) {
+            bail!("answer_temperature must be >= 0");
+        }
+        if !st.engine.ready.features.iter().any(|f| f == "phase_sampling") {
+            bail!("answer_temperature: this engine does not support phase-aware sampling");
+        }
+    }
     check_stops(&req.stop)?;
     // rendering and tokenizing a long prompt takes a while: not on an async worker
     let (req, prepared) = tokio::task::spawn_blocking({
@@ -438,6 +449,9 @@ pub async fn start(st: Arc<AppState>, req: ChatRequest) -> Result<(mpsc::Receive
     }
     let room = (ctx - prompt.len() as u64 - 16) as u32;
     let max_new = req.max_tokens.unwrap_or(st.default_max_tokens).min(room).max(1);
+    let thinking = !raw && opens_reasoning(&prompt_text);
+    // the answer's temperature from the token after </think> on (the engine switches there)
+    let answer = if thinking { req.answer_temperature.map(|t| (st.ids.think_end, t)) } else { None };
     let params = GenerateParams {
         prompt: prompt.clone(),
         max_new,
@@ -447,6 +461,7 @@ pub async fn start(st: Arc<AppState>, req: ChatRequest) -> Result<(mpsc::Receive
         min_p,
         seed,
         stop_ids: st.stop_ids.clone(),
+        answer,
     };
     let (id, mut rx) = st.engine.generate(&params).await?;
     // --trace-dir: what was asked, as rendered (trace.rs); the output is added as it is parsed
@@ -457,12 +472,12 @@ pub async fn start(st: Arc<AppState>, req: ChatRequest) -> Result<(mpsc::Receive
                 "messages": req.messages, "tools": req.tools, "template_vars": req.template_vars,
                 "raw_prompt": req.raw_prompt, "max_tokens": req.max_tokens, "stop": req.stop,
             },
-            "sampling": {"temperature": temperature, "top_p": top_p, "top_k": top_k, "min_p": min_p, "seed": seed, "max_new": max_new},
+            "sampling": {"temperature": temperature, "top_p": top_p, "top_k": top_k, "min_p": min_p, "seed": seed, "max_new": max_new,
+                         "answer_temperature": answer.map(|a| a.1)},
             "prompt": {"text": prompt_text, "tokens": prompt.len()},
             "output": {"reasoning": "", "content": "", "tool_calls": [], "unparsed_tool_calls": []},
         })
     });
-    let thinking = !raw && opens_reasoning(&prompt_text);
     let (tx, out) = mpsc::channel(512);
     let n_prompt = prompt.len() as u32;
     let types = tool_param_types(req.tools.as_ref());
@@ -811,6 +826,15 @@ mod tests {
         assert_eq!(t["client_gone"], false);
         assert!(t["ts"].is_string() && t["sampling"]["max_new"].is_u64());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn answer_temperature_needs_the_engines_feature() {
+        let st = fake_state(&format!("{READY}; read line")).await;
+        let mut r = request("x");
+        r.answer_temperature = Some(0.6);
+        let e = start(st, r).await.err().expect("an error");
+        assert!(e.to_string().contains("phase-aware"), "{e}");
     }
 
     #[tokio::test]

@@ -100,6 +100,16 @@ GenerateRequest to_request(const Json& op) {
     r.sampling.top_p = real(sp["top_p"], "top_p", 1.0);
     r.sampling.min_p = real(sp["min_p"], "min_p", 0.0);
     r.seed = uint64_t(whole(sp["seed"], "seed", 0, kSeedMax, 0));
+    if (!op["switch_id"].is_null()) {
+        r.switch_id = int32_t(whole(op["switch_id"], "switch_id", 0, kIdMax, 0));
+        const Json& af = op["after"];
+        if (!af.is_object()) throw std::runtime_error("switch_id needs an object `after` (its sampling)");
+        r.after = r.sampling;
+        r.after.temperature = real(af["temperature"], "after.temperature", r.sampling.temperature);
+        r.after.top_k = int(whole(af["top_k"], "after.top_k", 1, sample::kMaxTopK, r.sampling.top_k));
+        r.after.top_p = real(af["top_p"], "after.top_p", r.sampling.top_p);
+        r.after.min_p = real(af["min_p"], "after.min_p", r.sampling.min_p);
+    }
     for (const Json& t : id_list(op["stop_ids"], "stop_ids")) {
         if (!t.is_number()) throw std::runtime_error("stop_ids must be an array of token ids");
         r.stop_ids.push_back(int32_t(whole(t, "a stop id", 0, kIdMax, 0)));
@@ -182,7 +192,7 @@ int main(int argc, char** argv) {
         return 1;
     }
     Json features = Json::array();
-    features.push("stop").push("sampling").push("prefix_reuse");
+    features.push("stop").push("sampling").push("prefix_reuse").push("phase_sampling");
     if (session->speculative()) features.push("mtp");
     emit(event("ready", "").set("version", "0.1.0").set("arch", session->arch()).set("max_context", session->max_context())
              .set("features", features));

@@ -182,6 +182,7 @@ fn common(req: &Value, r: &mut ChatRequest, completions: bool) -> Result<(), Str
     r.top_p = chat::field_f32(req, "top_p")?;
     r.top_k = chat::field_u32(req, "top_k")?;
     r.min_p = chat::field_f32(req, "min_p")?;
+    r.answer_temperature = chat::field_f32(req, "answer_temperature")?;
     r.seed = chat::field_seed(req, "seed")?;
     r.stop = chat::field_stops(req, "stop")?;
     Ok(())
@@ -197,6 +198,7 @@ pub fn empty_request() -> ChatRequest {
         top_p: None,
         top_k: None,
         min_p: None,
+        answer_temperature: None,
         seed: None,
         stop: vec![],
         raw_prompt: None,

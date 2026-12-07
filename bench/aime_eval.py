@@ -13,6 +13,8 @@ and put your final answer within \\boxed{}." (the prompt Qwen's card uses for it
 evals), thinking on, the card's thinking-mode sampling (temperature 1.0, top_p 0.95, top_k 20,
 min_p 0), --max-tokens (default 32768), one request at a time, sample s with seed s. The answer is
 the last \\boxed{...} of the response's content (the reasoning excluded), compared as an integer.
+--temperature changes the reasoning's temperature; --answer-temperature T sends flashrt-server's
+answer_temperature (phase-aware sampling: T from the token after </think> on).
 A response cut at --max-tokens counts as wrong. A line per (problem, sample) goes to --out; lines
 already there are skipped, so a run resumes.
 --rerun-cut A.jsonl: only the (problem, sample)s that A has cut at max_tokens, again with the same
@@ -100,8 +102,10 @@ def run(a):
                 if (p["id"], s) in done or (only is not None and (p["id"], s) not in only):
                     continue
                 body = {"messages": [{"role": "user", "content": p["question"] + SUFFIX}], "max_tokens": a.max_tokens,
-                        "temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "seed": s + 1,
+                        "temperature": a.temperature, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "seed": s + 1,
                         "chat_template_kwargs": {"enable_thinking": True}}
+                if a.answer_temperature is not None:
+                    body["answer_temperature"] = a.answer_temperature
                 req = urllib.request.Request(a.url + "/v1/chat/completions", data=json.dumps(body).encode(),
                                              headers={"Content-Type": "application/json", **({"Authorization": "Bearer " + key} if key else {})})
                 t = time.time()
@@ -160,6 +164,8 @@ def main():
     ap.add_argument("--out")
     ap.add_argument("--samples", type=int, default=4)
     ap.add_argument("--max-tokens", type=int, default=32768)
+    ap.add_argument("--temperature", type=float, default=1.0)
+    ap.add_argument("--answer-temperature", type=float)
     ap.add_argument("--score", nargs="+")
     ap.add_argument("--rerun-cut")
     a = ap.parse_args()

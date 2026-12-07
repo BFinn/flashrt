@@ -342,8 +342,8 @@ struct Session::Impl {
 
     // Sampled drafts (temperature > 0; FLASHRT_ARGMAX_DRAFTS=1: argmax drafts): the verify rows
     // through speculative sampling with the head's q; a = the drafts kept (sw85)
-    std::vector<int32_t> spec_pick(const float* lg, int R, int64_t pos0, const GenerateRequest& r, int& a) {
-        sample::spec_verify(lg, R, s.n_vocab, r.sampling, r.seed, pos0, mtp->drafts_dev(), mtp->q_ids(), mtp->q_p(), mtp->q_n(), tok_dev,
+    std::vector<int32_t> spec_pick(const float* lg, int R, int64_t pos0, const sample::Params& sp, uint64_t seed, int& a) {
+        sample::spec_verify(lg, R, s.n_vocab, sp, seed, pos0, mtp->drafts_dev(), mtp->q_ids(), mtp->q_p(), mtp->q_n(), tok_dev,
                             fwd->stream());
         ck(cudaMemcpyAsync(tok_host, tok_dev, size_t(2 * R) * 4, cudaMemcpyDeviceToHost, fwd->stream()), "tokens");
         ck(cudaStreamSynchronize(fwd->stream()), "sample");
@@ -352,8 +352,8 @@ struct Session::Impl {
         return std::vector<int32_t>(tok_host, tok_host + a + 1);
     }
 
-    std::vector<int32_t> pick(const float* lg, int R, int64_t pos0, const GenerateRequest& r) {
-        sample::sample_rows(lg, R, s.n_vocab, r.sampling, r.seed, pos0, tok_dev, fwd->stream());
+    std::vector<int32_t> pick(const float* lg, int R, int64_t pos0, const sample::Params& sp, uint64_t seed) {
+        sample::sample_rows(lg, R, s.n_vocab, sp, seed, pos0, tok_dev, fwd->stream());
         ck(cudaMemcpyAsync(tok_host, tok_dev, size_t(R) * 4, cudaMemcpyDeviceToHost, fwd->stream()), "tokens");
         ck(cudaStreamSynchronize(fwd->stream()), "sample");
         return std::vector<int32_t>(tok_host, tok_host + R);
@@ -549,7 +549,12 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
     const long hits0 = m.host.hits, misses0 = m.host.misses + m.host.gpu_misses;
     const double cpu0 = m.host.cpu_s;
     auto is_stop = [&](int32_t t) { return std::find(r.stop_ids.begin(), r.stop_ids.end(), t) != r.stop_ids.end(); };
-    int32_t y = m.pick(m.logits, 1, n, r)[0];   // the pending token: sampled, not yet run
+    // phase-aware sampling (r.switch_id): sp is the sampling in force; it becomes r.after once the
+    // switch token is emitted. A verify window keeps no token past it, so every token is drawn
+    // with the parameters of its phase.
+    sample::Params sp = r.sampling;
+    bool switched = r.switch_id < 0;
+    int32_t y = m.pick(m.logits, 1, n, sp, r.seed)[0];   // the pending token: sampled, not yet run
     bool done = false;
     auto emit = [&](int32_t t) {
         if (is_stop(t)) {
@@ -570,8 +575,16 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
         const char* e = std::getenv("FLASHRT_ARGMAX_DRAFTS");
         return e && e[0] == '1';
     }();
-    const bool sampled = K > 0 && r.sampling.temperature > 0.0f && !argmax_drafts;
-    if (K > 0) m.mtp->set_draft_sampling(sampled ? r.sampling : sample::Params{0.0f}, r.seed);
+    bool sampled = K > 0 && sp.temperature > 0.0f && !argmax_drafts;
+    if (K > 0) m.mtp->set_draft_sampling(sampled ? sp : sample::Params{0.0f}, r.seed);
+    auto maybe_switch = [&](int32_t t) {
+        if (switched || t != r.switch_id) return;
+        switched = true;
+        sp = r.after;
+        sampled = K > 0 && sp.temperature > 0.0f && !argmax_drafts;
+        if (K > 0) m.mtp->set_draft_sampling(sampled ? sp : sample::Params{0.0f}, r.seed);
+    };
+    maybe_switch(y);
     std::vector<int32_t> seqw;
     while (!done) {
         if (cancel.load()) {
@@ -589,8 +602,9 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
             m.fwd->forward(seqw.data(), 1, 0, m.logits);
             if (r.fail_at == 2) throw std::runtime_error("injected fault in a decode step");
             m.seq.push_back(y);
-            y = m.pick(m.logits, 1, p + 1, r)[0];
+            y = m.pick(m.logits, 1, p + 1, sp, r.seed)[0];
             emit(y);
+            maybe_switch(y);
             continue;
         }
         // draft: the pending head rows, then the chain
@@ -602,11 +616,17 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
         if (r.fail_at == 2) throw std::runtime_error("injected fault in a verify window");
         int a = 0;
         std::vector<int32_t> ys;
-        if (sampled) ys = m.spec_pick(m.logits_win, K + 1, p + 1, r, a);
+        if (sampled) ys = m.spec_pick(m.logits_win, K + 1, p + 1, sp, r.seed, a);
         else {
-            ys = m.pick(m.logits_win, K + 1, p + 1, r);
+            ys = m.pick(m.logits_win, K + 1, p + 1, sp, r.seed);
             while (a < K && ys[a] == d[a]) ++a;
         }
+        if (!switched)   // keep nothing after the switch token: the rest was drawn in the old phase
+            for (int j = 0; j < a; ++j)
+                if (ys[j] == r.switch_id) {
+                    a = j;
+                    break;
+                }
         m.fwd->commit(a + 1);
         ck(cudaMemcpyAsync(m.h_buf, m.fwd->streams(), size_t(a + 1) * m.hrow * 4, cudaMemcpyDeviceToDevice, m.fwd->stream()), "h");
         m.seq.insert(m.seq.end(), seqw.begin() + p, seqw.begin() + p + a + 1);
@@ -616,6 +636,7 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
         for (int j = 0; j <= a && !done; ++j) {
             y = ys[j];
             emit(y);
+            maybe_switch(y);
         }
     }
     // leave the head caught up on everything the target processed (for a continuing request)

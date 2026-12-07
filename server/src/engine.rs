@@ -62,6 +62,8 @@ pub struct GenerateParams {
     pub min_p: f32,
     pub seed: u64,
     pub stop_ids: Vec<u32>,
+    /// Phase-aware sampling: (switch token, temperature after it).
+    pub answer: Option<(u32, f32)>,
 }
 
 impl Engine {
@@ -193,11 +195,15 @@ impl Engine {
             }
             routes.insert(id.clone(), tx);
         }
-        let op = json!({
+        let mut op = json!({
             "op": "generate", "id": id, "prompt": p.prompt, "max_new": p.max_new,
             "sampling": {"temperature": p.temperature, "top_p": p.top_p, "top_k": p.top_k, "min_p": p.min_p, "seed": p.seed},
             "stop_ids": p.stop_ids,
         });
+        if let Some((switch_id, t)) = p.answer {
+            op["switch_id"] = json!(switch_id);
+            op["after"] = json!({"temperature": t});
+        }
         if let Err(e) = self.send(&op).await {
             self.routes.lock().unwrap().remove(&id);
             return Err(e);
@@ -225,7 +231,7 @@ mod tests {
     const READY: &str = r#"{"ev":"ready","version":"0","arch":"test","max_context":64,"features":[]}"#;
 
     fn params() -> GenerateParams {
-        GenerateParams { prompt: vec![1, 2], max_new: 4, temperature: 0.0, top_p: 1.0, top_k: 20, min_p: 0.0, seed: 1, stop_ids: vec![] }
+        GenerateParams { prompt: vec![1, 2], max_new: 4, temperature: 0.0, top_p: 1.0, top_k: 20, min_p: 0.0, seed: 1, stop_ids: vec![], answer: None }
     }
 
     #[tokio::test]
