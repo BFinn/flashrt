@@ -79,6 +79,41 @@ These are llama.cpp with every routed expert on the CPU, which is what fits in 1
 files. Upstream llama.cpp's CPU Q2_0 path is slow (11.8 tok/s, below the larger IQ4_XS); for a
 tuned llama.cpp baseline on this box see `bench/README.md` (33.4 tok/s at 1K, stock).
 
+## Qwen4-35B-A3B on the same suites (2026-12-07, `q4-suite.sh`, `logs/q4-*`)
+
+The same harnesses, settings, seeds and AIME budget (131,072 from the start), on Qwen4-35B-A3B
+(Unsloth UD-IQ4_XS) through the same deployed flashrt build, MTP spec 2. The smaller model fits
+better: 68.5% of its experts in VRAM, against 34-37% for Flash-Next. Paired against the flashrt
+Flash-Next Q2_0 arm above (McNemar exact):
+
+| | Qwen4-35B-A3B IQ4_XS | Flash-Next Q2_0 | one only (Qwen4 / FN) | p |
+|---|---:|---:|---:|---:|
+| **AIME 2025** avg@4 | 94.17 (113/120), pass@4 30/30 | 95.83 (115/120), pass@4 29/30 | 5 / 7 | 0.77 |
+| **HumanEval+** | 89.6 (147) | 93.9 (154) | 3 / 10 | 0.09 |
+| HumanEval base | 92.7 (152) | 97.0 (159) | 2 / 9 | 0.07 |
+| **MBPP+** | 75.4 (285) | 77.5 (293) | 17 / 25 | 0.28 |
+| **GSM8K** (500) | 96.6 (483) | 96.8 (484) | 9 / 10 | 1.0 |
+| **BFCL** (536) | 69.6 (373) | 65.3 (350) | 85 / 62 | 0.07 |
+
+- **No difference is significant at 5%.** Flash-Next at 2 bits leans ahead on code (HumanEval+
+  +4.3 points, p 0.09), Qwen4 at 4 bits on function calling (+4.3, p 0.07). AIME and GSM8K are even.
+- **BFCL by category** (`logs/q4-bfcl.out`): Qwen4 makes the parallel calls Q2_0 drops (parallel
+  55.0 against 36.7) and declines when no tool fits (irrelevance 85.0 against 36.7, 29 / 0), but is
+  behind on the live single and multiple-tool items (live_simple 71.7 against 85.0, live_multiple
+  60.0 against 76.7). Flash-Next IQ4_XS (78.7) is ahead of both.
+- **AIME:** Qwen4 finishes every sample (mean 12.3K tokens, max 127K); Flash-Next averaged 25K and
+  never finished I-14. Of Qwen4's 7 misses, 5 are wrong answers spread over 5 problems and 2 have no
+  integer in the box: I-13 sample 3 boxed 562/3 (gold 204), and II-14 sample 2 boxed `n=104` (the
+  right number, counted wrong by the scorer's strict integer match, the same rule for every arm).
+
+Speed in the same runs:
+
+| | Qwen4-35B-A3B | Flash-Next Q2_0 |
+|---|---:|---:|
+| AIME tok/s over whole requests | **243.6** (1.47M tokens in 1.68 h) | 139.4 (3.0M in 6.0 h) |
+| HumanEval+ / MBPP+ / BFCL seconds per item | **1.79 / 1.28 / 1.29** | 2.85 / 1.57 / 1.96 |
+| Decode tok/s, median (HumanEval+ / MBPP+ / BFCL) | **264 / 257 / 204** | 152 / 162 / 124 |
+
 ## Not run
 
 - GPQA-Diamond (needs a Hugging Face token for the gated set), LiveCodeBench v6 (`lcb_eval.py` is
@@ -88,6 +123,6 @@ tuned llama.cpp baseline on this box see `bench/README.md` (33.4 tok/s at 1K, st
 ## Files
 
 `flashrt-suite.sh`, `ref-suite.sh`, `q2-ref.sh` (`logs/q2-ref-fail1.out`: its first start, missing
-`LLAMA_CPP`), `aime-long.sh`; harnesses in `bench/` (`aime_eval.py`, `evalplus_eval.py`,
+`LLAMA_CPP`), `aime-long.sh`, `q4-suite.sh`; harnesses in `bench/` (`aime_eval.py`, `evalplus_eval.py`,
 `gsm8k_eval.py`, `bfcl_eval.py`, `lcb_eval.py`). `logs/`: every response (`*.jsonl`), run logs,
 `evalplus-compare.out`, `ref-ppl.log`, `flashrt-kld-vs-iq4xs.log`, `q2llama-kld-vs-iq4xs.log`.

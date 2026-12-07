@@ -1,0 +1,12 @@
+q4 simple_python: 50/60 right this run, 1.0 s per item
+q4 multiple: 52/60 right this run, 1.1 s per item
+q4 parallel: 33/60 right this run, 1.6 s per item
+q4 parallel_multiple: 37/60 right this run, 1.7 s per item
+q4 irrelevance: 51/60 right this run, 1.5 s per item
+q4 live_simple: 43/60 right this run, 1.0 s per item
+q4 live_multiple: 36/60 right this run, 1.1 s per item
+q4 live_parallel: 10/16 right this run, 1.2 s per item
+q4 live_parallel_multiple: 9/24 right this run, 1.3 s per item
+q4 live_irrelevance: 41/60 right this run, 1.3 s per item
+q4 live_relevance: 11/16 right this run, 1.3 s per item
+q4: done
