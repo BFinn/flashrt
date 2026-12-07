@@ -1,0 +1,51 @@
+0.00.797.468 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+0.24.850.742 I cmn          init: llama threadpool init, n_threads = 12
+0.24.851.563 I 
+0.24.851.645 I system_info: n_threads = 12 (n_threads_batch = 12) / 24 | CUDA : ARCHS = 1200 | USE_GRAPHS = 1 | BLACKWELL_NATIVE_FP4 = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VBMI = 1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.25.410.439 I kl_divergence: computing over 2 chunks, n_ctx=8192, batch_size=512, n_seq=1
+1.03.706.175 I kl_divergence: 38.30 seconds per pass - ETA 1.27 minutes
+
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+   1       2.7889 ±    0.0880       0.22381 ±    0.02255       0.58465 ±    0.01871    27.137 ±  0.530 %    78.730 ±  0.640 %
+   2       2.5246 ±    0.0509       0.21385 ±    0.01430       0.51233 ±    0.01170    26.580 ±  0.367 %    80.085 ±  0.441 %
+
+====== Perplexity statistics ======
+Mean PPL(Q)                   :   2.524646 ±   0.050925
+Mean PPL(base)                :   2.038570 ±   0.037350
+Cor(ln(PPL(Q)), ln(PPL(base))):  72.80%
+Mean ln(PPL(Q)/PPL(base))     :   0.213852 ±   0.014299
+Mean PPL(Q)/PPL(base)         :   1.238439 ±   0.017708
+Mean PPL(Q)-PPL(base)         :   0.486075 ±   0.034913
+
+====== KL divergence statistics ======
+Mean    KLD:   0.512331 ±   0.011695
+Maximum KLD:  17.498827
+99.9%   KLD:   8.818343
+99.0%   KLD:   5.156451
+95.0%   KLD:   2.502652
+90.0%   KLD:   1.532623
+Median  KLD:   0.080313
+10.0%   KLD:   0.000684
+ 5.0%   KLD:   0.000184
+ 1.0%   KLD:   0.000013
+ 0.1%   KLD:   0.000000
+Minimum KLD:  -0.000003
+
+====== Token probability statistics ======
+Mean    Δp: -6.755 ± 0.284 %
+Maximum Δp: 99.165%
+99.9%   Δp: 95.034%
+99.0%   Δp: 62.737%
+95.0%   Δp: 24.308%
+90.0%   Δp:  9.350%
+75.0%   Δp:  0.487%
+Median  Δp: -0.071%
+25.0%   Δp: -8.434%
+10.0%   Δp: -40.108%
+ 5.0%   Δp: -65.779%
+ 1.0%   Δp: -93.134%
+ 0.1%   Δp: -99.480%
+Minimum Δp: -99.911%
+RMS Δp    : 26.580 ± 0.367 %
+Same top p: 80.085 ± 0.441 %
+

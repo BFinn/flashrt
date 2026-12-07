@@ -1,0 +1,17 @@
+ref-humaneval 10/164: 11.4 s per task
+ref-humaneval 20/164: 10.0 s per task
+ref-humaneval 30/164: 9.5 s per task
+ref-humaneval 40/164: 10.1 s per task
+ref-humaneval 50/164: 10.1 s per task
+ref-humaneval 60/164: 9.7 s per task
+ref-humaneval 70/164: 9.9 s per task
+ref-humaneval 80/164: 10.6 s per task
+ref-humaneval 90/164: 10.9 s per task
+ref-humaneval 100/164: 11.1 s per task
+ref-humaneval 110/164: 11.4 s per task
+ref-humaneval 120/164: 11.9 s per task
+ref-humaneval 130/164: 12.6 s per task
+ref-humaneval 140/164: 13.0 s per task
+ref-humaneval 150/164: 13.2 s per task
+ref-humaneval 160/164: 13.2 s per task
+ref-humaneval: done, 164 tasks this run

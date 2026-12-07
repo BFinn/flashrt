@@ -1,0 +1,12 @@
+q2llama simple_python: 58/60 right this run, 9.6 s per item
+q2llama multiple: 56/60 right this run, 10.3 s per item
+q2llama parallel: 23/60 right this run, 12.6 s per item
+q2llama parallel_multiple: 37/60 right this run, 16.5 s per item
+q2llama irrelevance: 24/60 right this run, 11.0 s per item
+q2llama live_simple: 51/60 right this run, 8.2 s per item
+q2llama live_multiple: 42/60 right this run, 11.7 s per item
+q2llama live_parallel: 9/16 right this run, 11.3 s per item
+q2llama live_parallel_multiple: 11/24 right this run, 14.0 s per item
+q2llama live_irrelevance: 30/60 right this run, 11.0 s per item
+q2llama live_relevance: 12/16 right this run, 13.4 s per item
+q2llama: done

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """GSM8K through an OpenAI-compatible chat endpoint, for comparing engines on the same model.
 
-  gsm8k_eval.py --url http://127.0.0.1:8090 --data test.jsonl --n 500 --out flashrt.jsonl
+  gsm8k_eval.py --url http://127.0.0.1:8090 --data test.jsonl --n 500 --out flashrt.jsonl [--api-key-file F]
   gsm8k_eval.py --compare A.jsonl B.jsonl
 
 Each item is one chat request: greedy (temperature 0), thinking off (chat_template_kwargs
@@ -50,8 +50,11 @@ def gold(answer):
 
 def post(url, body, timeout):
     r = urllib.request.Request(url + "/v1/chat/completions", data=json.dumps(body).encode(),
-                               headers={"Content-Type": "application/json"})
+                               headers={"Content-Type": "application/json", **({"Authorization": "Bearer " + KEY} if KEY else {})})
     return json.load(urllib.request.urlopen(r, timeout=timeout))
+
+
+KEY = None   # --api-key-file: read from a file, so the key stays off the command line
 
 
 def run(a):
@@ -144,7 +147,11 @@ def main():
     ap.add_argument("--max-tokens", type=int, default=1024)
     ap.add_argument("--timeout", type=float, default=600)
     ap.add_argument("--compare", nargs=2)
+    ap.add_argument("--api-key-file")
     a = ap.parse_args()
+    global KEY
+    if a.api_key_file:
+        KEY = open(a.api_key_file).read().strip()
     if a.compare:
         compare(*a.compare)
     else:

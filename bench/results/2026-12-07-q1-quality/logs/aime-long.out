@@ -1,0 +1,39 @@
+START 00:34:34
+aime2025-I-13 s0: right (got 204, gold 204), 50109 tokens in 361 s, finish stop
+aime2025-I-14 s0: wrong (got None, gold 60), 131072 tokens in 906 s, finish length
+aime2025-I-15 s0: right (got 735, gold 735), 85001 tokens in 595 s, finish stop
+aime2025-II-5 s0: right (got 336, gold 336), 51446 tokens in 376 s, finish stop
+aime2025-II-13 s0: right (got 248, gold 248), 72580 tokens in 521 s, finish stop
+aime2025-II-14 s0: right (got 104, gold 104), 49576 tokens in 381 s, finish stop
+aime2025-II-15 s0: right (got 240, gold 240), 57997 tokens in 407 s, finish stop
+aime2025-I-13 s1: right (got 204, gold 204), 46341 tokens in 345 s, finish stop
+aime2025-I-14 s1: wrong (got None, gold 60), 131072 tokens in 975 s, finish length
+aime2025-I-15 s1: right (got 735, gold 735), 124615 tokens in 935 s, finish stop
+aime2025-II-5 s1: right (got 336, gold 336), 47104 tokens in 358 s, finish stop
+aime2025-II-13 s1: right (got 248, gold 248), 54581 tokens in 370 s, finish stop
+aime2025-II-14 s1: right (got 104, gold 104), 30193 tokens in 219 s, finish stop
+aime2025-II-15 s1: right (got 240, gold 240), 32980 tokens in 235 s, finish stop
+aime2025-I-9 s2: right (got 62, gold 62), 29984 tokens in 208 s, finish stop
+aime2025-I-13 s2: right (got 204, gold 204), 47336 tokens in 353 s, finish stop
+aime2025-I-14 s2: wrong (got None, gold 60), 131072 tokens in 931 s, finish length
+aime2025-I-15 s2: right (got 735, gold 735), 77324 tokens in 559 s, finish stop
+aime2025-II-5 s2: right (got 336, gold 336), 35184 tokens in 247 s, finish stop
+aime2025-II-8 s2: right (got 610, gold 610), 23960 tokens in 163 s, finish stop
+aime2025-II-13 s2: right (got 248, gold 248), 37484 tokens in 259 s, finish stop
+aime2025-II-14 s2: right (got 104, gold 104), 44549 tokens in 330 s, finish stop
+aime2025-II-15 s2: right (got 240, gold 240), 32668 tokens in 236 s, finish stop
+aime2025-I-10 s3: right (got 81, gold 81), 33970 tokens in 232 s, finish stop
+aime2025-I-12 s3: right (got 510, gold 510), 31543 tokens in 235 s, finish stop
+aime2025-I-14 s3: wrong (got None, gold 60), 131072 tokens in 903 s, finish length
+aime2025-I-15 s3: right (got 735, gold 735), 87065 tokens in 629 s, finish stop
+aime2025-II-5 s3: right (got 336, gold 336), 21802 tokens in 155 s, finish stop
+aime2025-II-13 s3: right (got 248, gold 248), 63562 tokens in 450 s, finish stop
+aime2025-II-14 s3: right (got 104, gold 104), 37412 tokens in 277 s, finish stop
+aime2025-II-15 s3: right (got 240, gold 240), 55627 tokens in 391 s, finish stop
+aime-flashrt.jsonl + aime-flashrt-128k.jsonl: 30 problems x 4 samples
+  avg@4 95.83%  (115/120), pass@4 29/30
+  completion tokens: mean 25023, max 131072; cut at max_tokens: 4
+  3002791 tokens in 5.99 h: 139.4 tok/s over whole requests
+  aime2025-I-3: 3/4 (gold 16, got [16, 16, 292, 16])
+  aime2025-I-14: 0/4 (gold 60, got [None, None, None, None])
+ALLDONE 04:20:15

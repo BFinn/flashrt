@@ -1,0 +1,12 @@
+flashrt simple_python: 53/60 right this run, 2.0 s per item
+flashrt multiple: 56/60 right this run, 1.9 s per item
+flashrt parallel: 22/60 right this run, 2.3 s per item
+flashrt parallel_multiple: 35/60 right this run, 2.4 s per item
+flashrt irrelevance: 22/60 right this run, 2.2 s per item
+flashrt live_simple: 51/60 right this run, 1.5 s per item
+flashrt live_multiple: 46/60 right this run, 1.7 s per item
+flashrt live_parallel: 9/16 right this run, 1.9 s per item
+flashrt live_parallel_multiple: 12/24 right this run, 2.0 s per item
+flashrt live_irrelevance: 31/60 right this run, 1.7 s per item
+flashrt live_relevance: 13/16 right this run, 1.9 s per item
+flashrt: done

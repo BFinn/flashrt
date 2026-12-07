@@ -1,0 +1,12 @@
+ref simple_python: 54/60 right this run, 7.6 s per item
+ref multiple: 55/60 right this run, 9.5 s per item
+ref parallel: 46/60 right this run, 13.4 s per item
+ref parallel_multiple: 51/60 right this run, 15.4 s per item
+ref irrelevance: 46/60 right this run, 11.5 s per item
+ref live_simple: 46/60 right this run, 7.3 s per item
+ref live_multiple: 43/60 right this run, 12.3 s per item
+ref live_parallel: 12/16 right this run, 9.4 s per item
+ref live_parallel_multiple: 12/24 right this run, 13.7 s per item
+ref live_irrelevance: 44/60 right this run, 11.8 s per item
+ref live_relevance: 13/16 right this run, 13.2 s per item
+ref: done

@@ -1,0 +1,14 @@
+START 19:13:12
+pass@1:	0.939
+flashrt-humaneval.jsonl: base 159/164 = 97.0%, plus 154/164 = 93.9%
+pass@1:	0.775
+flashrt-mbpp.jsonl: base 343/378 = 90.7%, plus 293/378 = 77.5%
+evalplus done 19:31:42
+flashrt 475/500: 459/475 right this run, 3.3 s per item
+flashrt 500/500: 484/500 right this run, 3.3 s per item
+flashrt: done, 484/500 right this run
+gsm8k done 19:58:58
+flashrt live_irrelevance: 31/60 right this run, 1.7 s per item
+flashrt live_relevance: 13/16 right this run, 1.9 s per item
+flashrt: done
+ALLDONE 20:16:27

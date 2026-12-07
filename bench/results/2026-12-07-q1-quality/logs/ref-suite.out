@@ -1,0 +1,24 @@
+START 20:16:58
+
+== IQ4_XS perplexity and KLD base (llama.cpp, f16 KV) (20:16:58)
+3.02.015.153 I Final estimate: PPL = 2.0386 +/- 0.03735
+
+== flashrt Q2_0 against the IQ4_XS base (20:20:02)
+chunk 0 pos  5120: 1024 scored, mean KLD 0.50679, same top 83.59%, 119.5 tok/s
+chunk 0 pos  6144: 2048 scored, mean KLD 0.59733, same top 82.32%, 116.1 tok/s
+chunk 0 pos  7168: 3072 scored, mean KLD 0.63562, same top 79.88%, 113.0 tok/s
+chunk 0 pos  8191: 4095 scored, mean KLD 0.57798, same top 79.07%, 110.3 tok/s
+chunk 1 pos  5120: 5119 scored, mean KLD 0.55359, same top 79.78%, 116.5 tok/s
+chunk 1 pos  6144: 6143 scored, mean KLD 0.52140, same top 80.84%, 115.1 tok/s
+
+== llama-server IQ4_XS (20:22:41)
+pass@1:	0.957
+ref-humaneval.jsonl: base 161/164 = 98.2%, plus 157/164 = 95.7%
+pass@1:	0.796
+ref-mbpp.jsonl: base 353/378 = 93.4%, plus 301/378 = 79.6%
+ref 200/200: 194/200 right this run, 17.4 s per item
+ref: done, 194/200 right this run
+ref live_relevance: 13/16 right this run, 13.2 s per item
+ref: done
+ALLDONE 00:33:46
+RESTARTED_LIVE flashrt-server 00:33:46

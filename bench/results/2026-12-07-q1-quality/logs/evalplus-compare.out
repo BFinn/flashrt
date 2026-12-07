@@ -1,0 +1,10 @@
+flashrt-humaneval.jsonl: base 159/164 = 97.0% (93.1-98.7); plus 154/164 = 93.9% (89.1-96.7); 1 cut at max tokens; mean 254 tokens
+ref-humaneval.jsonl: base 161/164 = 98.2% (94.8-99.4); plus 157/164 = 95.7% (91.5-97.9); 0 cut at max tokens; mean 264 tokens
+paired on plus tests over 164: both 152, first only 2, second only 5, neither 5; McNemar exact p = 0.453
+first only: HumanEval/140 HumanEval/151
+second only: HumanEval/116 HumanEval/124 HumanEval/163 HumanEval/22 HumanEval/76
+flashrt-mbpp.jsonl: base 343/378 = 90.7% (87.4-93.3); plus 293/378 = 77.5% (73.0-81.4); 2 cut at max tokens; mean 144 tokens
+ref-mbpp.jsonl: base 353/378 = 93.4% (90.4-95.5); plus 301/378 = 79.6% (75.3-83.4); 2 cut at max tokens; mean 176 tokens
+paired on plus tests over 378: both 287, first only 6, second only 14, neither 71; McNemar exact p = 0.115
+first only: Mbpp/161 Mbpp/459 Mbpp/473 Mbpp/580 Mbpp/602 Mbpp/722
+second only: Mbpp/123 Mbpp/126 Mbpp/20 Mbpp/239 Mbpp/576 Mbpp/581 Mbpp/608 Mbpp/611 Mbpp/631 Mbpp/638 Mbpp/67 Mbpp/71 Mbpp/754 Mbpp/77
