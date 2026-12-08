@@ -1,0 +1,7 @@
+0.00.359.227 E llama_model_load: error loading model: error loading model vocabulary: unknown pre-tokenizer type: 'qwen4'
+0.00.359.244 E llama_model_load_from_file_impl: failed to load model
+0.00.359.758 E common_fit_params: encountered an error while trying to fit params to free device memory: failed to load model
+0.00.470.841 E llama_model_load: error loading model: error loading model vocabulary: unknown pre-tokenizer type: 'qwen4'
+0.00.470.846 E llama_model_load_from_file_impl: failed to load model
+0.00.470.851 E cmn  common_init_: failed to load model '$MODELS/qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf'
+0.00.470.857 E llama_perplexity: unable to load model

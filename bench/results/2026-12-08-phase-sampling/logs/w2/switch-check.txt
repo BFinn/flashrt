@@ -1,0 +1,13 @@
+greedy: 643 tokens, finish stop, reasoning 2305 chars, answer '**Winter Watch** /  / The tower wears the season like a coat of salt, ...'
+PASS 1 greedy is deterministic
+PASS 1 greedy finished with an answer
+PASS 2 answer_temperature 0 = greedy
+PASS 3 seed 1: reasoning as greedy: answer '**Winter Light** /  / The tower wears the winter like a coat of salt, ...'
+PASS 3 seed 2: reasoning as greedy: answer "**The Keeper's Winter** /  / The tower wears the season like a coat of..."
+PASS 3 seed 3: reasoning as greedy: answer '**Winter Light** /  / The tower wears the season like a coat of salt, ...'
+PASS 3 seed 4: reasoning as greedy: answer '**Winter Watch** /  / The tower wears the winter like a coat of salt, ...'
+PASS 3 the answer is sampled (differs from greedy for some seed): 4 of 4 differ
+PASS 4 temperature 1.0 seed 1: reasoning the same with answer_temperature 0: 1024 / 1024 tokens; answers equal
+PASS 4 temperature 1.0 seed 2: reasoning the same with answer_temperature 0: 965 / 965 tokens; answers equal
+PASS 5 thinking off: answer_temperature ignored
+ALL PASS

@@ -1,0 +1,57 @@
+START 23:29:32
+
+== Qwen4 IQ4_XS wikitext-2 perplexity (llama.cpp, 8,192-token chunks, 2 chunks; q1's protocol) (23:29:32)
+
+== GPU ctest and engine smoke (the phase-sampling build) (23:29:32)
+gpu    =  59.02 sec*proc (14 tests)
+
+Total Test time (real) =  66.56 sec
+engine_smoke rc=0
+engine_smoke mtp rc=0
+
+== flashrt-server (phase-sampling build), Qwen4 MTP spec 2 (MemoryMax=56G) (23:31:04)
+Running as unit: fr-server-ps.service; invocation ID: 68841abaa5e14ff9b48f9270ae9df3ce
+server ready=1 after 8 s
+server_smoke rc=0
+all checks passed
+greedy: 643 tokens, finish stop, reasoning 2305 chars, answer '**Winter Watch** /  / The tower wears the season like a coat of salt, ...'
+PASS 1 greedy is deterministic
+PASS 1 greedy finished with an answer
+PASS 2 answer_temperature 0 = greedy
+PASS 3 seed 1: reasoning as greedy: answer '**Winter Light** /  / The tower wears the winter like a coat of salt, ...'
+PASS 3 seed 2: reasoning as greedy: answer "**The Keeper's Winter** /  / The tower wears the season like a coat of..."
+PASS 3 seed 3: reasoning as greedy: answer '**Winter Light** /  / The tower wears the season like a coat of salt, ...'
+PASS 3 seed 4: reasoning as greedy: answer '**Winter Watch** /  / The tower wears the winter like a coat of salt, ...'
+PASS 3 the answer is sampled (differs from greedy for some seed): 4 of 4 differ
+PASS 4 temperature 1.0 seed 1: reasoning the same with answer_temperature 0: 1024 / 1024 tokens; answers equal
+PASS 4 temperature 1.0 seed 2: reasoning the same with answer_temperature 0: 965 / 965 tokens; answers equal
+PASS 5 thinking off: answer_temperature ignored
+6 aime2025-I-1 seed 1 against the deployed build: content identical, tokens 595 / 595, reasoning chars 335 / 335
+6 aime2025-I-2 seed 1 against the deployed build: content identical, tokens 12836 / 12836, reasoning chars 25805 / 25805
+ALL PASS
+
+== AIME 2025, reasoning 0.9, answer 0.9, 131,072-token budget (23:32:46)
+q4-aime-t09.jsonl: 30 problems x 4 samples
+  avg@4 91.67%  (110/120), pass@4 30/30
+  completion tokens: mean 11749, max 131072; cut at max_tokens: 2
+  1409867 tokens in 1.60 h: 244.5 tok/s over whole requests
+  aime2025-I-7: 3/4 (gold 821, got [821, 716, 821, 821])
+  aime2025-I-15: 2/4 (gold 735, got [735, None, 735, None])
+  aime2025-II-4: 3/4 (gold 106, got [106, 106, 317, 106])
+  aime2025-II-8: 1/4 (gold 610, got [390, 800, 610, 390])
+  aime2025-II-9: 2/4 (gold 149, got [149, 159, 150, 149])
+  aime2025-II-14: 3/4 (gold 104, got [104, 104, None, 104])
+
+== AIME 2025, reasoning 0.9, answer 0.6, 131,072-token budget (01:08:51)
+q4-aime-t09a06.jsonl: 30 problems x 4 samples
+  avg@4 92.50%  (111/120), pass@4 30/30
+  completion tokens: mean 11741, max 131072; cut at max_tokens: 2
+  1408872 tokens in 1.60 h: 244.7 tok/s over whole requests
+  aime2025-I-7: 3/4 (gold 821, got [821, 716, 821, 821])
+  aime2025-I-8: 3/4 (gold 77, got [77, 69, 77, 77])
+  aime2025-I-15: 2/4 (gold 735, got [735, None, 735, None])
+  aime2025-II-4: 3/4 (gold 106, got [106, 106, 317, 106])
+  aime2025-II-8: 1/4 (gold 610, got [390, 800, 610, 390])
+  aime2025-II-9: 3/4 (gold 149, got [149, 149, 150, 149])
+ALLDONE 02:44:48
+RESTARTED_LIVE flashrt-server 02:44:51

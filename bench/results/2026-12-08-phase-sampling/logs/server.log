@@ -1,0 +1,324 @@
+flashrt: GPU weights loaded in 0.6 s
+flashrt: experts read into the host arena and registered in 3.4 s
+flashrt: forward pass set up in 0.6 s
+flashrt: MTP head loaded in 0.3 s
+flashrt: 8 prefill checkpoints of 63.2 MiB in host RAM
+flashrt: buffers and checkpoints allocated in 0.2 s
+flashrt: expert cache and miss server set up in 0.0 s
+flashrt: qwen4exp, 40 layers, expert cache 7014 slots (68.5%), MTP drafts 2 per round
+2026-12-07T21:31:10.002580Z  INFO flashrt_server::engine: engine ready version=0.1.0 arch=qwen4exp max_context=139264 features=["stop", "sampling", "prefix_reuse", "mtp"]
+2026-12-07T21:31:10.002699Z  INFO flashrt_server: listening on 127.0.0.1:8090
+2026-12-07T21:31:12.732336Z  INFO flashrt_server::chat: r0: prompt 39 (reused 0) in 1754 ms, 3 tokens in 101 ms, Stop
+flashrt: PLE table in RAM (10.73 GiB, 1.6 s)
+2026-12-07T21:31:14.067147Z  INFO flashrt_server::chat: r1: prompt 29 (reused 0) in 288 ms, 142 tokens in 1045 ms, Stop
+2026-12-07T21:31:15.109431Z  INFO flashrt_server::chat: r2: prompt 187 (reused 0) in 795 ms, 45 tokens in 246 ms, ToolCalls
+2026-12-07T21:31:15.476215Z  INFO flashrt_server::chat: r3: prompt 259 (reused 233) in 102 ms, 52 tokens in 264 ms, Stop
+2026-12-07T21:31:15.691574Z  INFO flashrt_server::chat: r4: prompt 35 (reused 0) in 136 ms, 22 tokens in 79 ms, StopSequence
+2026-12-07T21:31:15.756333Z  INFO flashrt_server::chat: r5: prompt 5 (reused 0) in 28 ms, 8 tokens in 36 ms, Length
+2026-12-07T21:31:16.024605Z  INFO flashrt_server::chat: r6: prompt 36 (reused 0) in 104 ms, 27 tokens in 164 ms, Stop
+2026-12-07T21:31:16.730957Z  INFO flashrt_server::chat: r7: prompt 182 (reused 0) in 474 ms, 45 tokens in 231 ms, ToolCalls
+2026-12-07T21:31:16.967115Z  INFO flashrt_server::chat: r8: prompt 30 (reused 0) in 104 ms, 23 tokens in 131 ms, Cancelled
+2026-12-07T21:31:17.042693Z  INFO flashrt_server::chat: r9: prompt 26 (reused 0) in 65 ms, 2 tokens in 11 ms, Stop
+2026-12-07T21:31:17.056204Z  INFO flashrt_server::chat: r10: prompt 0 (reused 0) in 0 ms, 0 tokens in 0 ms, Cancelled
+2026-12-07T21:31:17.072757Z  INFO flashrt_server::chat: r11: prompt 26 (reused 25) in 7 ms, 2 tokens in 10 ms, Stop
+2026-12-07T21:31:17.090388Z  INFO flashrt_server::chat: r12: prompt 26 (reused 25) in 6 ms, 2 tokens in 10 ms, Stop
+2026-12-07T21:31:17.309919Z  INFO flashrt_server::chat: r13: prompt 74 (reused 0) in 207 ms, 1 tokens in 11 ms, Stop
+2026-12-07T21:31:20.245796Z  INFO flashrt_server::chat: r14: prompt 34 (reused 0) in 94 ms, 643 tokens in 2797 ms, Stop
+2026-12-07T21:31:22.736491Z  INFO flashrt_server::chat: r15: prompt 34 (reused 33) in 6 ms, 643 tokens in 2483 ms, Stop
+2026-12-07T21:31:25.209784Z  INFO flashrt_server::chat: r16: prompt 34 (reused 33) in 6 ms, 643 tokens in 2466 ms, Stop
+2026-12-07T21:31:27.683558Z  INFO flashrt_server::chat: r17: prompt 34 (reused 33) in 6 ms, 643 tokens in 2467 ms, Stop
+2026-12-07T21:31:30.178380Z  INFO flashrt_server::chat: r18: prompt 34 (reused 33) in 6 ms, 645 tokens in 2488 ms, Stop
+2026-12-07T21:31:32.653330Z  INFO flashrt_server::chat: r19: prompt 34 (reused 33) in 6 ms, 643 tokens in 2468 ms, Stop
+2026-12-07T21:31:35.132136Z  INFO flashrt_server::chat: r20: prompt 34 (reused 33) in 6 ms, 643 tokens in 2472 ms, Stop
+2026-12-07T21:31:39.478627Z  INFO flashrt_server::chat: r21: prompt 34 (reused 33) in 6 ms, 1024 tokens in 4340 ms, Stop
+2026-12-07T21:31:43.711780Z  INFO flashrt_server::chat: r22: prompt 34 (reused 33) in 6 ms, 1024 tokens in 4226 ms, Stop
+2026-12-07T21:31:47.738183Z  INFO flashrt_server::chat: r23: prompt 34 (reused 33) in 6 ms, 965 tokens in 4020 ms, Stop
+2026-12-07T21:31:51.710482Z  INFO flashrt_server::chat: r24: prompt 34 (reused 33) in 6 ms, 965 tokens in 3965 ms, Stop
+2026-12-07T21:31:52.115516Z  INFO flashrt_server::chat: r25: prompt 35 (reused 0) in 161 ms, 46 tokens in 243 ms, Stop
+2026-12-07T21:31:52.362140Z  INFO flashrt_server::chat: r26: prompt 35 (reused 34) in 6 ms, 46 tokens in 240 ms, Stop
+2026-12-07T21:31:55.137564Z  INFO flashrt_server::chat: r27: prompt 69 (reused 0) in 451 ms, 595 tokens in 2312 ms, Stop
+2026-12-07T21:32:46.234505Z  INFO flashrt_server::chat: r28: prompt 179 (reused 0) in 459 ms, 12836 tokens in 50637 ms, Stop
+2026-12-07T21:32:49.149757Z  INFO flashrt_server::chat: r29: prompt 69 (reused 0) in 320 ms, 704 tokens in 2547 ms, Stop
+2026-12-07T21:33:31.412549Z  INFO flashrt_server::chat: r30: prompt 179 (reused 0) in 431 ms, 10776 tokens in 41831 ms, Stop
+2026-12-07T21:33:36.896166Z  INFO flashrt_server::chat: r31: prompt 148 (reused 0) in 669 ms, 1210 tokens in 4813 ms, Stop
+2026-12-07T21:33:41.372440Z  INFO flashrt_server::chat: r32: prompt 93 (reused 0) in 284 ms, 1173 tokens in 4191 ms, Stop
+2026-12-07T21:34:03.850848Z  INFO flashrt_server::chat: r33: prompt 111 (reused 0) in 346 ms, 5881 tokens in 22132 ms, Stop
+2026-12-07T21:34:10.361440Z  INFO flashrt_server::chat: r34: prompt 122 (reused 0) in 447 ms, 1532 tokens in 6062 ms, Stop
+2026-12-07T21:34:21.006821Z  INFO flashrt_server::chat: r35: prompt 157 (reused 0) in 554 ms, 2640 tokens in 10090 ms, Stop
+2026-12-07T21:34:25.114492Z  INFO flashrt_server::chat: r36: prompt 134 (reused 0) in 413 ms, 982 tokens in 3694 ms, Stop
+2026-12-07T21:35:30.406963Z  INFO flashrt_server::chat: r37: prompt 136 (reused 0) in 343 ms, 16863 tokens in 64948 ms, Stop
+flashrt: prefill of 277 tokens in chunks of 277 (11367 MiB free)
+2026-12-07T21:37:02.416291Z  INFO flashrt_server::chat: r38: prompt 278 (reused 0) in 876 ms, 23087 tokens in 91131 ms, Stop
+2026-12-07T21:37:37.407028Z  INFO flashrt_server::chat: r39: prompt 235 (reused 0) in 703 ms, 9063 tokens in 34286 ms, Stop
+2026-12-07T21:37:52.017856Z  INFO flashrt_server::chat: r40: prompt 143 (reused 0) in 465 ms, 3583 tokens in 14145 ms, Stop
+2026-12-07T21:38:38.794745Z  INFO flashrt_server::chat: r41: prompt 115 (reused 0) in 440 ms, 11738 tokens in 46335 ms, Stop
+2026-12-07T21:41:28.377789Z  INFO flashrt_server::chat: r42: prompt 164 (reused 0) in 484 ms, 41461 tokens in 169098 ms, Stop
+2026-12-07T21:48:39.164966Z  INFO flashrt_server::chat: r43: prompt 106 (reused 0) in 373 ms, 100195 tokens in 430413 ms, Stop
+2026-12-07T21:48:42.936024Z  INFO flashrt_server::chat: r44: prompt 145 (reused 0) in 473 ms, 911 tokens in 3296 ms, Stop
+2026-12-07T21:48:46.650282Z  INFO flashrt_server::chat: r45: prompt 75 (reused 0) in 206 ms, 968 tokens in 3507 ms, Stop
+2026-12-07T21:49:44.359148Z  INFO flashrt_server::chat: r46: prompt 100 (reused 0) in 345 ms, 15015 tokens in 57363 ms, Stop
+2026-12-07T21:49:51.237488Z  INFO flashrt_server::chat: r47: prompt 227 (reused 0) in 629 ms, 1677 tokens in 6248 ms, Stop
+flashrt: prefill of 260 tokens in chunks of 260 (11355 MiB free)
+2026-12-07T21:50:14.338989Z  INFO flashrt_server::chat: r48: prompt 261 (reused 0) in 673 ms, 5684 tokens in 22427 ms, Stop
+flashrt: prefill of 258 tokens in chunks of 258 (11355 MiB free)
+2026-12-07T21:50:44.965294Z  INFO flashrt_server::chat: r49: prompt 259 (reused 0) in 673 ms, 7464 tokens in 29952 ms, Stop
+2026-12-07T21:50:50.231682Z  INFO flashrt_server::chat: r50: prompt 129 (reused 0) in 428 ms, 1277 tokens in 4837 ms, Stop
+flashrt: prefill of 291 tokens in chunks of 291 (11355 MiB free)
+2026-12-07T21:52:03.861465Z  INFO flashrt_server::chat: r51: prompt 292 (reused 0) in 673 ms, 19542 tokens in 72956 ms, Stop
+2026-12-07T21:52:13.530024Z  INFO flashrt_server::chat: r52: prompt 127 (reused 0) in 468 ms, 2406 tokens in 9199 ms, Stop
+2026-12-07T21:52:21.354441Z  INFO flashrt_server::chat: r53: prompt 103 (reused 0) in 441 ms, 1829 tokens in 7383 ms, Stop
+2026-12-07T21:52:32.560116Z  INFO flashrt_server::chat: r54: prompt 91 (reused 0) in 331 ms, 2922 tokens in 10874 ms, Stop
+flashrt: prefill of 260 tokens in chunks of 260 (11355 MiB free)
+2026-12-07T21:52:42.460751Z  INFO flashrt_server::chat: r55: prompt 261 (reused 0) in 673 ms, 2412 tokens in 9227 ms, Stop
+2026-12-07T21:55:43.028428Z  INFO flashrt_server::chat: r56: prompt 167 (reused 0) in 487 ms, 48193 tokens in 180079 ms, Stop
+2026-12-07T21:56:04.988301Z  INFO flashrt_server::chat: r57: prompt 132 (reused 0) in 486 ms, 5690 tokens in 21472 ms, Stop
+2026-12-07T21:56:39.051525Z  INFO flashrt_server::chat: r58: prompt 118 (reused 0) in 407 ms, 8633 tokens in 33655 ms, Stop
+2026-12-07T21:56:42.004352Z  INFO flashrt_server::chat: r59: prompt 69 (reused 0) in 297 ms, 747 tokens in 2654 ms, Stop
+2026-12-07T21:57:03.984072Z  INFO flashrt_server::chat: r60: prompt 179 (reused 0) in 438 ms, 5747 tokens in 21541 ms, Stop
+2026-12-07T21:57:07.877507Z  INFO flashrt_server::chat: r61: prompt 148 (reused 0) in 686 ms, 785 tokens in 3206 ms, Stop
+2026-12-07T21:57:12.060269Z  INFO flashrt_server::chat: r62: prompt 93 (reused 0) in 269 ms, 1100 tokens in 3913 ms, Stop
+2026-12-07T21:57:23.720747Z  INFO flashrt_server::chat: r63: prompt 111 (reused 0) in 349 ms, 3091 tokens in 11311 ms, Stop
+2026-12-07T21:57:27.990991Z  INFO flashrt_server::chat: r64: prompt 122 (reused 0) in 434 ms, 992 tokens in 3835 ms, Stop
+2026-12-07T21:57:37.273787Z  INFO flashrt_server::chat: r65: prompt 157 (reused 0) in 542 ms, 2216 tokens in 8740 ms, Stop
+2026-12-07T21:57:42.503468Z  INFO flashrt_server::chat: r66: prompt 134 (reused 0) in 408 ms, 1324 tokens in 4821 ms, Stop
+2026-12-07T21:58:23.375313Z  INFO flashrt_server::chat: r67: prompt 136 (reused 0) in 386 ms, 10743 tokens in 40485 ms, Stop
+flashrt: prefill of 277 tokens in chunks of 277 (11355 MiB free)
+2026-12-07T22:00:51.802060Z  INFO flashrt_server::chat: r68: prompt 278 (reused 0) in 674 ms, 37217 tokens in 147752 ms, Stop
+2026-12-07T22:01:32.920981Z  INFO flashrt_server::chat: r69: prompt 235 (reused 0) in 700 ms, 10567 tokens in 40418 ms, Stop
+2026-12-07T22:01:46.820810Z  INFO flashrt_server::chat: r70: prompt 143 (reused 0) in 473 ms, 3365 tokens in 13425 ms, Stop
+2026-12-07T22:02:30.903706Z  INFO flashrt_server::chat: r71: prompt 115 (reused 0) in 423 ms, 10998 tokens in 43659 ms, Stop
+2026-12-07T22:04:52.530109Z  INFO flashrt_server::chat: r72: prompt 164 (reused 0) in 495 ms, 34735 tokens in 141130 ms, Stop
+2026-12-07T22:14:30.969274Z  INFO flashrt_server::chat: r73: prompt 106 (reused 0) in 370 ms, 131072 tokens in 578068 ms, Length
+2026-12-07T22:14:34.714101Z  INFO flashrt_server::chat: r74: prompt 145 (reused 0) in 524 ms, 892 tokens in 3219 ms, Stop
+2026-12-07T22:14:38.844510Z  INFO flashrt_server::chat: r75: prompt 75 (reused 0) in 204 ms, 1055 tokens in 3925 ms, Stop
+2026-12-07T22:15:38.060107Z  INFO flashrt_server::chat: r76: prompt 100 (reused 0) in 379 ms, 15616 tokens in 58836 ms, Stop
+2026-12-07T22:15:53.239909Z  INFO flashrt_server::chat: r77: prompt 227 (reused 0) in 625 ms, 3979 tokens in 14554 ms, Stop
+flashrt: prefill of 260 tokens in chunks of 260 (11355 MiB free)
+2026-12-07T22:16:19.640515Z  INFO flashrt_server::chat: r78: prompt 261 (reused 0) in 675 ms, 6589 tokens in 25725 ms, Stop
+flashrt: prefill of 258 tokens in chunks of 258 (11355 MiB free)
+2026-12-07T22:16:30.423142Z  INFO flashrt_server::chat: r79: prompt 259 (reused 0) in 673 ms, 2552 tokens in 10108 ms, Stop
+2026-12-07T22:16:35.255293Z  INFO flashrt_server::chat: r80: prompt 129 (reused 0) in 407 ms, 1193 tokens in 4424 ms, Stop
+flashrt: prefill of 291 tokens in chunks of 291 (11355 MiB free)
+2026-12-07T22:17:18.103457Z  INFO flashrt_server::chat: r81: prompt 292 (reused 0) in 673 ms, 11067 tokens in 42174 ms, Stop
+2026-12-07T22:17:25.985658Z  INFO flashrt_server::chat: r82: prompt 127 (reused 0) in 450 ms, 1991 tokens in 7431 ms, Stop
+2026-12-07T22:17:31.921545Z  INFO flashrt_server::chat: r83: prompt 103 (reused 0) in 440 ms, 1390 tokens in 5495 ms, Stop
+2026-12-07T22:17:47.163158Z  INFO flashrt_server::chat: r84: prompt 91 (reused 0) in 312 ms, 3880 tokens in 14929 ms, Stop
+flashrt: prefill of 260 tokens in chunks of 260 (11355 MiB free)
+2026-12-07T22:18:24.978845Z  INFO flashrt_server::chat: r85: prompt 261 (reused 0) in 673 ms, 9408 tokens in 37142 ms, Stop
+2026-12-07T22:19:15.078346Z  INFO flashrt_server::chat: r86: prompt 167 (reused 0) in 505 ms, 13246 tokens in 49592 ms, Stop
+2026-12-07T22:19:40.752616Z  INFO flashrt_server::chat: r87: prompt 132 (reused 0) in 473 ms, 6505 tokens in 25200 ms, Stop
+2026-12-07T22:20:37.494544Z  INFO flashrt_server::chat: r88: prompt 118 (reused 0) in 416 ms, 14121 tokens in 56324 ms, Stop
+2026-12-07T22:20:39.707187Z  INFO flashrt_server::chat: r89: prompt 69 (reused 0) in 302 ms, 538 tokens in 1910 ms, Stop
+2026-12-07T22:21:00.852923Z  INFO flashrt_server::chat: r90: prompt 179 (reused 0) in 436 ms, 5452 tokens in 20709 ms, Stop
+2026-12-07T22:21:06.781046Z  INFO flashrt_server::chat: r91: prompt 148 (reused 0) in 685 ms, 1307 tokens in 5242 ms, Stop
+2026-12-07T22:21:10.955137Z  INFO flashrt_server::chat: r92: prompt 93 (reused 0) in 295 ms, 1084 tokens in 3878 ms, Stop
+2026-12-07T22:21:22.835457Z  INFO flashrt_server::chat: r93: prompt 111 (reused 0) in 348 ms, 3177 tokens in 11532 ms, Stop
+2026-12-07T22:21:26.173546Z  INFO flashrt_server::chat: r94: prompt 122 (reused 0) in 453 ms, 742 tokens in 2884 ms, Stop
+2026-12-07T22:21:39.904894Z  INFO flashrt_server::chat: r95: prompt 157 (reused 0) in 455 ms, 3399 tokens in 13275 ms, Stop
+2026-12-07T22:21:44.600837Z  INFO flashrt_server::chat: r96: prompt 134 (reused 0) in 409 ms, 1199 tokens in 4286 ms, Stop
+2026-12-07T22:23:34.732029Z  INFO flashrt_server::chat: r97: prompt 136 (reused 0) in 386 ms, 28455 tokens in 109744 ms, Stop
+flashrt: prefill of 277 tokens in chunks of 277 (11355 MiB free)
+2026-12-07T22:25:00.849372Z  INFO flashrt_server::chat: r98: prompt 278 (reused 0) in 674 ms, 21581 tokens in 85442 ms, Stop
+2026-12-07T22:26:21.953662Z  INFO flashrt_server::chat: r99: prompt 235 (reused 0) in 714 ms, 20298 tokens in 80388 ms, Stop
+2026-12-07T22:26:48.811876Z  INFO flashrt_server::chat: r100: prompt 143 (reused 0) in 478 ms, 6598 tokens in 26378 ms, Stop
+2026-12-07T22:27:39.163376Z  INFO flashrt_server::chat: r101: prompt 115 (reused 0) in 446 ms, 12541 tokens in 49904 ms, Stop
+2026-12-07T22:29:41.640935Z  INFO flashrt_server::chat: r102: prompt 164 (reused 0) in 509 ms, 30407 tokens in 121967 ms, Stop
+2026-12-07T22:35:22.781995Z  INFO flashrt_server::chat: r103: prompt 106 (reused 0) in 375 ms, 80100 tokens in 340765 ms, Stop
+2026-12-07T22:35:26.919251Z  INFO flashrt_server::chat: r104: prompt 145 (reused 0) in 484 ms, 988 tokens in 3651 ms, Stop
+2026-12-07T22:35:30.526043Z  INFO flashrt_server::chat: r105: prompt 75 (reused 0) in 217 ms, 937 tokens in 3389 ms, Stop
+2026-12-07T22:36:23.964389Z  INFO flashrt_server::chat: r106: prompt 100 (reused 0) in 353 ms, 13817 tokens in 53085 ms, Stop
+2026-12-07T22:36:31.362455Z  INFO flashrt_server::chat: r107: prompt 227 (reused 0) in 611 ms, 1856 tokens in 6786 ms, Stop
+flashrt: prefill of 260 tokens in chunks of 260 (11355 MiB free)
+2026-12-07T22:37:00.542799Z  INFO flashrt_server::chat: r108: prompt 261 (reused 0) in 675 ms, 7292 tokens in 28504 ms, Stop
+flashrt: prefill of 258 tokens in chunks of 258 (11355 MiB free)
+2026-12-07T22:37:12.004310Z  INFO flashrt_server::chat: r109: prompt 259 (reused 0) in 675 ms, 2767 tokens in 10786 ms, Stop
+2026-12-07T22:37:16.475912Z  INFO flashrt_server::chat: r110: prompt 129 (reused 0) in 420 ms, 1033 tokens in 4041 ms, Stop
+flashrt: prefill of 291 tokens in chunks of 291 (11355 MiB free)
+2026-12-07T22:38:46.507605Z  INFO flashrt_server::chat: r111: prompt 292 (reused 0) in 673 ms, 22952 tokens in 89358 ms, Stop
+2026-12-07T22:38:52.860517Z  INFO flashrt_server::chat: r112: prompt 127 (reused 0) in 453 ms, 1511 tokens in 5899 ms, Stop
+2026-12-07T22:39:01.966477Z  INFO flashrt_server::chat: r113: prompt 103 (reused 0) in 425 ms, 2202 tokens in 8680 ms, Stop
+2026-12-07T22:39:14.784445Z  INFO flashrt_server::chat: r114: prompt 91 (reused 0) in 321 ms, 3335 tokens in 12496 ms, Stop
+flashrt: prefill of 260 tokens in chunks of 260 (11355 MiB free)
+2026-12-07T22:39:37.764609Z  INFO flashrt_server::chat: r115: prompt 261 (reused 0) in 675 ms, 5748 tokens in 22304 ms, Stop
+2026-12-07T22:40:28.802725Z  INFO flashrt_server::chat: r116: prompt 167 (reused 0) in 505 ms, 13481 tokens in 50531 ms, Stop
+2026-12-07T22:40:51.835994Z  INFO flashrt_server::chat: r117: prompt 132 (reused 0) in 468 ms, 5910 tokens in 22564 ms, Stop
+2026-12-07T22:41:30.505181Z  INFO flashrt_server::chat: r118: prompt 118 (reused 0) in 405 ms, 9570 tokens in 38263 ms, Stop
+2026-12-07T22:41:33.147857Z  INFO flashrt_server::chat: r119: prompt 69 (reused 0) in 302 ms, 663 tokens in 2339 ms, Stop
+2026-12-07T22:42:22.454358Z  INFO flashrt_server::chat: r120: prompt 179 (reused 0) in 427 ms, 12582 tokens in 48878 ms, Stop
+2026-12-07T22:42:27.216110Z  INFO flashrt_server::chat: r121: prompt 148 (reused 0) in 668 ms, 1017 tokens in 4093 ms, Stop
+2026-12-07T22:42:31.674854Z  INFO flashrt_server::chat: r122: prompt 93 (reused 0) in 283 ms, 1178 tokens in 4174 ms, Stop
+2026-12-07T22:42:46.591783Z  INFO flashrt_server::chat: r123: prompt 111 (reused 0) in 355 ms, 3966 tokens in 14561 ms, Stop
+2026-12-07T22:42:58.096938Z  INFO flashrt_server::chat: r124: prompt 122 (reused 0) in 437 ms, 2769 tokens in 11067 ms, Stop
+2026-12-07T22:43:10.403090Z  INFO flashrt_server::chat: r125: prompt 157 (reused 0) in 566 ms, 2988 tokens in 11739 ms, Stop
+2026-12-07T22:43:14.784575Z  INFO flashrt_server::chat: r126: prompt 134 (reused 0) in 428 ms, 1046 tokens in 3953 ms, Stop
+2026-12-07T22:43:58.215124Z  INFO flashrt_server::chat: r127: prompt 136 (reused 0) in 352 ms, 11579 tokens in 43077 ms, Stop
+flashrt: prefill of 277 tokens in chunks of 277 (11355 MiB free)
+2026-12-07T22:44:38.630665Z  INFO flashrt_server::chat: r128: prompt 278 (reused 0) in 674 ms, 10280 tokens in 39741 ms, Stop
+2026-12-07T22:45:13.729326Z  INFO flashrt_server::chat: r129: prompt 235 (reused 0) in 687 ms, 9067 tokens in 34410 ms, Stop
+2026-12-07T22:46:52.474185Z  INFO flashrt_server::chat: r130: prompt 143 (reused 0) in 465 ms, 24500 tokens in 98278 ms, Stop
+2026-12-07T22:47:37.591329Z  INFO flashrt_server::chat: r131: prompt 115 (reused 0) in 443 ms, 11340 tokens in 44673 ms, Stop
+2026-12-07T22:53:16.633915Z  INFO flashrt_server::chat: r132: prompt 164 (reused 0) in 504 ms, 79988 tokens in 338537 ms, Stop
+2026-12-07T23:02:49.698650Z  INFO flashrt_server::chat: r133: prompt 106 (reused 0) in 374 ms, 131072 tokens in 572689 ms, Length
+2026-12-07T23:02:53.694898Z  INFO flashrt_server::chat: r134: prompt 145 (reused 0) in 473 ms, 979 tokens in 3521 ms, Stop
+2026-12-07T23:02:57.065443Z  INFO flashrt_server::chat: r135: prompt 75 (reused 0) in 242 ms, 863 tokens in 3127 ms, Stop
+2026-12-07T23:03:54.659288Z  INFO flashrt_server::chat: r136: prompt 100 (reused 0) in 311 ms, 15006 tokens in 57282 ms, Stop
+2026-12-07T23:04:01.997679Z  INFO flashrt_server::chat: r137: prompt 227 (reused 0) in 611 ms, 1785 tokens in 6726 ms, Stop
+flashrt: prefill of 260 tokens in chunks of 260 (11355 MiB free)
+2026-12-07T23:04:35.086326Z  INFO flashrt_server::chat: r138: prompt 261 (reused 0) in 674 ms, 8255 tokens in 32414 ms, Stop
+flashrt: prefill of 258 tokens in chunks of 258 (11355 MiB free)
+2026-12-07T23:04:49.872974Z  INFO flashrt_server::chat: r139: prompt 259 (reused 0) in 673 ms, 3642 tokens in 14103 ms, Stop
+2026-12-07T23:04:55.190689Z  INFO flashrt_server::chat: r140: prompt 129 (reused 0) in 406 ms, 1302 tokens in 4910 ms, Stop
+flashrt: prefill of 291 tokens in chunks of 291 (11355 MiB free)
+2026-12-07T23:05:29.640002Z  INFO flashrt_server::chat: r141: prompt 292 (reused 0) in 674 ms, 9203 tokens in 33775 ms, Stop
+2026-12-07T23:05:38.380227Z  INFO flashrt_server::chat: r142: prompt 127 (reused 0) in 464 ms, 2189 tokens in 8275 ms, Stop
+2026-12-07T23:05:44.422874Z  INFO flashrt_server::chat: r143: prompt 103 (reused 0) in 450 ms, 1450 tokens in 5591 ms, Stop
+2026-12-07T23:05:54.819191Z  INFO flashrt_server::chat: r144: prompt 91 (reused 0) in 313 ms, 2665 tokens in 10082 ms, Stop
+flashrt: prefill of 260 tokens in chunks of 260 (11355 MiB free)
+2026-12-07T23:06:06.775406Z  INFO flashrt_server::chat: r145: prompt 261 (reused 0) in 673 ms, 2914 tokens in 11282 ms, Stop
+2026-12-07T23:06:59.539322Z  INFO flashrt_server::chat: r146: prompt 167 (reused 0) in 492 ms, 13885 tokens in 52271 ms, Stop
+2026-12-07T23:07:27.276203Z  INFO flashrt_server::chat: r147: prompt 132 (reused 0) in 479 ms, 7033 tokens in 27256 ms, Stop
+2026-12-07T23:08:51.552910Z  INFO flashrt_server::chat: r148: prompt 118 (reused 0) in 397 ms, 20690 tokens in 83878 ms, Stop
+2026-12-07T23:08:54.402536Z  INFO flashrt_server::chat: r149: prompt 69 (reused 0) in 312 ms, 690 tokens in 2454 ms, Stop
+2026-12-07T23:09:36.813195Z  INFO flashrt_server::chat: r150: prompt 179 (reused 0) in 436 ms, 10801 tokens in 41973 ms, Stop
+2026-12-07T23:09:42.317261Z  INFO flashrt_server::chat: r151: prompt 148 (reused 0) in 699 ms, 1214 tokens in 4804 ms, Stop
+2026-12-07T23:09:46.880850Z  INFO flashrt_server::chat: r152: prompt 93 (reused 0) in 291 ms, 1203 tokens in 4272 ms, Stop
+2026-12-07T23:10:09.411394Z  INFO flashrt_server::chat: r153: prompt 111 (reused 0) in 352 ms, 5894 tokens in 22178 ms, Stop
+2026-12-07T23:10:15.841938Z  INFO flashrt_server::chat: r154: prompt 122 (reused 0) in 445 ms, 1513 tokens in 5983 ms, Stop
+2026-12-07T23:10:26.553330Z  INFO flashrt_server::chat: r155: prompt 157 (reused 0) in 546 ms, 2673 tokens in 10165 ms, Stop
+2026-12-07T23:10:30.915889Z  INFO flashrt_server::chat: r156: prompt 134 (reused 0) in 413 ms, 1050 tokens in 3948 ms, Stop
+2026-12-07T23:11:36.081017Z  INFO flashrt_server::chat: r157: prompt 136 (reused 0) in 372 ms, 16785 tokens in 64792 ms, Stop
+flashrt: prefill of 277 tokens in chunks of 277 (11355 MiB free)
+2026-12-07T23:13:07.792952Z  INFO flashrt_server::chat: r158: prompt 278 (reused 0) in 674 ms, 23061 tokens in 91036 ms, Stop
+2026-12-07T23:13:42.713490Z  INFO flashrt_server::chat: r159: prompt 235 (reused 0) in 695 ms, 9024 tokens in 34225 ms, Stop
+2026-12-07T23:13:57.297363Z  INFO flashrt_server::chat: r160: prompt 143 (reused 0) in 457 ms, 3610 tokens in 14126 ms, Stop
+2026-12-07T23:14:44.726867Z  INFO flashrt_server::chat: r161: prompt 115 (reused 0) in 453 ms, 11872 tokens in 46976 ms, Stop
+2026-12-07T23:17:34.048964Z  INFO flashrt_server::chat: r162: prompt 164 (reused 0) in 506 ms, 41406 tokens in 168815 ms, Stop
+2026-12-07T23:24:44.490142Z  INFO flashrt_server::chat: r163: prompt 106 (reused 0) in 380 ms, 100114 tokens in 430059 ms, Stop
+2026-12-07T23:24:47.789282Z  INFO flashrt_server::chat: r164: prompt 145 (reused 0) in 467 ms, 785 tokens in 2830 ms, Stop
+2026-12-07T23:24:51.578556Z  INFO flashrt_server::chat: r165: prompt 75 (reused 0) in 192 ms, 989 tokens in 3587 ms, Stop
+2026-12-07T23:25:49.747638Z  INFO flashrt_server::chat: r166: prompt 100 (reused 0) in 356 ms, 15113 tokens in 57812 ms, Stop
+2026-12-07T23:25:56.459785Z  INFO flashrt_server::chat: r167: prompt 227 (reused 0) in 637 ms, 1654 tokens in 6074 ms, Stop
+flashrt: prefill of 260 tokens in chunks of 260 (11355 MiB free)
+2026-12-07T23:26:19.133344Z  INFO flashrt_server::chat: r168: prompt 261 (reused 0) in 674 ms, 5594 tokens in 21999 ms, Stop
+flashrt: prefill of 258 tokens in chunks of 258 (11355 MiB free)
+2026-12-07T23:26:49.780792Z  INFO flashrt_server::chat: r169: prompt 259 (reused 0) in 677 ms, 7488 tokens in 29970 ms, Stop
+2026-12-07T23:26:55.063386Z  INFO flashrt_server::chat: r170: prompt 129 (reused 0) in 421 ms, 1289 tokens in 4861 ms, Stop
+flashrt: prefill of 291 tokens in chunks of 291 (11355 MiB free)
+2026-12-07T23:28:08.139367Z  INFO flashrt_server::chat: r171: prompt 292 (reused 0) in 673 ms, 19456 tokens in 72402 ms, Stop
+2026-12-07T23:28:17.923420Z  INFO flashrt_server::chat: r172: prompt 127 (reused 0) in 464 ms, 2447 tokens in 9319 ms, Stop
+2026-12-07T23:28:26.016379Z  INFO flashrt_server::chat: r173: prompt 103 (reused 0) in 438 ms, 1903 tokens in 7654 ms, Stop
+2026-12-07T23:28:36.973819Z  INFO flashrt_server::chat: r174: prompt 91 (reused 0) in 332 ms, 2893 tokens in 10625 ms, Stop
+flashrt: prefill of 260 tokens in chunks of 260 (11355 MiB free)
+2026-12-07T23:28:46.686847Z  INFO flashrt_server::chat: r175: prompt 261 (reused 0) in 673 ms, 2387 tokens in 9039 ms, Stop
+2026-12-07T23:31:47.618173Z  INFO flashrt_server::chat: r176: prompt 167 (reused 0) in 475 ms, 48327 tokens in 180455 ms, Stop
+2026-12-07T23:32:09.878316Z  INFO flashrt_server::chat: r177: prompt 132 (reused 0) in 465 ms, 5753 tokens in 21794 ms, Stop
+2026-12-07T23:32:44.006877Z  INFO flashrt_server::chat: r178: prompt 118 (reused 0) in 411 ms, 8607 tokens in 33717 ms, Stop
+2026-12-07T23:32:46.833080Z  INFO flashrt_server::chat: r179: prompt 69 (reused 0) in 305 ms, 722 tokens in 2520 ms, Stop
+2026-12-07T23:33:08.828293Z  INFO flashrt_server::chat: r180: prompt 179 (reused 0) in 439 ms, 5756 tokens in 21555 ms, Stop
+2026-12-07T23:33:12.717187Z  INFO flashrt_server::chat: r181: prompt 148 (reused 0) in 680 ms, 801 tokens in 3208 ms, Stop
+2026-12-07T23:33:16.867925Z  INFO flashrt_server::chat: r182: prompt 93 (reused 0) in 265 ms, 1087 tokens in 3885 ms, Stop
+2026-12-07T23:33:28.587160Z  INFO flashrt_server::chat: r183: prompt 111 (reused 0) in 338 ms, 3121 tokens in 11381 ms, Stop
+2026-12-07T23:33:32.857841Z  INFO flashrt_server::chat: r184: prompt 122 (reused 0) in 431 ms, 986 tokens in 3838 ms, Stop
+2026-12-07T23:33:41.989316Z  INFO flashrt_server::chat: r185: prompt 157 (reused 0) in 546 ms, 2173 tokens in 8585 ms, Stop
+2026-12-07T23:33:47.376995Z  INFO flashrt_server::chat: r186: prompt 134 (reused 0) in 417 ms, 1362 tokens in 4970 ms, Stop
+2026-12-07T23:34:27.750200Z  INFO flashrt_server::chat: r187: prompt 136 (reused 0) in 395 ms, 10639 tokens in 39977 ms, Stop
+flashrt: prefill of 277 tokens in chunks of 277 (11355 MiB free)
+2026-12-07T23:36:56.351038Z  INFO flashrt_server::chat: r188: prompt 278 (reused 0) in 674 ms, 37202 tokens in 147926 ms, Stop
+2026-12-07T23:37:36.914509Z  INFO flashrt_server::chat: r189: prompt 235 (reused 0) in 692 ms, 10443 tokens in 39870 ms, Stop
+2026-12-07T23:37:51.142852Z  INFO flashrt_server::chat: r190: prompt 143 (reused 0) in 476 ms, 3435 tokens in 13751 ms, Stop
+2026-12-07T23:38:35.487298Z  INFO flashrt_server::chat: r191: prompt 115 (reused 0) in 442 ms, 11053 tokens in 43901 ms, Stop
+2026-12-07T23:40:56.671142Z  INFO flashrt_server::chat: r192: prompt 164 (reused 0) in 486 ms, 34653 tokens in 140697 ms, Stop
+2026-12-07T23:50:35.207926Z  INFO flashrt_server::chat: r193: prompt 106 (reused 0) in 368 ms, 131072 tokens in 578167 ms, Length
+2026-12-07T23:50:39.071840Z  INFO flashrt_server::chat: r194: prompt 145 (reused 0) in 530 ms, 917 tokens in 3332 ms, Stop
+2026-12-07T23:50:43.074498Z  INFO flashrt_server::chat: r195: prompt 75 (reused 0) in 218 ms, 1028 tokens in 3784 ms, Stop
+2026-12-07T23:51:42.033195Z  INFO flashrt_server::chat: r196: prompt 100 (reused 0) in 382 ms, 15586 tokens in 58576 ms, Stop
+2026-12-07T23:51:57.318062Z  INFO flashrt_server::chat: r197: prompt 227 (reused 0) in 622 ms, 4022 tokens in 14662 ms, Stop
+flashrt: prefill of 260 tokens in chunks of 260 (11355 MiB free)
+2026-12-07T23:52:24.082081Z  INFO flashrt_server::chat: r198: prompt 261 (reused 0) in 676 ms, 6672 tokens in 26087 ms, Stop
+flashrt: prefill of 258 tokens in chunks of 258 (11355 MiB free)
+2026-12-07T23:52:34.601166Z  INFO flashrt_server::chat: r199: prompt 259 (reused 0) in 674 ms, 2520 tokens in 9844 ms, Stop
+2026-12-07T23:52:39.315445Z  INFO flashrt_server::chat: r200: prompt 129 (reused 0) in 409 ms, 1137 tokens in 4304 ms, Stop
+flashrt: prefill of 291 tokens in chunks of 291 (11355 MiB free)
+2026-12-07T23:53:21.965782Z  INFO flashrt_server::chat: r201: prompt 292 (reused 0) in 673 ms, 11042 tokens in 41976 ms, Stop
+2026-12-07T23:53:29.758294Z  INFO flashrt_server::chat: r202: prompt 127 (reused 0) in 467 ms, 1974 tokens in 7323 ms, Stop
+2026-12-07T23:53:35.875124Z  INFO flashrt_server::chat: r203: prompt 103 (reused 0) in 450 ms, 1447 tokens in 5666 ms, Stop
+2026-12-07T23:53:50.705122Z  INFO flashrt_server::chat: r204: prompt 91 (reused 0) in 322 ms, 3796 tokens in 14507 ms, Stop
+flashrt: prefill of 260 tokens in chunks of 260 (11355 MiB free)
+2026-12-07T23:54:28.562198Z  INFO flashrt_server::chat: r205: prompt 261 (reused 0) in 674 ms, 9454 tokens in 37182 ms, Stop
+2026-12-07T23:55:18.239702Z  INFO flashrt_server::chat: r206: prompt 167 (reused 0) in 493 ms, 13178 tokens in 49183 ms, Stop
+2026-12-07T23:55:43.228401Z  INFO flashrt_server::chat: r207: prompt 132 (reused 0) in 455 ms, 6329 tokens in 24533 ms, Stop
+2026-12-07T23:56:39.480517Z  INFO flashrt_server::chat: r208: prompt 118 (reused 0) in 416 ms, 14052 tokens in 55835 ms, Stop
+2026-12-07T23:56:41.719846Z  INFO flashrt_server::chat: r209: prompt 69 (reused 0) in 308 ms, 551 tokens in 1930 ms, Stop
+2026-12-07T23:57:02.879863Z  INFO flashrt_server::chat: r210: prompt 179 (reused 0) in 439 ms, 5424 tokens in 20720 ms, Stop
+2026-12-07T23:57:08.706508Z  INFO flashrt_server::chat: r211: prompt 148 (reused 0) in 695 ms, 1243 tokens in 5130 ms, Stop
+2026-12-07T23:57:12.826450Z  INFO flashrt_server::chat: r212: prompt 93 (reused 0) in 293 ms, 1074 tokens in 3826 ms, Stop
+2026-12-07T23:57:23.952568Z  INFO flashrt_server::chat: r213: prompt 111 (reused 0) in 346 ms, 2974 tokens in 10779 ms, Stop
+2026-12-07T23:57:27.319123Z  INFO flashrt_server::chat: r214: prompt 122 (reused 0) in 410 ms, 765 tokens in 2955 ms, Stop
+2026-12-07T23:57:40.965683Z  INFO flashrt_server::chat: r215: prompt 157 (reused 0) in 464 ms, 3389 tokens in 13182 ms, Stop
+2026-12-07T23:57:45.528599Z  INFO flashrt_server::chat: r216: prompt 134 (reused 0) in 432 ms, 1172 tokens in 4130 ms, Stop
+2026-12-07T23:59:35.751256Z  INFO flashrt_server::chat: r217: prompt 136 (reused 0) in 384 ms, 28489 tokens in 109838 ms, Stop
+flashrt: prefill of 277 tokens in chunks of 277 (11355 MiB free)
+2026-12-08T00:01:01.610149Z  INFO flashrt_server::chat: r218: prompt 278 (reused 0) in 674 ms, 21522 tokens in 85184 ms, Stop
+2026-12-08T00:02:22.243325Z  INFO flashrt_server::chat: r219: prompt 235 (reused 0) in 695 ms, 20186 tokens in 79937 ms, Stop
+2026-12-08T00:02:48.786906Z  INFO flashrt_server::chat: r220: prompt 143 (reused 0) in 468 ms, 6542 tokens in 26074 ms, Stop
+2026-12-08T00:03:39.330465Z  INFO flashrt_server::chat: r221: prompt 115 (reused 0) in 447 ms, 12622 tokens in 50095 ms, Stop
+2026-12-08T00:05:41.411257Z  INFO flashrt_server::chat: r222: prompt 164 (reused 0) in 507 ms, 30346 tokens in 121573 ms, Stop
+2026-12-08T00:11:22.676418Z  INFO flashrt_server::chat: r223: prompt 106 (reused 0) in 367 ms, 80129 tokens in 340897 ms, Stop
+2026-12-08T00:11:26.863154Z  INFO flashrt_server::chat: r224: prompt 145 (reused 0) in 466 ms, 1013 tokens in 3719 ms, Stop
+2026-12-08T00:11:30.479434Z  INFO flashrt_server::chat: r225: prompt 75 (reused 0) in 213 ms, 925 tokens in 3403 ms, Stop
+2026-12-08T00:12:23.476219Z  INFO flashrt_server::chat: r226: prompt 100 (reused 0) in 329 ms, 13784 tokens in 52667 ms, Stop
+2026-12-08T00:12:31.055040Z  INFO flashrt_server::chat: r227: prompt 227 (reused 0) in 619 ms, 1911 tokens in 6959 ms, Stop
+flashrt: prefill of 260 tokens in chunks of 260 (11355 MiB free)
+2026-12-08T00:13:00.240186Z  INFO flashrt_server::chat: r228: prompt 261 (reused 0) in 674 ms, 7330 tokens in 28510 ms, Stop
+flashrt: prefill of 258 tokens in chunks of 258 (11355 MiB free)
+2026-12-08T00:13:11.539615Z  INFO flashrt_server::chat: r229: prompt 259 (reused 0) in 673 ms, 2735 tokens in 10625 ms, Stop
+2026-12-08T00:13:16.060241Z  INFO flashrt_server::chat: r230: prompt 129 (reused 0) in 417 ms, 1067 tokens in 4102 ms, Stop
+flashrt: prefill of 291 tokens in chunks of 291 (11355 MiB free)
+2026-12-08T00:14:45.859789Z  INFO flashrt_server::chat: r231: prompt 292 (reused 0) in 674 ms, 22934 tokens in 89124 ms, Stop
+2026-12-08T00:14:52.433834Z  INFO flashrt_server::chat: r232: prompt 127 (reused 0) in 466 ms, 1579 tokens in 6107 ms, Stop
+2026-12-08T00:15:02.210449Z  INFO flashrt_server::chat: r233: prompt 103 (reused 0) in 438 ms, 2361 tokens in 9338 ms, Stop
+2026-12-08T00:15:15.273091Z  INFO flashrt_server::chat: r234: prompt 91 (reused 0) in 332 ms, 3440 tokens in 12730 ms, Stop
+flashrt: prefill of 260 tokens in chunks of 260 (11355 MiB free)
+2026-12-08T00:15:37.962300Z  INFO flashrt_server::chat: r235: prompt 261 (reused 0) in 674 ms, 5671 tokens in 22015 ms, Stop
+2026-12-08T00:16:28.357078Z  INFO flashrt_server::chat: r236: prompt 167 (reused 0) in 499 ms, 13347 tokens in 49895 ms, Stop
+2026-12-08T00:16:51.505417Z  INFO flashrt_server::chat: r237: prompt 132 (reused 0) in 469 ms, 5964 tokens in 22678 ms, Stop
+2026-12-08T00:17:30.388275Z  INFO flashrt_server::chat: r238: prompt 118 (reused 0) in 392 ms, 9655 tokens in 38490 ms, Stop
+2026-12-08T00:17:33.135630Z  INFO flashrt_server::chat: r239: prompt 69 (reused 0) in 298 ms, 718 tokens in 2448 ms, Stop
+2026-12-08T00:18:21.685319Z  INFO flashrt_server::chat: r240: prompt 179 (reused 0) in 432 ms, 12398 tokens in 48117 ms, Stop
+2026-12-08T00:18:26.371576Z  INFO flashrt_server::chat: r241: prompt 148 (reused 0) in 672 ms, 1015 tokens in 4013 ms, Stop
+2026-12-08T00:18:30.659205Z  INFO flashrt_server::chat: r242: prompt 93 (reused 0) in 283 ms, 1117 tokens in 4004 ms, Stop
+2026-12-08T00:18:45.719088Z  INFO flashrt_server::chat: r243: prompt 111 (reused 0) in 352 ms, 4004 tokens in 14707 ms, Stop
+2026-12-08T00:18:57.125780Z  INFO flashrt_server::chat: r244: prompt 122 (reused 0) in 437 ms, 2756 tokens in 10968 ms, Stop
+2026-12-08T00:19:09.593922Z  INFO flashrt_server::chat: r245: prompt 157 (reused 0) in 573 ms, 3030 tokens in 11894 ms, Stop
+2026-12-08T00:19:13.787214Z  INFO flashrt_server::chat: r246: prompt 134 (reused 0) in 419 ms, 1012 tokens in 3773 ms, Stop
+2026-12-08T00:19:57.108553Z  INFO flashrt_server::chat: r247: prompt 136 (reused 0) in 342 ms, 11582 tokens in 42978 ms, Stop
+flashrt: prefill of 277 tokens in chunks of 277 (11355 MiB free)
+2026-12-08T00:20:37.242914Z  INFO flashrt_server::chat: r248: prompt 278 (reused 0) in 674 ms, 10267 tokens in 39459 ms, Stop
+2026-12-08T00:21:12.505822Z  INFO flashrt_server::chat: r249: prompt 235 (reused 0) in 688 ms, 9119 tokens in 34574 ms, Stop
+2026-12-08T00:22:51.037703Z  INFO flashrt_server::chat: r250: prompt 143 (reused 0) in 466 ms, 24465 tokens in 98064 ms, Stop
+2026-12-08T00:23:36.034388Z  INFO flashrt_server::chat: r251: prompt 115 (reused 0) in 453 ms, 11303 tokens in 44542 ms, Stop
+2026-12-08T00:29:14.830748Z  INFO flashrt_server::chat: r252: prompt 164 (reused 0) in 503 ms, 79906 tokens in 338292 ms, Stop
+2026-12-08T00:38:47.773556Z  INFO flashrt_server::chat: r253: prompt 106 (reused 0) in 358 ms, 131072 tokens in 572583 ms, Length
+2026-12-08T00:38:51.768997Z  INFO flashrt_server::chat: r254: prompt 145 (reused 0) in 460 ms, 991 tokens in 3533 ms, Stop
+2026-12-08T00:38:55.109764Z  INFO flashrt_server::chat: r255: prompt 75 (reused 0) in 242 ms, 848 tokens in 3098 ms, Stop
+2026-12-08T00:39:52.315881Z  INFO flashrt_server::chat: r256: prompt 100 (reused 0) in 315 ms, 14903 tokens in 56890 ms, Stop
+2026-12-08T00:39:59.177622Z  INFO flashrt_server::chat: r257: prompt 227 (reused 0) in 614 ms, 1644 tokens in 6246 ms, Stop
+flashrt: prefill of 260 tokens in chunks of 260 (11355 MiB free)
+2026-12-08T00:40:32.137640Z  INFO flashrt_server::chat: r258: prompt 261 (reused 0) in 674 ms, 8209 tokens in 32285 ms, Stop
+flashrt: prefill of 258 tokens in chunks of 258 (11355 MiB free)
+2026-12-08T00:40:46.984721Z  INFO flashrt_server::chat: r259: prompt 259 (reused 0) in 674 ms, 3704 tokens in 14172 ms, Stop
+2026-12-08T00:40:52.316540Z  INFO flashrt_server::chat: r260: prompt 129 (reused 0) in 419 ms, 1329 tokens in 4912 ms, Stop
+flashrt: prefill of 291 tokens in chunks of 291 (11355 MiB free)
+2026-12-08T00:41:26.631283Z  INFO flashrt_server::chat: r261: prompt 292 (reused 0) in 674 ms, 9182 tokens in 33640 ms, Stop
+2026-12-08T00:41:35.461127Z  INFO flashrt_server::chat: r262: prompt 127 (reused 0) in 476 ms, 2202 tokens in 8353 ms, Stop
+2026-12-08T00:41:41.629615Z  INFO flashrt_server::chat: r263: prompt 103 (reused 0) in 452 ms, 1477 tokens in 5715 ms, Stop
+2026-12-08T00:41:51.710308Z  INFO flashrt_server::chat: r264: prompt 91 (reused 0) in 311 ms, 2655 tokens in 9769 ms, Stop
+flashrt: prefill of 260 tokens in chunks of 260 (11355 MiB free)
+2026-12-08T00:42:03.738085Z  INFO flashrt_server::chat: r265: prompt 261 (reused 0) in 673 ms, 2986 tokens in 11354 ms, Stop
+2026-12-08T00:42:56.528330Z  INFO flashrt_server::chat: r266: prompt 167 (reused 0) in 492 ms, 13891 tokens in 52297 ms, Stop
+2026-12-08T00:43:24.636156Z  INFO flashrt_server::chat: r267: prompt 132 (reused 0) in 473 ms, 7146 tokens in 27633 ms, Stop
+2026-12-08T00:44:48.207413Z  INFO flashrt_server::chat: r268: prompt 118 (reused 0) in 405 ms, 20543 tokens in 83165 ms, Stop
+2026-12-08T00:44:48.262295Z  INFO flashrt_server: shutting down
+2026-12-08T00:44:49.203117Z  INFO flashrt_server::engine: engine output ended
+2026-12-08T00:44:51.173853Z  INFO flashrt_server::engine: engine exited: signal: 15 (SIGTERM)
+2026-12-08T00:44:51.173884Z ERROR flashrt_server: the engine is down (exit code 1); exiting in 3 s

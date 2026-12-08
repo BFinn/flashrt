@@ -94,6 +94,7 @@ Flash-Next Q2_0 arm above (McNemar exact):
 | **MBPP+** | 75.4 (285) | 77.5 (293) | 17 / 25 | 0.28 |
 | **GSM8K** (500) | 96.6 (483) | 96.8 (484) | 9 / 10 | 1.0 |
 | **BFCL** (536) | 69.6 (373) | 65.3 (350) | 85 / 62 | 0.07 |
+| **Wikitext-2 PPL** (2 x 8K, llama.cpp) | 5.249 | 2.513 (IQ4_XS 2.039) | | |
 
 - **No difference is significant at 5%.** Flash-Next at 2 bits leans ahead on code (HumanEval+
   +4.3 points, p 0.09), Qwen4 at 4 bits on function calling (+4.3, p 0.07). AIME and GSM8K are even.
@@ -105,6 +106,13 @@ Flash-Next Q2_0 arm above (McNemar exact):
   never finished I-14. Of Qwen4's 7 misses, 5 are wrong answers spread over 5 problems and 2 have no
   integer in the box: I-13 sample 3 boxed 562/3 (gold 204), and II-14 sample 2 boxed `n=104` (the
   right number, counted wrong by the scorer's strict integer match, the same rule for every arm).
+
+- **Perplexity: the one large gap.** The two models have the same tokenizer (sw135), so on the same
+  text and chunks their PPL compares directly. Qwen4 is 5.249 (chunks 7.50 / 5.25), and Flash-Next
+  is 2.513 at 2 bits and 2.039 at 4 bits (`2026-12-08-phase-sampling/logs/w2/q4-ppl.log`; llama.cpp
+  with Qwen4 support, 8b8de44c, as upstream 17252c76 does not know Qwen4's tokenizer). Wikitext is
+  Wikipedia: the 125B model predicts it much better, likely from knowledge and memorisation these
+  task benchmarks do not test.
 
 Speed in the same runs:
 

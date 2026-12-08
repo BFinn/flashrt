@@ -1,0 +1,28 @@
+START 02:46:56
+
+== Qwen4 IQ4_XS wikitext-2 perplexity (llama.cpp-qwen4, 8,192-token chunks, 2 chunks) (02:46:56)
+8b8de44c server, chat: mark media using jinja bitmask (#33555)
+0.38.587.959 I Final estimate: PPL = 5.2491 +/- 0.14007
+
+== flashrt-server (eb6db71), Qwen4 MTP spec 2 (MemoryMax=56G) (02:47:36)
+Running as unit: fr-server-ps2.service; invocation ID: 830d15ec020846238d6e071b63f0db9f
+server ready=1 after 8 s
+features=["stop", "sampling", "prefix_reuse", "phase_sampling", "mtp"]
+server_smoke rc=0
+all checks passed
+switch_check rc=0
+greedy: 643 tokens, finish stop, reasoning 2305 chars, answer '**Winter Watch** /  / The tower wears the season like a coat of salt, ...'
+PASS 1 greedy is deterministic
+PASS 1 greedy finished with an answer
+PASS 2 answer_temperature 0 = greedy
+PASS 3 seed 1: reasoning as greedy: answer '**Winter Light** /  / The tower wears the winter like a coat of salt, ...'
+PASS 3 seed 2: reasoning as greedy: answer "**The Keeper's Winter** /  / The tower wears the season like a coat of..."
+PASS 3 seed 3: reasoning as greedy: answer '**Winter Light** /  / The tower wears the season like a coat of salt, ...'
+PASS 3 seed 4: reasoning as greedy: answer '**Winter Watch** /  / The tower wears the winter like a coat of salt, ...'
+PASS 3 the answer is sampled (differs from greedy for some seed): 4 of 4 differ
+PASS 4 temperature 1.0 seed 1: reasoning the same with answer_temperature 0: 1024 / 1024 tokens; answers equal
+PASS 4 temperature 1.0 seed 2: reasoning the same with answer_temperature 0: 965 / 965 tokens; answers equal
+PASS 5 thinking off: answer_temperature ignored
+ALL PASS
+ALLDONE 02:48:23
+RESTARTED_LIVE flashrt-server 02:48:26
