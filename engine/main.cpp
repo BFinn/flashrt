@@ -114,6 +114,10 @@ GenerateRequest to_request(const Json& op) {
         if (!t.is_number()) throw std::runtime_error("stop_ids must be an array of token ids");
         r.stop_ids.push_back(int32_t(whole(t, "a stop id", 0, kIdMax, 0)));
     }
+    for (const Json& t : id_list(op["force"], "force")) {   // teacher forcing (bench/spec_replay.py)
+        if (!t.is_number()) throw std::runtime_error("force must be an array of token ids");
+        r.force.push_back(int32_t(whole(t, "a forced id", 0, kIdMax, 0)));
+    }
     static const bool hooks = [] {
         const char* e = std::getenv("FLASHRT_TEST_HOOKS");
         return e && e[0] == '1';
@@ -261,6 +265,11 @@ int main(int argc, char** argv) {
                 q.cancel);
             Json drafts = Json::object();
             drafts.set("proposed", int64_t(res.drafts_proposed)).set("accepted", int64_t(res.drafts_accepted));
+            if (!res.drafts_kept.empty()) {   // rounds by the drafts they kept: entry a = rounds that kept a
+                Json kept = Json::array();
+                for (long c : res.drafts_kept) kept.push(int64_t(c));
+                drafts.set("kept", kept);
+            }
             Json done = event("done", id);
             if (!res.first_top.empty()) {
                 Json top = Json::array();

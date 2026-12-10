@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Opt-in request traces (`--trace-dir DIR`): one JSON line per generation, in a file per UTC day
 //! (`trace-YYYY-MM-DD.jsonl`). A line holds what was asked (the request as the server normalized
-//! it, the sampling actually used, the rendered prompt and its token count), what came out as the
-//! server parsed it (reasoning, text, tool calls, and tool-call text that did not parse), and the
-//! engine's figures (its done event: reuse, timings, expert-cache hits, drafts). Traces hold whole
+//! it, the sampling actually used, the rendered prompt, its token count and ids), what came out as
+//! the server parsed it (reasoning, text, tool calls, and tool-call text that did not parse) with
+//! the ids of every token the engine sent, and the engine's figures (its done event: reuse, timings, expert-cache hits, drafts). Traces hold whole
 //! conversations, so the directory is created 0700 and the files 0600. Writing never fails a
 //! request: an error is logged and the line dropped. Old files are not removed.
 

@@ -1,0 +1,7 @@
+corpus smoke: 12 requests, 390 output tokens; skipped {'client went away': 1, 'no output': 1}
+engine ready after 4.9 s: {'ev': 'ready', 'version': '0.1.0', 'arch': 'qwen4exp', 'max_context': 65536, 'features': ['stop', 'sampling', 'prefix_reuse', 'phase_sampling', 'mtp']}
+
+spec2-noforce (greedy), engine args: --mtp $MODELS/qwen4-35b-a3b/mtp-Qwen4-35B-A3B-Q8_0.gguf --spec 2 --draft-vocab $HOME/src/flashrt-sw149/bench/reference/mtp-vocab-ranks.txt --ctx 65536
+corpus       requests   tokens  decode s    tok/s tok/round  drafts kept per round
+smoke              12      390      2.80    139.3     2.163  [42, 65, 71]
+greedy identity: 8 of 12 requests match the recording

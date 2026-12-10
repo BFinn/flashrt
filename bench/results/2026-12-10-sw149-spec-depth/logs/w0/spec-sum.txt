@@ -1,0 +1,13 @@
+=== smoke
+Measured:
+arm    K  tok/s per run   mean  tokens/round  ms/round  vs spec2
+spec2  2          154.2  154.2         2.188     14.37          
+spec4  4          101.6  101.6         2.305     22.98    -34.1%
+
+Depth curve from the K = 4 arm (167 rounds); ms/round = 5.75 + 4.31 K:
+K  P(L >= K)  tokens/round (pred.)  tok/s (pred.)  tokens/round (meas.)  tok/s (meas.)
+1      0.808                 1.808          179.7                                     
+2      0.371                 2.180          151.7                 2.188          154.2
+3      0.102                 2.281          122.2                                     
+4      0.024                 2.305          100.3                 2.305          101.6
+

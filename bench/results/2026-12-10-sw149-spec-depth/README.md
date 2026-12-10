@@ -52,13 +52,19 @@ the largest verify window (8 rows) that the fast host already allocates
 (`alloc_moe_fast_host(..., max(W, 8))`, `engine/session.cpp`). Plain decode (no `--mtp`) is
 included for reference.
 
-**Pairing.** Greedy output is identical with and without speculation (sw135). So replaying
-a greedy request at every K yields the same tokens and the same routing: the arms are paired by
-construction, just as `fr_bench --teacher` pairs them. The replay checks this token by token on
-every request; a mismatch is a bug, so the window stops. The engine is measured rather than
-fr_bench because the corpora are many short requests (BFCL answers are ~50 tokens), which
-fr_bench's single-prompt `--teacher` can't take. The wikitext control still runs in fr_bench, to
-connect to sw135 and sw140.
+**Pairing: teacher forcing in the engine.** Greedy decoding gave the same tokens with and
+without speculation in sw135, but that is not guaranteed across arms. Greedy tokens can depend on
+the expert cache's content (`engine_smoke.py`'s notes, sw92). The prefill's chunk length comes
+from free VRAM, which the window graphs of each K change, and chunk boundaries move Qwen4's
+logits (sw136). So the replay sends each recorded output as `force`. The engine emits the forced
+token at every position and keeps the head's argmax drafts while they equal it, which is
+fr_bench's `--teacher` rule. Every arm then decodes the same tokens and routes alike, whatever
+the numerics. The replay checks that the engine emitted exactly the forced ids.
+
+The engine is measured rather than fr_bench because the corpora are many short requests (BFCL
+answers are ~50 tokens), which fr_bench's single-prompt `--teacher` can't take. The wikitext
+control still runs in fr_bench, to connect to sw135 and sw140. One `--no-force` run per corpus
+records how often unforced greedy replays match the recording, for information only.
 
 **Corpora:** greedy outputs of the current build, through the server, recorded with
 `--trace-dir`. Sizes below are *(est.)*.
@@ -79,7 +85,7 @@ The traces hold whole conversations. They stay in `$BENCH/sw149/traces` and are 
 - tokens per round;
 - the histogram of drafts kept per round;
 - expert-cache hits, misses and slots, since deeper windows route more distinct experts;
-- whether the tokens match.
+- that the forced tokens came back as sent.
 
 ## Phase 0: tooling (code changes, gated like any other)
 
@@ -87,36 +93,66 @@ The traces hold whole conversations. They stay in `$BENCH/sw149/traces` and are 
    prompt's ids, which `chat.rs` already holds as `prompt`) and `output.ids` (every `token`
    event's id). Extend `trace_holds_the_request_the_output_and_the_engine_figures` in `chat.rs`.
    Gates: `cargo test`, then `server_smoke.py` against a server on the new build.
-2. **The engine's done event reports drafts kept per round.** `drafts.kept` becomes an array whose
+2. **The engine's done event reports drafts kept per round.** `drafts.kept` is an array whose
    entry a counts the rounds that kept a drafts (fr_bench's `acc_hist`, kept in `Session`). One
    spec-7 replay then gives every K's tokens per round, 1 + E[min(L, K)]. That turns W2 into a
-   prediction, and W3 into a check of it. Gates: ctest, `engine_smoke.py` plain / MTP / `--reuse`.
-   The change adds no work to the decode path, so it needs no KLD run; the identity check covers
-   it.
-3. **`bench/spec_replay.py`:** like `engine_smoke.py`, standard library only.
-   - Reads trace files and starts `flashrt-engine` with the arm's flags.
+   prediction, and W3 into a check of it.
+3. **Teacher forcing in the engine.** A `generate` op may carry `force` (docs/design.md, Engine
+   protocol): the i-th generated token is `force[i]`, and drafts are the head's argmax. Requests
+   without `force` take the same path as before. Gates for 2 and 3: ctest, then `engine_smoke.py`
+   plain / MTP (spec 2) / `--reuse` on the build before and on this one. Runs are deterministic,
+   so each request's printed tokens must be the same on both builds. The output fingerprint
+   (sw112) does not cover this: fr_bench and fr_kld don't use `Session`. Then one forced replay
+   must emit exactly the forced ids. The default path does no new work, so no KLD run is needed.
+4. **`bench/spec_replay.py`:** like `engine_smoke.py`, standard library only.
+   - Reads trace files per corpus and starts `flashrt-engine` with the arm's flags.
    - Sends each traced request as `{"op": "generate", "prompt": <prompt.ids>, "max_new":
-     len(output.ids), "sampling": greedy, "stop_ids": []}`.
-   - Compares the `token` events with `output.ids`.
-   - Writes one JSON line per request: corpus, generated, `decode_ms`, drafts proposed and
-     accepted, `kept`, cache figures, identical.
-   - `--sampled SEED` replays with the model's sampling defaults instead (W4). Identity is then
-     not expected.
-4. **`bench/spec_sum.py`:** arms x corpora x orders into the README tables, and the predicted
-   curve from W2 against the measured one from W3.
+     len(output.ids), "sampling": greedy, "stop_ids": [], "force": <output.ids>}`, in the
+     recorded order, so prefix reuse works as it did in the recording.
+   - Stops on a request whose emitted tokens are not the forced ones.
+   - Writes one JSON line per request: corpus, generated, `decode_ms`, drafts (proposed, accepted,
+     `kept`), cache figures, match.
+   - `--no-force`: greedy without forcing, reporting each request's common prefix with the
+     recording. `--sampled SEED`: the given sampling, no forcing (W4).
+5. **`bench/spec_sum.py`:** arms x corpora into tables:
+   - tok/s per run, its mean, tokens and ms per round, and the difference from spec 2;
+   - from the deepest arm's histogram, P(L >= K) and the predicted tokens per round;
+   - predicted tok/s from a straight line of ms per round against K, next to the measured
+     values.
+
+**Phase 0 status (2026-12-10): done, gates passed.** `spec_replay.py` and `spec_sum.py` were
+first tested against a fake engine (forced, `--no-force` and `--sampled` modes; a forced
+mismatch exits 1; traces without ids are skipped and counted). Then window 0 (`w0.sh`,
+`logs/w0.out`, `logs/w0/`, 11:48-11:52, the live server stopped and restarted) ran on the box:
+
+- `cargo test`: 55 of 55, including the extended trace test (before the window: no GPU needed).
+- ctest with the GPU tests: 22 of 22 (`Testing/Temporary/LastTest.log`; `w0.out`'s tail shows
+  only the label line).
+- `engine_smoke.py` plain, MTP spec 2 and `--reuse`, on the base build (the same commit without
+  Phase 0) and on Phase 0's: all pass, and every request's tokens and counts are the same
+  (`smoke-*-{base,new}.txt`, compared without timings and the new `kept`). The new done event
+  reads e.g. `'kept': [9, 15, 8]` (64 drafts: 32 rounds, 31 kept).
+- `server_smoke.py` on the new server with `--trace-dir`: all checks pass; 14 trace lines, all
+  with `prompt.ids` of the right length and `output.ids`.
+- `spec_replay.py` forced over those 12 replayable requests at spec 2 and spec 4: every token
+  came back as forced. The requests average 32 tokens, so their tok/s (154 and 102) says nothing
+  about depth: they are mostly per-request overhead.
+- **Why forcing is needed:** `--no-force` greedy replay matched 8 of the 12 recordings. Three of
+  the four that differ were sampled requests (expected), but one was greedy (temperature 0): it
+  left the recording after 4 of 52 tokens. Greedy identity does not hold across processes.
 
 ## Windows (each one `take_gpu` from `bench/p0/lib.sh`, with sw138's watchdog)
 
 1. **W1, corpus.** A server on the Phase 0 build at spec 2, as a test unit with `--trace-dir
    $BENCH/sw149/traces`. Run the four corpus scripts, then stop the server. Log each script's own
    scores next to q1's for the same items, as a sanity check that nothing changed.
-2. **W2, depth curve.** `spec_replay.py` at spec 7 over every corpus, 2 runs. From `drafts.kept`,
-   compute P(L >= j) per corpus for j = 1 ... 7 and the predicted tokens per round for each K.
-   From the spec-7 rounds and plain decode, fit T(K) = T(2) + (K - 2) x dT. Output: the predicted
-   best K per corpus.
+2. **W2, depth curve.** `spec_replay.py` at spec 7 and spec 2 over every corpus, 2 runs each,
+   in alternating order. `spec_sum.py` turns spec 7's `drafts.kept` into P(L >= j) per corpus
+   and the predicted tokens per round for each K. It fits ms per round through spec 2 and
+   spec 7. Output: the predicted best K per corpus.
 3. **W3, paired arms.** Spec 2 (the default) against the predicted best K, plus K - 1 and K + 1
    for each corpus, and plain decode. One engine process per arm, arm order ABBA over 2 rounds,
-   so each arm runs in both orders. Every request's tokens must be identical across all arms.
+   so each arm runs in both orders. Every arm is forced to the same tokens.
    Also, in fr_bench on the wikitext control: spec 2 / 3 / 4, `--teacher`, 6 windows, both
    orders, which redoes sw135 without the drafter bug.
 4. **W4, sampled.** The live server samples (model defaults; AIME at temperature 1.0). Since

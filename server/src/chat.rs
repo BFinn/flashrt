@@ -474,8 +474,10 @@ pub async fn start(st: Arc<AppState>, req: ChatRequest) -> Result<(mpsc::Receive
             },
             "sampling": {"temperature": temperature, "top_p": top_p, "top_k": top_k, "min_p": min_p, "seed": seed, "max_new": max_new,
                          "answer_temperature": answer.map(|a| a.1)},
-            "prompt": {"text": prompt_text, "tokens": prompt.len()},
-            "output": {"reasoning": "", "content": "", "tool_calls": [], "unparsed_tool_calls": []},
+            "prompt": {"text": prompt_text, "tokens": prompt.len(), "ids": &prompt},
+            // ids: every token the engine sent, also after a stop string ended the answer, so a
+            // greedy replay of prompt.ids for ids.len() tokens is comparable token by token (sw149)
+            "output": {"reasoning": "", "content": "", "tool_calls": [], "unparsed_tool_calls": [], "ids": []},
         })
     });
     let (tx, out) = mpsc::channel(512);
@@ -523,6 +525,9 @@ pub async fn start(st: Arc<AppState>, req: ChatRequest) -> Result<(mpsc::Receive
                 }
             };
             let Some(ev) = ev else { break };
+            if let (Some(t), Some("token")) = (trace.as_mut(), ev.get("ev").and_then(Value::as_str)) {
+                push_array(t, "ids", ev.get("tok").cloned().unwrap_or(Value::Null));
+            }
             match ev.get("ev").and_then(Value::as_str) {
                 Some("token") if stopped.is_none() => {
                     let t = ev.get("tok").and_then(Value::as_u64).unwrap_or(0) as u32;
@@ -819,6 +824,10 @@ mod tests {
         assert_eq!(t["id"], "r0");
         assert_eq!(t["request"]["messages"][0]["content"], "x");
         assert_eq!(t["prompt"]["text"], "x");
+        let ids = t["prompt"]["ids"].as_array().expect("prompt ids");
+        assert_eq!(ids.len() as u64, t["prompt"]["tokens"].as_u64().unwrap());
+        assert!(!ids.is_empty() && ids.iter().all(Value::is_u64));
+        assert_eq!(t["output"]["ids"], json!([72, 105, 258, 120, 259]));
         assert_eq!(t["output"]["content"], "Hi");
         assert_eq!(t["output"]["unparsed_tool_calls"], json!(["x"]));
         assert_eq!(t["output"]["finish"], "stop");

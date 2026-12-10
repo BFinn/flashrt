@@ -47,6 +47,8 @@ void validate(const GenerateRequest& r, int n_vocab, int max_ctx, int K) {
         if (t < 0 || t >= n_vocab) throw std::runtime_error("stop id out of range: " + std::to_string(t));
     if (n + K + 2 > max_ctx) throw std::runtime_error("prompt longer than the context");
     if (r.max_new < 1) throw std::runtime_error("max_new must be at least 1");
+    for (int32_t t : r.force)
+        if (t < 0 || t >= n_vocab) throw std::runtime_error("forced id out of range: " + std::to_string(t));
     const sample::Params& p = r.sampling;
     if (!std::isfinite(p.temperature) || p.temperature < 0.0f) throw std::runtime_error("temperature must be >= 0");
     if (p.top_k < 1 || p.top_k > sample::kMaxTopK)
@@ -437,6 +439,7 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
     const int n = int(P.size());
     res.prompt_tokens = n;
     const int K = m.mtp ? m.o.spec_k : 0;
+    res.drafts_kept.assign(size_t(K > 0 ? K + 1 : 0), 0);
 
     // 1. reuse: the whole previous sequence, or the latest checkpoint inside the shared prefix, or
     // nothing
@@ -554,7 +557,9 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
     // with the parameters of its phase.
     sample::Params sp = r.sampling;
     bool switched = r.switch_id < 0;
-    int32_t y = m.pick(m.logits, 1, n, sp, r.seed)[0];   // the pending token: sampled, not yet run
+    // teacher forcing: the token the i-th generated position gets instead of the pick (r.force)
+    auto forced = [&](int i, int32_t picked) { return i < int(r.force.size()) ? r.force[size_t(i)] : picked; };
+    int32_t y = forced(0, m.pick(m.logits, 1, n, sp, r.seed)[0]);   // the pending token: sampled, not yet run
     bool done = false;
     auto emit = [&](int32_t t) {
         if (is_stop(t)) {
@@ -575,13 +580,14 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
         const char* e = std::getenv("FLASHRT_ARGMAX_DRAFTS");
         return e && e[0] == '1';
     }();
-    bool sampled = K > 0 && sp.temperature > 0.0f && !argmax_drafts;
+    const bool argmax_only = argmax_drafts || !r.force.empty();   // forced tokens: argmax drafts
+    bool sampled = K > 0 && sp.temperature > 0.0f && !argmax_only;
     if (K > 0) m.mtp->set_draft_sampling(sampled ? sp : sample::Params{0.0f}, r.seed);
     auto maybe_switch = [&](int32_t t) {
         if (switched || t != r.switch_id) return;
         switched = true;
         sp = r.after;
-        sampled = K > 0 && sp.temperature > 0.0f && !argmax_drafts;
+        sampled = K > 0 && sp.temperature > 0.0f && !argmax_only;
         if (K > 0) m.mtp->set_draft_sampling(sampled ? sp : sample::Params{0.0f}, r.seed);
     };
     maybe_switch(y);
@@ -602,7 +608,7 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
             m.fwd->forward(seqw.data(), 1, 0, m.logits);
             if (r.fail_at == 2) throw std::runtime_error("injected fault in a decode step");
             m.seq.push_back(y);
-            y = m.pick(m.logits, 1, p + 1, sp, r.seed)[0];
+            y = forced(res.generated, m.pick(m.logits, 1, p + 1, sp, r.seed)[0]);
             emit(y);
             maybe_switch(y);
             continue;
@@ -619,6 +625,7 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
         if (sampled) ys = m.spec_pick(m.logits_win, K + 1, p + 1, sp, r.seed, a);
         else {
             ys = m.pick(m.logits_win, K + 1, p + 1, sp, r.seed);
+            for (int j = 0; j <= K; ++j) ys[size_t(j)] = forced(res.generated + j, ys[size_t(j)]);
             while (a < K && ys[a] == d[a]) ++a;
         }
         if (!switched)   // keep nothing after the switch token: the rest was drawn in the old phase
@@ -633,6 +640,7 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
         pend = a + 1;
         res.drafts_proposed += K;
         res.drafts_accepted += a;
+        ++res.drafts_kept[size_t(a)];
         for (int j = 0; j <= a && !done; ++j) {
             y = ys[j];
             emit(y);

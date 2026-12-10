@@ -70,6 +70,11 @@ struct GenerateRequest {
     // the prompt opens reasoning), the tokens after it are sampled with `after`. -1: off.
     int32_t switch_id = -1;
     sample::Params after;
+    // Teacher forcing (bench/spec_replay.py, sw149): the i-th generated token is force[i] instead
+    // of the engine's pick while i < force.size(), and drafts are the head's argmax, kept while
+    // they equal it, as fr_bench --teacher does. Every arm of a comparison then decodes the same
+    // tokens, whatever the numerics (cache content, prefill chunks) would have picked.
+    std::vector<int32_t> force;
     // tests only (engine_smoke.py --faults, FLASHRT_TEST_HOOKS=1):
     int fail_at = 0;                  // throw after the first prefill step (1) or in the first decode step (2)
     bool first_top = false;           // report the first generated position's top logits
@@ -80,6 +85,7 @@ struct GenerateResult {
     double prompt_ms = 0, decode_ms = 0;
     std::string finish;               // "stop", "length", "cancelled"
     long drafts_proposed = 0, drafts_accepted = 0;
+    std::vector<long> drafts_kept;    // speculative: rounds by the drafts they kept (0 .. K; empty without MTP)
     long cache_hits = 0, cache_misses = 0;   // routed experts in the decode: in the VRAM cache, or not
     double miss_ms = 0;               // the host's time computing those misses
     int cache_slots = 0;              // the expert cache's slots after the request

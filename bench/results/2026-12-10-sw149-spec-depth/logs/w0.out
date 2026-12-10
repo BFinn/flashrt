@@ -1,0 +1,45 @@
+START 11:48:19
+
+== GPU ctest (11:48:19)
+gpu    =  58.98 sec*proc (14 tests)
+
+Total Test time (real) =  66.54 sec
+
+== engine smoke, base and Phase 0 (11:49:26)
+base plain rc=0
+base mtp rc=0
+base reuse rc=0
+new plain rc=0
+new mtp rc=0
+new reuse rc=0
+plain: same tokens and figures
+mtp: same tokens and figures
+reuse: same tokens and figures
+flashrt: qwen4exp, 40 layers, expert cache 6956 slots (67.9%), MTP drafts 2 per round
+r1: prompt 2048 (reused 0) in 0.9 s, 64 tokens in 0.29 s (220.7 tok/s), finish length, drafts {'proposed': 64, 'accepted': 31, 'kept': [9, 15, 8]}, first tokens [279, 2982, 314, 55087, 16355, 318, 9897, 554]
+
+== server smoke with --trace-dir (11:51:41)
+Running as unit: fr-server-sw149.service; invocation ID: 91d8c9f87cff428482b0142f22af3f9e
+server ready=1 after 8 s
+server smoke rc=0
+ok   metrics: 14 requests, 414 tokens, slots 7041, last hit ratio 0.982, CPU miss time 0.00 s
+all checks passed
+traces: 14 lines, 14 with prompt ids of the right length and output ids
+
+== spec_replay.py: forced at spec 2 and 4, then greedy without forcing (11:51:57)
+spec2 forced rc=0
+
+spec2 (forced), engine args: --mtp $MODELS/qwen4-35b-a3b/mtp-Qwen4-35B-A3B-Q8_0.gguf --spec 2 --draft-vocab $HOME/src/flashrt-sw149/bench/reference/mtp-vocab-ranks.txt --ctx 65536
+corpus       requests   tokens  decode s    tok/s tok/round  drafts kept per round
+smoke              12      390      2.53    154.2     2.188  [36, 71, 69]
+spec4 forced rc=0
+
+spec4 (forced), engine args: --mtp $MODELS/qwen4-35b-a3b/mtp-Qwen4-35B-A3B-Q8_0.gguf --spec 4 --draft-vocab $HOME/src/flashrt-sw149/bench/reference/mtp-vocab-ranks.txt --ctx 65536
+corpus       requests   tokens  decode s    tok/s tok/round  drafts kept per round
+smoke              12      390      3.84    101.6     2.305  [32, 73, 45, 13, 4]
+no-force rc=0
+smoke              12      390      2.80    139.3     2.163  [42, 65, 71]
+greedy identity: 8 of 12 requests match the recording
+spec_sum rc=0
+ALLDONE 11:52:42
+RESTARTED_LIVE flashrt-server 11:52:42

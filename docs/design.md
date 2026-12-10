@@ -70,6 +70,11 @@ Server to engine:
 {"op":"quit"}
 ```
 
+A `generate` may also carry `"force":[...]` (bench only; the server never sends it): teacher
+forcing, the i-th generated token is `force[i]` instead of the engine's pick, and MTP drafts are
+the head's argmax, kept while they equal it. `bench/spec_replay.py` uses it so every arm of a
+comparison decodes the same tokens (sw149).
+
 `quit` (or the end of stdin) cancels the running request and every queued one, each answered
 with a `done` event whose `finish` is `cancelled`, and then the engine exits.
 
@@ -79,13 +84,14 @@ Engine to server, while generating:
 {"ev":"token","id":"r1","tok":1234}
 {"ev":"progress","id":"r1","prompt_done":8192,"prompt_total":65536}
 {"ev":"done","id":"r1","generated":384,"prompt_tokens":65536,"reused":32768,
- "prompt_ms":61234.5,"decode_ms":4890.1,"finish":"length","drafts":{"proposed":330,"accepted":218},
+ "prompt_ms":61234.5,"decode_ms":4890.1,"finish":"length","drafts":{"proposed":330,"accepted":218,"kept":[37,38,90]},
  "cache":{"hits":141200,"misses":6340,"miss_ms":2810.4,"slots":8809}}
 {"ev":"error","id":"r1","msg":"..."}
 ```
 
 `features` lists `stop`, `sampling`, `prefix_reuse` and `phase_sampling`, and `mtp` when the
-engine runs speculatively.
+engine runs speculatively. With MTP, `drafts.kept[a]` counts the verify rounds that kept `a` of
+their K drafts (K + 1 entries; added 2026-12-10 for sw149's depth study).
 
 Phase-aware sampling (`phase_sampling`, 2026-12-08): a `generate` may add `"switch_id":T` and
 `"after":{"temperature":...}` (also `top_k`, `top_p`, `min_p`; an absent one keeps `sampling`'s).

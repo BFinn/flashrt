@@ -486,10 +486,13 @@ The scripts run with `set -u`, so they stop if one is unset.
   same binaries.
 - **Request traces:** `flashrt-server --trace-dir DIR` writes one JSON line per generation to
   `DIR/trace-YYYY-MM-DD.jsonl` (UTC; files 0600, directory 0700):
-  - the request as the server normalized it, the sampling used, the rendered prompt and its
-    token count;
-  - the output as parsed (reasoning, text, tool calls, and tool-call text that did not parse);
-  - the engine's `done` event (reuse, timings, drafts, expert-cache hits).
+  - the request as the server normalized it, the sampling used, the rendered prompt, its
+    token count and its ids (`prompt.ids`);
+  - the output as parsed (reasoning, text, tool calls, and tool-call text that did not parse),
+    and `output.ids`: every token the engine sent, also after a stop string, so
+    `bench/spec_replay.py` can replay a greedy request and compare it token by token;
+  - the engine's `done` event (reuse, timings, drafts and drafts kept per round, expert-cache
+    hits).
 
   The lines hold whole conversations, so the flag is off by default, and old files are not
   removed. Read them with `tools/trace_view.py FILE [--last N] [--id rN] [--full]`; request ids
