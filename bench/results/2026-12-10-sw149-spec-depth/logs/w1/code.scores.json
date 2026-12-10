@@ -1,0 +1,165 @@
+{
+ "dataset": "humaneval",
+ "tasks": {
+  "HumanEval/1": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/6": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/2": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/3": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/8": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/0": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/9": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/5": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/7": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/10": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/11": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/4": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/12": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/13": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/14": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/17": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/18": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/16": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/19": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/26": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/23": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/20": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/22": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/21": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/25": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/28": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/27": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/29": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/33": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/31": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/30": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/34": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/35": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/32": {
+   "base": false,
+   "plus": false
+  },
+  "HumanEval/37": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/38": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/24": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/36": {
+   "base": true,
+   "plus": true
+  },
+  "HumanEval/39": {
+   "base": true,
+   "plus": false
+  },
+  "HumanEval/15": {
+   "base": true,
+   "plus": true
+  }
+ }
+}

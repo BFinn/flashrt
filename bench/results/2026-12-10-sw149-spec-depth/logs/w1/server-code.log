@@ -1,0 +1,57 @@
+flashrt: GPU weights loaded in 0.6 s
+flashrt: experts read into the host arena and registered in 3.5 s
+flashrt: forward pass set up in 0.5 s
+flashrt: MTP head loaded in 0.3 s
+flashrt: 8 prefill checkpoints of 63.2 MiB in host RAM
+flashrt: buffers and checkpoints allocated in 0.2 s
+flashrt: expert cache and miss server set up in 0.0 s
+flashrt: qwen4exp, 40 layers, expert cache 7014 slots (68.5%), MTP drafts 2 per round
+2026-12-10T16:16:48.218364Z  INFO flashrt_server::engine: engine ready version=0.1.0 arch=qwen4exp max_context=131072 features=["stop", "sampling", "prefix_reuse", "phase_sampling", "mtp"]
+2026-12-10T16:16:48.218425Z  INFO flashrt_server: writing request traces to $BENCH/sw149/traces/code
+2026-12-10T16:16:48.218509Z  INFO flashrt_server: listening on 127.0.0.1:8090
+flashrt: PLE table in RAM (10.73 GiB, 1.6 s)
+2026-12-10T16:16:56.237679Z  INFO flashrt_server::chat: r0: prompt 169 (reused 0) in 5606 ms, 172 tokens in 1147 ms, Stop
+2026-12-10T16:16:57.616813Z  INFO flashrt_server::chat: r1: prompt 161 (reused 0) in 600 ms, 215 tokens in 774 ms, Stop
+2026-12-10T16:16:58.644196Z  INFO flashrt_server::chat: r2: prompt 130 (reused 0) in 346 ms, 155 tokens in 676 ms, Stop
+2026-12-10T16:16:59.691605Z  INFO flashrt_server::chat: r3: prompt 164 (reused 0) in 479 ms, 156 tokens in 567 ms, Stop
+2026-12-10T16:17:01.479775Z  INFO flashrt_server::chat: r4: prompt 163 (reused 0) in 456 ms, 341 tokens in 1330 ms, Stop
+2026-12-10T16:17:02.533863Z  INFO flashrt_server::chat: r5: prompt 139 (reused 0) in 439 ms, 165 tokens in 604 ms, Stop
+2026-12-10T16:17:04.035996Z  INFO flashrt_server::chat: r6: prompt 159 (reused 0) in 388 ms, 289 tokens in 1109 ms, Stop
+2026-12-10T16:17:04.808031Z  INFO flashrt_server::chat: r7: prompt 139 (reused 0) in 366 ms, 111 tokens in 398 ms, Stop
+2026-12-10T16:17:05.713894Z  INFO flashrt_server::chat: r8: prompt 161 (reused 0) in 371 ms, 162 tokens in 533 ms, Stop
+2026-12-10T16:17:06.512269Z  INFO flashrt_server::chat: r9: prompt 145 (reused 0) in 327 ms, 151 tokens in 469 ms, Stop
+2026-12-10T16:17:08.470006Z  INFO flashrt_server::chat: r10: prompt 195 (reused 0) in 475 ms, 375 tokens in 1479 ms, Stop
+2026-12-10T16:17:09.307483Z  INFO flashrt_server::chat: r11: prompt 128 (reused 0) in 414 ms, 112 tokens in 414 ms, Stop
+2026-12-10T16:17:10.539049Z  INFO flashrt_server::chat: r12: prompt 150 (reused 0) in 331 ms, 236 tokens in 898 ms, Stop
+2026-12-10T16:17:11.692460Z  INFO flashrt_server::chat: r13: prompt 116 (reused 0) in 328 ms, 190 tokens in 821 ms, Stop
+2026-12-10T16:17:12.583233Z  INFO flashrt_server::chat: r14: prompt 103 (reused 0) in 243 ms, 171 tokens in 637 ms, Stop
+2026-12-10T16:17:13.224592Z  INFO flashrt_server::chat: r15: prompt 115 (reused 0) in 238 ms, 113 tokens in 400 ms, Stop
+2026-12-10T16:17:13.758987Z  INFO flashrt_server::chat: r16: prompt 114 (reused 0) in 262 ms, 80 tokens in 271 ms, Stop
+2026-12-10T16:17:15.527992Z  INFO flashrt_server::chat: r17: prompt 219 (reused 0) in 563 ms, 313 tokens in 1205 ms, Stop
+2026-12-10T16:17:16.465030Z  INFO flashrt_server::chat: r18: prompt 134 (reused 0) in 382 ms, 160 tokens in 550 ms, Stop
+2026-12-10T16:17:17.506507Z  INFO flashrt_server::chat: r19: prompt 151 (reused 0) in 348 ms, 210 tokens in 691 ms, Stop
+2026-12-10T16:17:19.574868Z  INFO flashrt_server::chat: r20: prompt 213 (reused 0) in 507 ms, 383 tokens in 1558 ms, Stop
+2026-12-10T16:17:20.717761Z  INFO flashrt_server::chat: r21: prompt 170 (reused 0) in 546 ms, 166 tokens in 589 ms, Stop
+2026-12-10T16:17:21.836928Z  INFO flashrt_server::chat: r22: prompt 138 (reused 0) in 329 ms, 183 tokens in 788 ms, Stop
+2026-12-10T16:17:22.193112Z  INFO flashrt_server::chat: r23: prompt 88 (reused 0) in 196 ms, 52 tokens in 158 ms, Stop
+2026-12-10T16:17:23.266722Z  INFO flashrt_server::chat: r24: prompt 96 (reused 0) in 245 ms, 184 tokens in 828 ms, Stop
+2026-12-10T16:17:25.053886Z  INFO flashrt_server::chat: r25: prompt 178 (reused 0) in 431 ms, 337 tokens in 1354 ms, Stop
+2026-12-10T16:17:26.156248Z  INFO flashrt_server::chat: r26: prompt 130 (reused 0) in 395 ms, 182 tokens in 698 ms, Stop
+2026-12-10T16:17:26.733086Z  INFO flashrt_server::chat: r27: prompt 92 (reused 0) in 222 ms, 103 tokens in 351 ms, Stop
+2026-12-10T16:17:27.351430Z  INFO flashrt_server::chat: r28: prompt 104 (reused 0) in 205 ms, 112 tokens in 412 ms, Stop
+2026-12-10T16:17:27.980322Z  INFO flashrt_server::chat: r29: prompt 134 (reused 0) in 270 ms, 106 tokens in 357 ms, Stop
+2026-12-10T16:17:28.798968Z  INFO flashrt_server::chat: r30: prompt 165 (reused 0) in 388 ms, 138 tokens in 429 ms, Stop
+2026-12-10T16:17:30.672402Z  INFO flashrt_server::chat: r31: prompt 156 (reused 0) in 339 ms, 364 tokens in 1533 ms, Stop
+flashrt: prefill of 310 tokens in chunks of 310 (11367 MiB free)
+2026-12-10T16:17:33.981386Z  INFO flashrt_server::chat: r32: prompt 311 (reused 0) in 826 ms, 600 tokens in 2476 ms, Stop
+2026-12-10T16:17:36.100305Z  INFO flashrt_server::chat: r33: prompt 197 (reused 0) in 684 ms, 389 tokens in 1419 ms, Stop
+2026-12-10T16:17:36.985147Z  INFO flashrt_server::chat: r34: prompt 121 (reused 0) in 362 ms, 145 tokens in 519 ms, Stop
+2026-12-10T16:17:37.699759Z  INFO flashrt_server::chat: r35: prompt 132 (reused 0) in 292 ms, 121 tokens in 421 ms, Stop
+2026-12-10T16:17:41.894650Z  INFO flashrt_server::chat: r36: prompt 130 (reused 0) in 346 ms, 961 tokens in 3848 ms, Stop
+2026-12-10T16:17:44.116552Z  INFO flashrt_server::chat: r37: prompt 170 (reused 0) in 698 ms, 379 tokens in 1517 ms, Stop
+2026-12-10T16:17:46.229922Z  INFO flashrt_server::chat: r38: prompt 211 (reused 0) in 580 ms, 413 tokens in 1529 ms, Stop
+2026-12-10T16:17:48.679440Z  INFO flashrt_server::chat: r39: prompt 148 (reused 0) in 544 ms, 436 tokens in 1900 ms, Stop
+2026-12-10T16:18:10.341953Z  INFO flashrt_server: shutting down
+2026-12-10T16:18:11.421699Z  INFO flashrt_server::engine: engine output ended
+2026-12-10T16:18:13.876371Z  INFO flashrt_server::engine: engine exited: signal: 15 (SIGTERM)
+2026-12-10T16:18:13.876403Z ERROR flashrt_server: the engine is down (exit code 1); exiting in 3 s

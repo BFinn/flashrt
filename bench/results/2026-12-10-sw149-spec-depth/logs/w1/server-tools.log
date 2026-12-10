@@ -1,0 +1,268 @@
+flashrt: GPU weights loaded in 0.6 s
+flashrt: experts read into the host arena and registered in 3.5 s
+flashrt: forward pass set up in 0.5 s
+flashrt: MTP head loaded in 0.3 s
+flashrt: 8 prefill checkpoints of 63.2 MiB in host RAM
+flashrt: buffers and checkpoints allocated in 0.2 s
+flashrt: expert cache and miss server set up in 0.0 s
+flashrt: qwen4exp, 40 layers, expert cache 7014 slots (68.5%), MTP drafts 2 per round
+2026-12-10T16:18:19.251071Z  INFO flashrt_server::engine: engine ready version=0.1.0 arch=qwen4exp max_context=131072 features=["stop", "sampling", "prefix_reuse", "phase_sampling", "mtp"]
+2026-12-10T16:18:19.251136Z  INFO flashrt_server: writing request traces to $BENCH/sw149/traces/tools
+2026-12-10T16:18:19.251205Z  INFO flashrt_server: listening on 127.0.0.1:8090
+flashrt: PLE table in RAM (10.73 GiB, 1.5 s)
+2026-12-10T16:18:28.520836Z  INFO flashrt_server::chat: r0: prompt 256 (reused 0) in 8058 ms, 52 tokens in 451 ms, ToolCalls
+flashrt: prefill of 268 tokens in chunks of 268 (11367 MiB free)
+2026-12-10T16:18:29.600010Z  INFO flashrt_server::chat: r1: prompt 269 (reused 0) in 819 ms, 54 tokens in 258 ms, ToolCalls
+2026-12-10T16:18:30.321424Z  INFO flashrt_server::chat: r2: prompt 254 (reused 0) in 549 ms, 46 tokens in 171 ms, ToolCalls
+flashrt: prefill of 260 tokens in chunks of 260 (11357 MiB free)
+2026-12-10T16:18:32.054388Z  INFO flashrt_server::chat: r3: prompt 261 (reused 0) in 670 ms, 214 tokens in 1062 ms, ToolCalls
+flashrt: prefill of 324 tokens in chunks of 324 (11357 MiB free)
+2026-12-10T16:18:33.025058Z  INFO flashrt_server::chat: r4: prompt 325 (reused 0) in 671 ms, 75 tokens in 299 ms, ToolCalls
+flashrt: prefill of 297 tokens in chunks of 297 (11355 MiB free)
+2026-12-10T16:18:33.985998Z  INFO flashrt_server::chat: r5: prompt 298 (reused 0) in 670 ms, 61 tokens in 290 ms, ToolCalls
+flashrt: prefill of 324 tokens in chunks of 324 (11355 MiB free)
+2026-12-10T16:18:35.009952Z  INFO flashrt_server::chat: r6: prompt 325 (reused 0) in 671 ms, 75 tokens in 342 ms, ToolCalls
+2026-12-10T16:18:35.641193Z  INFO flashrt_server::chat: r7: prompt 236 (reused 0) in 557 ms, 15 tokens in 74 ms, Stop
+2026-12-10T16:18:36.342477Z  INFO flashrt_server::chat: r8: prompt 235 (reused 0) in 502 ms, 45 tokens in 198 ms, ToolCalls
+flashrt: prefill of 282 tokens in chunks of 282 (11355 MiB free)
+2026-12-10T16:18:37.390987Z  INFO flashrt_server::chat: r9: prompt 283 (reused 0) in 671 ms, 72 tokens in 377 ms, ToolCalls
+flashrt: prefill of 299 tokens in chunks of 299 (11355 MiB free)
+2026-12-10T16:18:38.335474Z  INFO flashrt_server::chat: r10: prompt 300 (reused 0) in 671 ms, 67 tokens in 273 ms, ToolCalls
+flashrt: prefill of 317 tokens in chunks of 317 (11355 MiB free)
+2026-12-10T16:18:39.070885Z  INFO flashrt_server::chat: r11: prompt 318 (reused 0) in 672 ms, 10 tokens in 62 ms, Stop
+flashrt: prefill of 569 tokens in chunks of 569 (11355 MiB free)
+2026-12-10T16:18:40.322601Z  INFO flashrt_server::chat: r12: prompt 570 (reused 0) in 674 ms, 105 tokens in 563 ms, ToolCalls
+flashrt: prefill of 573 tokens in chunks of 573 (11355 MiB free)
+2026-12-10T16:18:41.266432Z  INFO flashrt_server::chat: r13: prompt 574 (reused 0) in 673 ms, 60 tokens in 270 ms, ToolCalls
+flashrt: prefill of 382 tokens in chunks of 382 (11355 MiB free)
+2026-12-10T16:18:42.222392Z  INFO flashrt_server::chat: r14: prompt 383 (reused 0) in 669 ms, 51 tokens in 286 ms, ToolCalls
+flashrt: prefill of 496 tokens in chunks of 496 (11355 MiB free)
+2026-12-10T16:18:43.093920Z  INFO flashrt_server::chat: r15: prompt 497 (reused 0) in 674 ms, 41 tokens in 196 ms, ToolCalls
+flashrt: prefill of 464 tokens in chunks of 464 (11355 MiB free)
+2026-12-10T16:18:44.204127Z  INFO flashrt_server::chat: r16: prompt 465 (reused 0) in 674 ms, 78 tokens in 435 ms, ToolCalls
+flashrt: prefill of 469 tokens in chunks of 469 (11355 MiB free)
+2026-12-10T16:18:45.103645Z  INFO flashrt_server::chat: r17: prompt 470 (reused 0) in 674 ms, 47 tokens in 223 ms, ToolCalls
+flashrt: prefill of 385 tokens in chunks of 385 (11355 MiB free)
+2026-12-10T16:18:45.923398Z  INFO flashrt_server::chat: r18: prompt 386 (reused 0) in 673 ms, 21 tokens in 146 ms, Stop
+flashrt: prefill of 387 tokens in chunks of 387 (11355 MiB free)
+2026-12-10T16:18:46.811245Z  INFO flashrt_server::chat: r19: prompt 388 (reused 0) in 673 ms, 42 tokens in 214 ms, ToolCalls
+flashrt: prefill of 389 tokens in chunks of 389 (11355 MiB free)
+2026-12-10T16:18:47.751679Z  INFO flashrt_server::chat: r20: prompt 390 (reused 0) in 673 ms, 60 tokens in 266 ms, ToolCalls
+flashrt: prefill of 793 tokens in chunks of 793 (11355 MiB free)
+2026-12-10T16:18:48.710086Z  INFO flashrt_server::chat: r21: prompt 794 (reused 0) in 674 ms, 62 tokens in 283 ms, ToolCalls
+flashrt: prefill of 561 tokens in chunks of 561 (11355 MiB free)
+2026-12-10T16:18:49.862667Z  INFO flashrt_server::chat: r22: prompt 562 (reused 0) in 676 ms, 86 tokens in 476 ms, ToolCalls
+flashrt: prefill of 505 tokens in chunks of 505 (11355 MiB free)
+2026-12-10T16:18:50.791680Z  INFO flashrt_server::chat: r23: prompt 506 (reused 0) in 675 ms, 46 tokens in 243 ms, ToolCalls
+2026-12-10T16:18:51.709631Z  INFO flashrt_server::chat: r24: prompt 248 (reused 0) in 579 ms, 82 tokens in 334 ms, ToolCalls
+flashrt: prefill of 272 tokens in chunks of 272 (11355 MiB free)
+2026-12-10T16:18:52.725448Z  INFO flashrt_server::chat: r25: prompt 273 (reused 0) in 672 ms, 60 tokens in 343 ms, ToolCalls
+flashrt: prefill of 262 tokens in chunks of 262 (11355 MiB free)
+2026-12-10T16:18:54.143411Z  INFO flashrt_server::chat: r26: prompt 263 (reused 0) in 671 ms, 176 tokens in 746 ms, ToolCalls
+flashrt: prefill of 276 tokens in chunks of 276 (11355 MiB free)
+2026-12-10T16:18:56.202646Z  INFO flashrt_server::chat: r27: prompt 277 (reused 0) in 673 ms, 266 tokens in 1386 ms, ToolCalls
+flashrt: prefill of 266 tokens in chunks of 266 (11355 MiB free)
+2026-12-10T16:18:57.400297Z  INFO flashrt_server::chat: r28: prompt 267 (reused 0) in 671 ms, 122 tokens in 525 ms, ToolCalls
+flashrt: prefill of 380 tokens in chunks of 380 (11355 MiB free)
+2026-12-10T16:18:58.676736Z  INFO flashrt_server::chat: r29: prompt 381 (reused 0) in 672 ms, 115 tokens in 604 ms, ToolCalls
+2026-12-10T16:18:59.650778Z  INFO flashrt_server::chat: r30: prompt 248 (reused 0) in 619 ms, 71 tokens in 354 ms, ToolCalls
+flashrt: prefill of 310 tokens in chunks of 310 (11355 MiB free)
+2026-12-10T16:19:01.553444Z  INFO flashrt_server::chat: r31: prompt 311 (reused 0) in 672 ms, 252 tokens in 1229 ms, ToolCalls
+flashrt: prefill of 390 tokens in chunks of 390 (11355 MiB free)
+2026-12-10T16:19:03.593649Z  INFO flashrt_server::chat: r32: prompt 391 (reused 0) in 675 ms, 282 tokens in 1364 ms, ToolCalls
+flashrt: prefill of 382 tokens in chunks of 382 (11355 MiB free)
+2026-12-10T16:19:04.770636Z  INFO flashrt_server::chat: r33: prompt 383 (reused 0) in 673 ms, 80 tokens in 503 ms, ToolCalls
+flashrt: prefill of 380 tokens in chunks of 380 (11355 MiB free)
+2026-12-10T16:19:06.549121Z  INFO flashrt_server::chat: r34: prompt 381 (reused 0) in 674 ms, 233 tokens in 1104 ms, ToolCalls
+flashrt: prefill of 345 tokens in chunks of 345 (11355 MiB free)
+2026-12-10T16:19:09.874820Z  INFO flashrt_server::chat: r35: prompt 346 (reused 0) in 673 ms, 638 tokens in 2651 ms, ToolCalls
+flashrt: prefill of 366 tokens in chunks of 366 (11355 MiB free)
+2026-12-10T16:19:11.020738Z  INFO flashrt_server::chat: r36: prompt 367 (reused 0) in 673 ms, 96 tokens in 459 ms, ToolCalls
+flashrt: prefill of 390 tokens in chunks of 390 (11355 MiB free)
+2026-12-10T16:19:11.981739Z  INFO flashrt_server::chat: r37: prompt 391 (reused 0) in 673 ms, 64 tokens in 287 ms, ToolCalls
+flashrt: prefill of 389 tokens in chunks of 389 (11355 MiB free)
+2026-12-10T16:19:13.142132Z  INFO flashrt_server::chat: r38: prompt 390 (reused 0) in 673 ms, 105 tokens in 486 ms, ToolCalls
+flashrt: prefill of 419 tokens in chunks of 419 (11355 MiB free)
+2026-12-10T16:19:14.319237Z  INFO flashrt_server::chat: r39: prompt 420 (reused 0) in 673 ms, 117 tokens in 503 ms, ToolCalls
+flashrt: prefill of 602 tokens in chunks of 602 (11355 MiB free)
+2026-12-10T16:19:15.934324Z  INFO flashrt_server::chat: r40: prompt 603 (reused 0) in 677 ms, 201 tokens in 936 ms, ToolCalls
+flashrt: prefill of 480 tokens in chunks of 480 (11355 MiB free)
+2026-12-10T16:19:17.203111Z  INFO flashrt_server::chat: r41: prompt 481 (reused 0) in 676 ms, 109 tokens in 592 ms, ToolCalls
+flashrt: prefill of 435 tokens in chunks of 435 (11355 MiB free)
+2026-12-10T16:19:18.816048Z  INFO flashrt_server::chat: r42: prompt 436 (reused 0) in 674 ms, 206 tokens in 938 ms, ToolCalls
+flashrt: prefill of 372 tokens in chunks of 372 (11355 MiB free)
+2026-12-10T16:19:20.565292Z  INFO flashrt_server::chat: r43: prompt 373 (reused 0) in 673 ms, 191 tokens in 1075 ms, ToolCalls
+flashrt: prefill of 485 tokens in chunks of 485 (11355 MiB free)
+2026-12-10T16:19:22.856433Z  INFO flashrt_server::chat: r44: prompt 486 (reused 0) in 675 ms, 333 tokens in 1615 ms, Stop
+flashrt: prefill of 785 tokens in chunks of 785 (11355 MiB free)
+2026-12-10T16:19:24.685844Z  INFO flashrt_server::chat: r45: prompt 786 (reused 0) in 681 ms, 241 tokens in 1147 ms, ToolCalls
+flashrt: prefill of 648 tokens in chunks of 648 (11355 MiB free)
+2026-12-10T16:19:26.484887Z  INFO flashrt_server::chat: r46: prompt 649 (reused 0) in 674 ms, 232 tokens in 1124 ms, ToolCalls
+flashrt: prefill of 653 tokens in chunks of 653 (11355 MiB free)
+2026-12-10T16:19:28.242290Z  INFO flashrt_server::chat: r47: prompt 654 (reused 0) in 675 ms, 223 tokens in 1081 ms, ToolCalls
+2026-12-10T16:19:29.775072Z  INFO flashrt_server::chat: r48: prompt 228 (reused 0) in 664 ms, 157 tokens in 865 ms, Stop
+2026-12-10T16:19:31.123739Z  INFO flashrt_server::chat: r49: prompt 250 (reused 0) in 667 ms, 131 tokens in 681 ms, Stop
+2026-12-10T16:19:32.403390Z  INFO flashrt_server::chat: r50: prompt 254 (reused 0) in 722 ms, 97 tokens in 557 ms, Stop
+flashrt: prefill of 299 tokens in chunks of 299 (11355 MiB free)
+2026-12-10T16:19:33.736322Z  INFO flashrt_server::chat: r51: prompt 300 (reused 0) in 673 ms, 123 tokens in 660 ms, ToolCalls
+flashrt: prefill of 280 tokens in chunks of 280 (11355 MiB free)
+2026-12-10T16:19:34.728029Z  INFO flashrt_server::chat: r52: prompt 281 (reused 0) in 673 ms, 62 tokens in 317 ms, Stop
+flashrt: prefill of 273 tokens in chunks of 273 (11355 MiB free)
+2026-12-10T16:19:36.245181Z  INFO flashrt_server::chat: r53: prompt 274 (reused 0) in 673 ms, 130 tokens in 843 ms, Stop
+flashrt: prefill of 269 tokens in chunks of 269 (11355 MiB free)
+2026-12-10T16:19:37.840099Z  INFO flashrt_server::chat: r54: prompt 270 (reused 0) in 673 ms, 149 tokens in 921 ms, Stop
+flashrt: prefill of 257 tokens in chunks of 257 (11355 MiB free)
+2026-12-10T16:19:39.642282Z  INFO flashrt_server::chat: r55: prompt 258 (reused 0) in 674 ms, 182 tokens in 1128 ms, Stop
+flashrt: prefill of 294 tokens in chunks of 294 (11355 MiB free)
+2026-12-10T16:19:41.375373Z  INFO flashrt_server::chat: r56: prompt 295 (reused 0) in 671 ms, 200 tokens in 1061 ms, Stop
+flashrt: prefill of 263 tokens in chunks of 263 (11355 MiB free)
+2026-12-10T16:19:42.231106Z  INFO flashrt_server::chat: r57: prompt 264 (reused 0) in 672 ms, 34 tokens in 183 ms, Stop
+2026-12-10T16:19:43.163897Z  INFO flashrt_server::chat: r58: prompt 241 (reused 0) in 540 ms, 66 tokens in 392 ms, Stop
+2026-12-10T16:19:44.010654Z  INFO flashrt_server::chat: r59: prompt 255 (reused 0) in 635 ms, 48 tokens in 212 ms, Stop
+flashrt: prefill of 256 tokens in chunks of 256 (11355 MiB free)
+2026-12-10T16:19:45.056349Z  INFO flashrt_server::chat: r60: prompt 257 (reused 0) in 670 ms, 61 tokens in 362 ms, ToolCalls
+flashrt: prefill of 280 tokens in chunks of 280 (11355 MiB free)
+2026-12-10T16:19:45.951388Z  INFO flashrt_server::chat: r61: prompt 281 (reused 0) in 670 ms, 43 tokens in 222 ms, ToolCalls
+flashrt: prefill of 499 tokens in chunks of 499 (11355 MiB free)
+2026-12-10T16:19:46.873552Z  INFO flashrt_server::chat: r62: prompt 500 (reused 0) in 674 ms, 53 tokens in 247 ms, ToolCalls
+flashrt: prefill of 274 tokens in chunks of 274 (11355 MiB free)
+2026-12-10T16:19:47.846925Z  INFO flashrt_server::chat: r63: prompt 275 (reused 0) in 671 ms, 52 tokens in 301 ms, ToolCalls
+flashrt: prefill of 266 tokens in chunks of 266 (11355 MiB free)
+2026-12-10T16:19:48.773103Z  INFO flashrt_server::chat: r64: prompt 267 (reused 0) in 672 ms, 51 tokens in 254 ms, ToolCalls
+flashrt: prefill of 460 tokens in chunks of 460 (11355 MiB free)
+2026-12-10T16:19:50.084683Z  INFO flashrt_server::chat: r65: prompt 461 (reused 0) in 674 ms, 160 tokens in 637 ms, ToolCalls
+flashrt: prefill of 347 tokens in chunks of 347 (11355 MiB free)
+2026-12-10T16:19:51.368221Z  INFO flashrt_server::chat: r66: prompt 348 (reused 0) in 672 ms, 108 tokens in 601 ms, ToolCalls
+flashrt: prefill of 283 tokens in chunks of 283 (11355 MiB free)
+2026-12-10T16:19:53.158654Z  INFO flashrt_server::chat: r67: prompt 284 (reused 0) in 673 ms, 171 tokens in 1117 ms, Stop
+2026-12-10T16:19:54.096559Z  INFO flashrt_server::chat: r68: prompt 253 (reused 0) in 704 ms, 46 tokens in 233 ms, ToolCalls
+flashrt: prefill of 271 tokens in chunks of 271 (11355 MiB free)
+2026-12-10T16:19:54.996069Z  INFO flashrt_server::chat: r69: prompt 272 (reused 0) in 671 ms, 50 tokens in 228 ms, ToolCalls
+flashrt: prefill of 384 tokens in chunks of 384 (11355 MiB free)
+2026-12-10T16:19:55.813929Z  INFO flashrt_server::chat: r70: prompt 385 (reused 0) in 673 ms, 30 tokens in 144 ms, ToolCalls
+flashrt: prefill of 321 tokens in chunks of 321 (11355 MiB free)
+2026-12-10T16:19:56.787816Z  INFO flashrt_server::chat: r71: prompt 322 (reused 0) in 671 ms, 61 tokens in 292 ms, ToolCalls
+flashrt: prefill of 699 tokens in chunks of 699 (11355 MiB free)
+2026-12-10T16:19:57.849553Z  INFO flashrt_server::chat: r72: prompt 700 (reused 0) in 677 ms, 81 tokens in 353 ms, ToolCalls
+flashrt: prefill of 1002 tokens in chunks of 1002 (11355 MiB free)
+2026-12-10T16:19:58.850587Z  INFO flashrt_server::chat: r73: prompt 1003 (reused 0) in 678 ms, 48 tokens in 321 ms, ToolCalls
+flashrt: prefill of 1028 tokens in chunks of 1028 (11355 MiB free)
+2026-12-10T16:19:59.750165Z  INFO flashrt_server::chat: r74: prompt 1029 (reused 0) in 679 ms, 43 tokens in 219 ms, ToolCalls
+flashrt: prefill of 477 tokens in chunks of 477 (11355 MiB free)
+2026-12-10T16:20:00.934222Z  INFO flashrt_server::chat: r75: prompt 478 (reused 0) in 675 ms, 83 tokens in 508 ms, Stop
+flashrt: prefill of 912 tokens in chunks of 912 (11355 MiB free)
+2026-12-10T16:20:01.856855Z  INFO flashrt_server::chat: r76: prompt 913 (reused 0) in 682 ms, 30 tokens in 230 ms, Stop
+flashrt: prefill of 2207 tokens in chunks of 2207 (11351 MiB free)
+2026-12-10T16:20:02.984319Z  INFO flashrt_server::chat: r77: prompt 2208 (reused 0) in 702 ms, 94 tokens in 424 ms, ToolCalls
+flashrt: prefill of 541 tokens in chunks of 541 (11353 MiB free)
+2026-12-10T16:20:03.919516Z  INFO flashrt_server::chat: r78: prompt 542 (reused 0) in 675 ms, 64 tokens in 259 ms, ToolCalls
+flashrt: prefill of 1019 tokens in chunks of 1019 (11353 MiB free)
+2026-12-10T16:20:04.946288Z  INFO flashrt_server::chat: r79: prompt 1020 (reused 0) in 683 ms, 59 tokens in 342 ms, Stop
+flashrt: prefill of 827 tokens in chunks of 827 (11353 MiB free)
+2026-12-10T16:20:05.808889Z  INFO flashrt_server::chat: r80: prompt 828 (reused 0) in 679 ms, 34 tokens in 183 ms, ToolCalls
+flashrt: prefill of 618 tokens in chunks of 618 (11353 MiB free)
+2026-12-10T16:20:06.876957Z  INFO flashrt_server::chat: r81: prompt 619 (reused 0) in 675 ms, 92 tokens in 392 ms, ToolCalls
+flashrt: prefill of 1704 tokens in chunks of 1704 (11351 MiB free)
+2026-12-10T16:20:07.876281Z  INFO flashrt_server::chat: r82: prompt 1705 (reused 0) in 694 ms, 73 tokens in 294 ms, ToolCalls
+flashrt: prefill of 344 tokens in chunks of 344 (11353 MiB free)
+2026-12-10T16:20:08.946390Z  INFO flashrt_server::chat: r83: prompt 345 (reused 0) in 672 ms, 74 tokens in 397 ms, ToolCalls
+flashrt: prefill of 279 tokens in chunks of 279 (11353 MiB free)
+2026-12-10T16:20:11.128810Z  INFO flashrt_server::chat: r84: prompt 280 (reused 0) in 671 ms, 241 tokens in 1508 ms, Stop
+flashrt: prefill of 289 tokens in chunks of 289 (11353 MiB free)
+2026-12-10T16:20:12.049046Z  INFO flashrt_server::chat: r85: prompt 290 (reused 0) in 671 ms, 57 tokens in 249 ms, ToolCalls
+flashrt: prefill of 290 tokens in chunks of 290 (11353 MiB free)
+2026-12-10T16:20:12.988797Z  INFO flashrt_server::chat: r86: prompt 291 (reused 0) in 671 ms, 57 tokens in 259 ms, ToolCalls
+flashrt: prefill of 288 tokens in chunks of 288 (11353 MiB free)
+2026-12-10T16:20:14.377664Z  INFO flashrt_server::chat: r87: prompt 289 (reused 0) in 670 ms, 150 tokens in 718 ms, ToolCalls
+flashrt: prefill of 328 tokens in chunks of 328 (11353 MiB free)
+2026-12-10T16:20:15.299318Z  INFO flashrt_server::chat: r88: prompt 329 (reused 0) in 673 ms, 57 tokens in 248 ms, ToolCalls
+flashrt: prefill of 433 tokens in chunks of 433 (11353 MiB free)
+2026-12-10T16:20:16.235594Z  INFO flashrt_server::chat: r89: prompt 434 (reused 0) in 673 ms, 60 tokens in 262 ms, ToolCalls
+flashrt: prefill of 281 tokens in chunks of 281 (11353 MiB free)
+2026-12-10T16:20:17.244220Z  INFO flashrt_server::chat: r90: prompt 282 (reused 0) in 671 ms, 78 tokens in 337 ms, ToolCalls
+flashrt: prefill of 379 tokens in chunks of 379 (11353 MiB free)
+2026-12-10T16:20:18.502611Z  INFO flashrt_server::chat: r91: prompt 380 (reused 0) in 674 ms, 118 tokens in 574 ms, ToolCalls
+flashrt: prefill of 479 tokens in chunks of 479 (11353 MiB free)
+2026-12-10T16:20:20.145825Z  INFO flashrt_server::chat: r92: prompt 480 (reused 0) in 675 ms, 237 tokens in 967 ms, ToolCalls
+flashrt: prefill of 395 tokens in chunks of 395 (11353 MiB free)
+2026-12-10T16:20:21.292637Z  INFO flashrt_server::chat: r93: prompt 396 (reused 0) in 673 ms, 83 tokens in 473 ms, Stop
+flashrt: prefill of 281 tokens in chunks of 281 (11353 MiB free)
+2026-12-10T16:20:22.183254Z  INFO flashrt_server::chat: r94: prompt 282 (reused 0) in 671 ms, 47 tokens in 219 ms, ToolCalls
+flashrt: prefill of 269 tokens in chunks of 269 (11353 MiB free)
+2026-12-10T16:20:23.102052Z  INFO flashrt_server::chat: r95: prompt 270 (reused 0) in 671 ms, 57 tokens in 247 ms, ToolCalls
+flashrt: prefill of 692 tokens in chunks of 692 (11353 MiB free)
+2026-12-10T16:20:24.449547Z  INFO flashrt_server::chat: r96: prompt 693 (reused 0) in 677 ms, 144 tokens in 658 ms, ToolCalls
+flashrt: prefill of 1300 tokens in chunks of 1300 (11351 MiB free)
+2026-12-10T16:20:25.485210Z  INFO flashrt_server::chat: r97: prompt 1301 (reused 0) in 689 ms, 71 tokens in 345 ms, ToolCalls
+flashrt: prefill of 546 tokens in chunks of 546 (11353 MiB free)
+2026-12-10T16:20:26.826985Z  INFO flashrt_server::chat: r98: prompt 547 (reused 0) in 676 ms, 140 tokens in 665 ms, ToolCalls
+flashrt: prefill of 417 tokens in chunks of 417 (11353 MiB free)
+2026-12-10T16:20:27.911036Z  INFO flashrt_server::chat: r99: prompt 418 (reused 0) in 674 ms, 78 tokens in 409 ms, ToolCalls
+flashrt: prefill of 1110 tokens in chunks of 1110 (11353 MiB free)
+2026-12-10T16:20:28.943622Z  INFO flashrt_server::chat: r100: prompt 1111 (reused 0) in 685 ms, 60 tokens in 347 ms, ToolCalls
+flashrt: prefill of 1727 tokens in chunks of 1727 (11351 MiB free)
+2026-12-10T16:20:29.872256Z  INFO flashrt_server::chat: r101: prompt 1728 (reused 0) in 695 ms, 42 tokens in 231 ms, ToolCalls
+flashrt: prefill of 864 tokens in chunks of 864 (11353 MiB free)
+2026-12-10T16:20:31.001607Z  INFO flashrt_server::chat: r102: prompt 865 (reused 0) in 680 ms, 67 tokens in 448 ms, ToolCalls
+flashrt: prefill of 466 tokens in chunks of 466 (11353 MiB free)
+2026-12-10T16:20:32.117732Z  INFO flashrt_server::chat: r103: prompt 467 (reused 0) in 675 ms, 77 tokens in 440 ms, ToolCalls
+flashrt: prefill of 380 tokens in chunks of 380 (11353 MiB free)
+2026-12-10T16:20:33.102403Z  INFO flashrt_server::chat: r104: prompt 381 (reused 0) in 674 ms, 55 tokens in 309 ms, ToolCalls
+flashrt: prefill of 1678 tokens in chunks of 1678 (11351 MiB free)
+2026-12-10T16:20:34.375858Z  INFO flashrt_server::chat: r105: prompt 1679 (reused 0) in 693 ms, 129 tokens in 579 ms, ToolCalls
+flashrt: prefill of 2485 tokens in chunks of 2485 (11349 MiB free)
+2026-12-10T16:20:36.004272Z  INFO flashrt_server::chat: r106: prompt 2486 (reused 0) in 707 ms, 188 tokens in 909 ms, ToolCalls
+flashrt: prefill of 1384 tokens in chunks of 1384 (11351 MiB free)
+2026-12-10T16:20:37.065997Z  INFO flashrt_server::chat: r107: prompt 1385 (reused 0) in 689 ms, 83 tokens in 371 ms, ToolCalls
+flashrt: prefill of 857 tokens in chunks of 857 (11353 MiB free)
+2026-12-10T16:20:38.221421Z  INFO flashrt_server::chat: r108: prompt 858 (reused 0) in 681 ms, 73 tokens in 461 ms, ToolCalls
+flashrt: prefill of 294 tokens in chunks of 294 (11353 MiB free)
+2026-12-10T16:20:39.634564Z  INFO flashrt_server::chat: r109: prompt 295 (reused 0) in 673 ms, 128 tokens in 739 ms, Stop
+flashrt: prefill of 483 tokens in chunks of 483 (11353 MiB free)
+2026-12-10T16:20:40.949344Z  INFO flashrt_server::chat: r110: prompt 484 (reused 0) in 676 ms, 123 tokens in 638 ms, Stop
+flashrt: prefill of 419 tokens in chunks of 419 (11353 MiB free)
+2026-12-10T16:20:42.096167Z  INFO flashrt_server::chat: r111: prompt 420 (reused 0) in 676 ms, 74 tokens in 470 ms, ToolCalls
+flashrt: prefill of 1001 tokens in chunks of 1001 (11353 MiB free)
+2026-12-10T16:20:43.339975Z  INFO flashrt_server::chat: r112: prompt 1002 (reused 0) in 682 ms, 113 tokens in 561 ms, Stop
+flashrt: prefill of 988 tokens in chunks of 988 (11353 MiB free)
+2026-12-10T16:20:44.724690Z  INFO flashrt_server::chat: r113: prompt 989 (reused 0) in 683 ms, 129 tokens in 700 ms, Stop
+flashrt: prefill of 433 tokens in chunks of 433 (11353 MiB free)
+2026-12-10T16:20:45.799146Z  INFO flashrt_server::chat: r114: prompt 434 (reused 0) in 675 ms, 85 tokens in 397 ms, ToolCalls
+flashrt: prefill of 422 tokens in chunks of 422 (11353 MiB free)
+2026-12-10T16:20:47.069742Z  INFO flashrt_server::chat: r115: prompt 423 (reused 0) in 674 ms, 99 tokens in 595 ms, ToolCalls
+flashrt: prefill of 939 tokens in chunks of 939 (11353 MiB free)
+2026-12-10T16:20:48.147633Z  INFO flashrt_server::chat: r116: prompt 940 (reused 0) in 681 ms, 82 tokens in 395 ms, ToolCalls
+flashrt: prefill of 2397 tokens in chunks of 2397 (11349 MiB free)
+2026-12-10T16:20:49.095536Z  INFO flashrt_server::chat: r117: prompt 2398 (reused 0) in 707 ms, 45 tokens in 239 ms, Stop
+flashrt: prefill of 495 tokens in chunks of 495 (11353 MiB free)
+2026-12-10T16:20:51.167214Z  INFO flashrt_server::chat: r118: prompt 496 (reused 0) in 677 ms, 293 tokens in 1394 ms, Stop
+flashrt: prefill of 569 tokens in chunks of 569 (11353 MiB free)
+2026-12-10T16:20:52.412318Z  INFO flashrt_server::chat: r119: prompt 570 (reused 0) in 678 ms, 92 tokens in 566 ms, Stop
+flashrt: prefill of 893 tokens in chunks of 893 (11353 MiB free)
+2026-12-10T16:20:53.727461Z  INFO flashrt_server::chat: r120: prompt 894 (reused 0) in 679 ms, 120 tokens in 624 ms, ToolCalls
+flashrt: prefill of 1353 tokens in chunks of 1353 (11351 MiB free)
+2026-12-10T16:20:54.948931Z  INFO flashrt_server::chat: r121: prompt 1354 (reused 0) in 689 ms, 100 tokens in 532 ms, ToolCalls
+flashrt: prefill of 319 tokens in chunks of 319 (11353 MiB free)
+2026-12-10T16:20:55.904638Z  INFO flashrt_server::chat: r122: prompt 320 (reused 0) in 675 ms, 54 tokens in 280 ms, ToolCalls
+flashrt: prefill of 423 tokens in chunks of 423 (11353 MiB free)
+2026-12-10T16:20:57.029653Z  INFO flashrt_server::chat: r123: prompt 424 (reused 0) in 676 ms, 89 tokens in 448 ms, Stop
+flashrt: prefill of 500 tokens in chunks of 500 (11353 MiB free)
+2026-12-10T16:20:58.210696Z  INFO flashrt_server::chat: r124: prompt 501 (reused 0) in 676 ms, 83 tokens in 504 ms, ToolCalls
+flashrt: prefill of 1320 tokens in chunks of 1320 (11351 MiB free)
+2026-12-10T16:20:59.316760Z  INFO flashrt_server::chat: r125: prompt 1321 (reused 0) in 688 ms, 74 tokens in 416 ms, Stop
+flashrt: prefill of 791 tokens in chunks of 791 (11353 MiB free)
+2026-12-10T16:21:00.290412Z  INFO flashrt_server::chat: r126: prompt 792 (reused 0) in 679 ms, 64 tokens in 294 ms, ToolCalls
+flashrt: prefill of 972 tokens in chunks of 972 (11353 MiB free)
+2026-12-10T16:21:01.250027Z  INFO flashrt_server::chat: r127: prompt 973 (reused 0) in 681 ms, 62 tokens in 278 ms, ToolCalls
+flashrt: prefill of 971 tokens in chunks of 947 (11353 MiB free)
+2026-12-10T16:21:02.405494Z  INFO flashrt_server::chat: r128: prompt 972 (reused 0) in 737 ms, 82 tokens in 417 ms, Stop
+flashrt: prefill of 721 tokens in chunks of 697 (11353 MiB free)
+2026-12-10T16:21:03.814029Z  INFO flashrt_server::chat: r129: prompt 722 (reused 0) in 745 ms, 135 tokens in 661 ms, ToolCalls
+flashrt: prefill of 1683 tokens in chunks of 1659 (11351 MiB free)
+2026-12-10T16:21:04.782774Z  INFO flashrt_server::chat: r130: prompt 1684 (reused 0) in 757 ms, 33 tokens in 210 ms, Stop
+flashrt: prefill of 1286 tokens in chunks of 1262 (11351 MiB free)
+2026-12-10T16:21:06.076920Z  INFO flashrt_server::chat: r131: prompt 1287 (reused 0) in 749 ms, 115 tokens in 544 ms, ToolCalls
+2026-12-10T16:21:06.156278Z  INFO flashrt_server: shutting down
+2026-12-10T16:21:07.149891Z  INFO flashrt_server::engine: engine output ended
+2026-12-10T16:21:09.172987Z  INFO flashrt_server::engine: engine exited: signal: 15 (SIGTERM)
+2026-12-10T16:21:09.173009Z ERROR flashrt_server: the engine is down (exit code 1); exiting in 3 s

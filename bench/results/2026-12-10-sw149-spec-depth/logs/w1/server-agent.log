@@ -1,0 +1,40 @@
+flashrt: GPU weights loaded in 0.6 s
+flashrt: experts read into the host arena and registered in 3.5 s
+flashrt: forward pass set up in 0.5 s
+flashrt: MTP head loaded in 0.3 s
+flashrt: 8 prefill checkpoints of 63.2 MiB in host RAM
+flashrt: buffers and checkpoints allocated in 0.2 s
+flashrt: expert cache and miss server set up in 0.0 s
+flashrt: qwen4exp, 40 layers, expert cache 7014 slots (68.5%), MTP drafts 2 per round
+2026-12-10T16:21:14.503441Z  INFO flashrt_server::engine: engine ready version=0.1.0 arch=qwen4exp max_context=131072 features=["stop", "sampling", "prefix_reuse", "phase_sampling", "mtp"]
+2026-12-10T16:21:14.503501Z  INFO flashrt_server: writing request traces to $BENCH/sw149/traces/agent
+2026-12-10T16:21:14.503584Z  INFO flashrt_server: listening on 127.0.0.1:8090
+flashrt: prefill of 351 tokens in chunks of 351 (11405 MiB free)
+2026-12-10T16:21:16.767007Z  INFO flashrt_server::chat: r0: prompt 352 (reused 0) in 1030 ms, 64 tokens in 448 ms, ToolCalls
+flashrt: prefill of 7356 tokens in chunks of 7356 (11363 MiB free)
+flashrt: PLE table in RAM (10.73 GiB, 1.6 s)
+2026-12-10T16:21:19.026091Z  INFO flashrt_server::chat: r1: prompt 7774 (reused 417) in 1881 ms, 65 tokens in 366 ms, ToolCalls
+flashrt: prefill of 16166 tokens in chunks of 16166 (11335 MiB free)
+2026-12-10T16:21:21.970146Z  INFO flashrt_server::chat: r2: prompt 24006 (reused 7839) in 2465 ms, 63 tokens in 468 ms, ToolCalls
+flashrt: prefill of 7309 tokens in chunks of 7309 (11319 MiB free)
+2026-12-10T16:21:23.758151Z  INFO flashrt_server::chat: r3: prompt 31315 (reused 24005) in 1327 ms, 64 tokens in 452 ms, ToolCalls
+flashrt: prefill of 8885 tokens in chunks of 8885 (11309 MiB free)
+2026-12-10T16:21:25.635986Z  INFO flashrt_server::chat: r4: prompt 40200 (reused 31314) in 1544 ms, 32 tokens in 319 ms, ToolCalls
+flashrt: prefill of 6470 tokens in chunks of 6470 (11301 MiB free)
+2026-12-10T16:21:27.206690Z  INFO flashrt_server::chat: r5: prompt 46704 (reused 40233) in 1235 ms, 32 tokens in 323 ms, ToolCalls
+flashrt: prefill of 1067 tokens in chunks of 1067 (11301 MiB free)
+2026-12-10T16:21:28.254305Z  INFO flashrt_server::chat: r6: prompt 47805 (reused 46737) in 710 ms, 33 tokens in 325 ms, ToolCalls
+flashrt: prefill of 3066 tokens in chunks of 3066 (11283 MiB free)
+2026-12-10T16:21:29.370473Z  INFO flashrt_server::chat: r7: prompt 50906 (reused 47839) in 801 ms, 33 tokens in 300 ms, ToolCalls
+flashrt: prefill of 8542 tokens in chunks of 8542 (11275 MiB free)
+2026-12-10T16:21:31.239590Z  INFO flashrt_server::chat: r8: prompt 59483 (reused 50940) in 1525 ms, 33 tokens in 328 ms, ToolCalls
+flashrt: prefill of 2778 tokens in chunks of 2778 (11271 MiB free)
+2026-12-10T16:21:32.376773Z  INFO flashrt_server::chat: r9: prompt 62296 (reused 59517) in 771 ms, 34 tokens in 351 ms, ToolCalls
+flashrt: prefill of 8713 tokens in chunks of 8713 (11259 MiB free)
+2026-12-10T16:21:34.349076Z  INFO flashrt_server::chat: r10: prompt 71009 (reused 62295) in 1576 ms, 33 tokens in 373 ms, ToolCalls
+flashrt: prefill of 527 tokens in chunks of 527 (11259 MiB free)
+2026-12-10T16:21:35.415592Z  INFO flashrt_server::chat: r11: prompt 71571 (reused 71043) in 708 ms, 34 tokens in 339 ms, ToolCalls
+2026-12-10T16:21:35.468858Z  INFO flashrt_server: shutting down
+2026-12-10T16:21:36.454986Z  INFO flashrt_server::engine: engine output ended
+2026-12-10T16:21:38.472063Z  INFO flashrt_server::engine: engine exited: signal: 15 (SIGTERM)
+2026-12-10T16:21:38.472086Z ERROR flashrt_server: the engine is down (exit code 1); exiting in 3 s

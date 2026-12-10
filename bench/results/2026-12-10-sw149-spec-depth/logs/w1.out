@@ -1,0 +1,44 @@
+START 18:16:42
+
+== code: HumanEval+, first 40, greedy, thinking off (18:16:42)
+Running as unit: fr-server-sw149.service; invocation ID: b35df0b217e94edaac0531f0b3ee4d09
+server (code) ready after 8 s
+rc=0
+$BENCH/sw149/w1/code.jsonl: base 39/40 = 97.5%, plus 38/40 = 95.0%
+$BENCH/q1/q4-humaneval.jsonl: base 39/40 = 97.5% (87.1-99.6); plus 38/40 = 95.0% (83.5-98.6); 0 cut at max tokens; mean 241 tokens
+$BENCH/sw149/w1/code.jsonl: base 39/40 = 97.5% (87.1-99.6); plus 38/40 = 95.0% (83.5-98.6); 0 cut at max tokens; mean 241 tokens
+paired on plus tests over 40: both 38, first only 0, second only 0, neither 2; McNemar exact p = 1.000
+first only: 
+second only: 
+code traces: 40 lines, 40 with ids, 9631 output tokens
+
+== tools: BFCL, 12 per category, greedy, thinking off (18:18:10)
+Running as unit: fr-server-sw149.service; invocation ID: b91d7238469944b9b0c5ff153cfad8d7
+server (tools) ready after 8 s
+rc=0
+sw149-tools live_relevance: 8/12 right this run, 1.1 s per item
+sw149-tools: done
+$BENCH/sw149/w1/tools.jsonl: 84/132 = 63.6% pooled (95% CI 55.2-71.3), 63.6% mean of categories; 0 cut at max tokens; 1.26 s per item
+paired over 132: both right 82, first only 8, second only 2, neither 40; McNemar exact p = 0.109
+identical responses (calls and text) 88 (66.7%)
+items right in one run only: simple_python_133(1st) multiple_0(1st) multiple_100(1st) parallel_multiple_100(2nd) parallel_multiple_116(1st) live_multiple_614-159-7(1st) live_parallel_4-1-0(1st) live_parallel_multiple_4-3-0(1st) live_relevance_0-0-0(2nd) live_relevance_6-6-0(1st)
+tools traces: 132 lines, 132 with ids, 13743 output tokens
+
+== agent: 12 turns over the source tree, temperature 0 (18:21:06)
+Running as unit: fr-server-sw149.service; invocation ID: 147ece00fe8f48ba980a223e303c1ffe
+server (agent) ready after 8 s
+rc=0
+sw149-agent turn  0 | prompt    352 (reused      0, prefilled   352) ttft   1.03 s | gen   64 at  142.7 tok/s | accept 0.661 | hits 94.8%, 21.89 misses/token | tool_calls ['read_file', 'list_dir']
+sw149-agent turn 11 | prompt  71571 (reused  71043, prefilled   528) ttft   0.71 s | gen   34 at 100.17 tok/s | accept 0.667 | hits 86.2%, 58.26 misses/token | tool_calls ['read_file']
+agent traces: 12 lines, 12 with ids, 520 output tokens
+
+== reasoning: AIME 2025 I problems 1-4, 1 sample, temperature 0, 8,192 tokens (18:21:35)
+Running as unit: fr-server-sw149.service; invocation ID: a94d43d180d8437cb5406589242ebc88
+server (reasoning) ready after 8 s
+rc=0
+  completion tokens: mean 2680, max 8192; cut at max_tokens: 1
+  10718 tokens in 0.01 h: 242.4 tok/s over whole requests
+  aime2025-I-2: 0/1 (gold 588, got [None])
+reasoning traces: 4 lines, 4 with ids, 10718 output tokens
+ALLDONE 18:22:31
+RESTARTED_LIVE flashrt-server 18:22:31

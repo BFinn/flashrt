@@ -1,7 +1,7 @@
 # sw149: MTP draft depth on real traffic, Qwen4-35B-A3B (plan, 2026-12-10)
 
-**Status: plan, not run.** Rename the folder to the date of the first window when it runs. Numbers
-marked *(est.)* are estimates, not measurements.
+**Status: Phase 0 and W1 (corpora) done, 2026-12-10; W2-W5 to run.** Numbers marked *(est.)* are
+estimates, not measurements.
 
 **Question.** Does Qwen4-35B-A3B on flashrt decode faster with more than 2 MTP drafts per round on
 the text the server actually produces: code, tool calls, agent turns, reasoning? If yes, should
@@ -170,6 +170,45 @@ mismatch exits 1; traces without ids are skipped and counted). Then window 0 (`w
    - if the default changes, `server_smoke.py` against a server started with it;
    - VRAM after load at K (the window graphs and scratch take some of the expert cache), with the
      slot count reported.
+
+## W1, corpora: done (2026-12-10, 18:16-18:22)
+
+`w1.sh`, `logs/w1.out`, `logs/w1/`. One flashrt-server on Phase 0's build (`1d69717`),
+Qwen4-35B-A3B UD-IQ4_XS, MTP spec 2, `--ctx 131072`, started fresh for each corpus with its own
+`--trace-dir`. Every trace line carries prompt and output ids. The traces are in
+`$BENCH/sw149/traces/<corpus>` (6.6 MB) and are not committed.
+
+| Corpus | Requests | Output tokens | Prompt tokens | Harness score |
+|---|---:|---:|---|---|
+| code | 40 | 9,631 | short | HumanEval+ first 40: base 39/40, plus 38/40 |
+| tools | 132 | 13,743 | short | BFCL, 12 per category: 84/132 (63.6%) |
+| agent | 12 | 520 | 352 to 71,571 | 12 turns, all tool calls |
+| reasoning | 4 | 10,718 | short | AIME 2025 I 1-4, temperature 0: 3/4 (one cut at 8,192) |
+
+The control (wikitext) is in fr_bench, not recorded here.
+
+**Sanity check against q1** (the same items, the same settings, on the deployed build `16b40df`):
+- HumanEval+: identical to q1, item by item (38 both, 0 / 0 discordant, the same mean of 241 tokens).
+- BFCL: 84/132 (63.6%) against q1's 90/132 (68.2%) on the same items. 88 of 132 responses
+  (66.7%) are identical. Of the items right in one run only, 8 were right in q1 and 2 here:
+  McNemar p = 0.109, not significant. The engine code between `16b40df` and this build changed
+  only phase-aware sampling, which these requests don't use, and W0 showed Phase 0 decodes the
+  same tokens as its base. The servers differed in `--ctx` (139,264 in q1, 131,072 here), which
+  changes the expert cache's size, and greedy decoding is not reproducible across processes (in
+  W0 one greedy replay left its recording after 4 tokens). The cause isn't established. For the
+  depth study it doesn't matter: the replays force the recorded tokens.
+
+**What the corpora change in the plan:**
+- **The agent corpus is small in tokens:** every turn is a tool call of 32-65 tokens, 520 in all
+  (est. was ~6K). At spec 2 that is about 250 verify rounds, enough for a kept histogram but
+  thin for a tok/s difference between arms. Its context did grow past the estimate, to 71.6K
+  (est. ~40K), so the replays use `--ctx 131072`.
+- **The agent turns decode at 89-178 tok/s, with 22-64 expert misses per token,** rising with
+  context (cache hits 95% at 352 tokens, 85-87% past 40K). Deeper windows route more distinct
+  experts per round, so at long context a deeper K may pay in misses what it wins in rounds:
+  W2 reports misses per token per arm, as the Measures list says.
+- **Code and tools have the most tokens,** and they are the corpora where the plan expects deeper
+  drafts to pay.
 
 ## Decisions, fixed in advance
 
