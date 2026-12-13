@@ -1,0 +1,160 @@
+=== agent: 2432 source rounds; draft ms = 0.19 + 0.39 K; verify ms by K: 1:12.7 2:17.3 3:20.6 4:25.4 5:30.4 6:36.6 7:37.2; other 0.37 ms/round
+  fixed 1                  126.5 tok/s   1.73 tok/round    +0.0% vs best fixed
+  fixed 2                  119.7 tok/s   2.23 tok/round    -5.4% vs best fixed
+  fixed 3                  114.8 tok/s   2.57 tok/round    -9.3% vs best fixed
+  fixed 4                  102.1 tok/s   2.81 tok/round   -19.3% vs best fixed
+  fixed 5                   91.1 tok/s   3.00 tok/round   -28.0% vs best fixed
+  fixed 6                   79.1 tok/s   3.13 tok/round   -37.5% vs best fixed
+  fixed 7                   79.5 tok/s   3.22 tok/round   -37.2% vs best fixed
+  cum 0.1 draft all         98.2 tok/s   3.15 tok/round   -22.4% vs best fixed
+  cum 0.1 early stop       100.1 tok/s   3.15 tok/round   -20.9% vs best fixed
+  cum 0.2 draft all        109.8 tok/s   3.01 tok/round   -13.3% vs best fixed
+  cum 0.2 early stop       113.9 tok/s   3.01 tok/round   -10.0% vs best fixed
+  cum 0.3 draft all        115.5 tok/s   2.87 tok/round    -8.7% vs best fixed
+  cum 0.3 early stop       121.4 tok/s   2.87 tok/round    -4.1% vs best fixed
+  cum 0.4 draft all        120.1 tok/s   2.75 tok/round    -5.1% vs best fixed
+  cum 0.4 early stop       127.8 tok/s   2.75 tok/round    +1.0% vs best fixed
+  cum 0.5 draft all        122.7 tok/s   2.62 tok/round    -3.0% vs best fixed
+  cum 0.5 early stop       132.1 tok/s   2.62 tok/round    +4.4% vs best fixed
+  cum 0.6 draft all        122.4 tok/s   2.47 tok/round    -3.3% vs best fixed
+  cum 0.6 early stop       133.0 tok/s   2.47 tok/round    +5.1% vs best fixed
+  cum 0.7 draft all        122.5 tok/s   2.38 tok/round    -3.2% vs best fixed
+  cum 0.7 early stop       134.2 tok/s   2.38 tok/round    +6.0% vs best fixed
+  cum 0.8 draft all        122.0 tok/s   2.29 tok/round    -3.6% vs best fixed
+  cum 0.8 early stop       134.4 tok/s   2.29 tok/round    +6.2% vs best fixed <
+  step 0.1 early stop       79.6 tok/s   3.22 tok/round   -37.1% vs best fixed
+  step 0.2 early stop       81.6 tok/s   3.21 tok/round   -35.5% vs best fixed
+  step 0.3 early stop       90.5 tok/s   3.18 tok/round   -28.5% vs best fixed
+  step 0.4 early stop      103.0 tok/s   3.05 tok/round   -18.6% vs best fixed
+  step 0.5 early stop      114.0 tok/s   2.92 tok/round    -9.9% vs best fixed
+  step 0.6 early stop      123.2 tok/s   2.73 tok/round    -2.6% vs best fixed
+  step 0.7 early stop      127.9 tok/s   2.60 tok/round    +1.1% vs best fixed
+  step 0.8 early stop      131.6 tok/s   2.50 tok/round    +4.0% vs best fixed
+  oracle                   136.6 tok/s   3.22 tok/round    +7.9% vs best fixed
+  measured vs model:
+    adapt5a    measured   121.8  model       -  (24 records)
+    cum30      measured   112.8  model   115.5  (24 records)
+    cum50      measured   116.6  model   122.7  (24 records)
+    spec2      measured   123.9  model   119.7  (24 records)
+    spec3      measured   119.8  model   114.8  (24 records)
+    spec7      measured    83.2  model    79.5  (24 records)
+=== code: 2036 source rounds; draft ms = 0.13 + 0.39 K; verify ms by K: 1:13.1 2:17.6 3:20.7 4:23.2 5:27.5 6:30.3 7:35.1; other 0.14 ms/round
+  fixed 1                  143.8 tok/s   1.97 tok/round   -23.1% vs best fixed
+  fixed 2                  155.9 tok/s   2.92 tok/round   -16.7% vs best fixed
+  fixed 3                  171.4 tok/s   3.80 tok/round    -8.4% vs best fixed
+  fixed 4                  184.8 tok/s   4.63 tok/round    -1.3% vs best fixed
+  fixed 5                  182.0 tok/s   5.42 tok/round    -2.7% vs best fixed
+  fixed 6                  187.1 tok/s   6.16 tok/round    +0.0% vs best fixed
+  fixed 7                  178.9 tok/s   6.83 tok/round    -4.4% vs best fixed
+  cum 0.1 draft all        180.5 tok/s   6.82 tok/round    -3.5% vs best fixed
+  cum 0.1 early stop       180.6 tok/s   6.82 tok/round    -3.5% vs best fixed
+  cum 0.2 draft all        182.3 tok/s   6.80 tok/round    -2.6% vs best fixed
+  cum 0.2 early stop       182.5 tok/s   6.80 tok/round    -2.5% vs best fixed
+  cum 0.3 draft all        184.6 tok/s   6.78 tok/round    -1.3% vs best fixed
+  cum 0.3 early stop       185.1 tok/s   6.78 tok/round    -1.1% vs best fixed
+  cum 0.4 draft all        186.6 tok/s   6.76 tok/round    -0.3% vs best fixed
+  cum 0.4 early stop       187.4 tok/s   6.76 tok/round    +0.1% vs best fixed
+  cum 0.5 draft all        189.1 tok/s   6.70 tok/round    +1.0% vs best fixed
+  cum 0.5 early stop       190.2 tok/s   6.70 tok/round    +1.6% vs best fixed
+  cum 0.6 draft all        190.5 tok/s   6.59 tok/round    +1.8% vs best fixed
+  cum 0.6 early stop       192.1 tok/s   6.59 tok/round    +2.7% vs best fixed
+  cum 0.7 draft all        191.6 tok/s   6.49 tok/round    +2.4% vs best fixed
+  cum 0.7 early stop       193.5 tok/s   6.49 tok/round    +3.4% vs best fixed
+  cum 0.8 draft all        192.9 tok/s   6.38 tok/round    +3.1% vs best fixed
+  cum 0.8 early stop       195.3 tok/s   6.38 tok/round    +4.4% vs best fixed <
+  step 0.1 early stop      179.1 tok/s   6.82 tok/round    -4.3% vs best fixed
+  step 0.2 early stop      179.2 tok/s   6.82 tok/round    -4.2% vs best fixed
+  step 0.3 early stop      180.1 tok/s   6.81 tok/round    -3.7% vs best fixed
+  step 0.4 early stop      181.5 tok/s   6.80 tok/round    -3.0% vs best fixed
+  step 0.5 early stop      185.1 tok/s   6.78 tok/round    -1.1% vs best fixed
+  step 0.6 early stop      188.7 tok/s   6.70 tok/round    +0.9% vs best fixed
+  step 0.7 early stop      191.4 tok/s   6.63 tok/round    +2.3% vs best fixed
+  step 0.8 early stop      193.9 tok/s   6.50 tok/round    +3.6% vs best fixed
+  oracle                   197.1 tok/s   6.83 tok/round    +5.3% vs best fixed
+  measured vs model:
+    adapt5a    measured   180.8  model       -  (80 records)
+    cum30      measured   182.0  model   184.6  (80 records)
+    cum50      measured   183.9  model   189.1  (80 records)
+    spec2      measured   156.5  model   155.9  (80 records)
+    spec3      measured   173.4  model   171.4  (80 records)
+    spec7      measured   178.2  model   178.9  (80 records)
+=== reasoning: 6932 source rounds; draft ms = 0.18 + 0.38 K; verify ms by K: 1:13.2 2:16.6 3:19.9 4:23.3 5:24.5 6:28.4 7:33.8; other 0.30 ms/round
+  fixed 1                  129.0 tok/s   1.81 tok/round    -8.3% vs best fixed
+  fixed 2                  139.0 tok/s   2.47 tok/round    -1.2% vs best fixed
+  fixed 3                  139.6 tok/s   3.00 tok/round    -0.7% vs best fixed
+  fixed 4                  135.8 tok/s   3.43 tok/round    -3.4% vs best fixed
+  fixed 5                  140.7 tok/s   3.78 tok/round    +0.0% vs best fixed
+  fixed 6                  129.9 tok/s   4.05 tok/round    -7.7% vs best fixed
+  fixed 7                  115.5 tok/s   4.27 tok/round   -17.9% vs best fixed
+  cum 0.1 draft all        130.5 tok/s   4.22 tok/round    -7.2% vs best fixed
+  cum 0.1 early stop       131.9 tok/s   4.22 tok/round    -6.3% vs best fixed
+  cum 0.2 draft all        138.1 tok/s   4.13 tok/round    -1.8% vs best fixed
+  cum 0.2 early stop       140.7 tok/s   4.13 tok/round    +0.0% vs best fixed
+  cum 0.3 draft all        143.5 tok/s   4.01 tok/round    +2.0% vs best fixed
+  cum 0.3 early stop       147.4 tok/s   4.01 tok/round    +4.8% vs best fixed
+  cum 0.4 draft all        146.9 tok/s   3.87 tok/round    +4.5% vs best fixed
+  cum 0.4 early stop       152.0 tok/s   3.87 tok/round    +8.1% vs best fixed
+  cum 0.5 draft all        149.6 tok/s   3.73 tok/round    +6.4% vs best fixed
+  cum 0.5 early stop       156.0 tok/s   3.73 tok/round   +10.9% vs best fixed
+  cum 0.6 draft all        150.5 tok/s   3.54 tok/round    +7.0% vs best fixed
+  cum 0.6 early stop       158.3 tok/s   3.54 tok/round   +12.5% vs best fixed
+  cum 0.7 draft all        150.2 tok/s   3.37 tok/round    +6.8% vs best fixed
+  cum 0.7 early stop       159.1 tok/s   3.37 tok/round   +13.1% vs best fixed <
+  cum 0.8 draft all        148.3 tok/s   3.18 tok/round    +5.4% vs best fixed
+  cum 0.8 early stop       158.3 tok/s   3.18 tok/round   +12.5% vs best fixed
+  step 0.1 early stop      115.6 tok/s   4.27 tok/round   -17.8% vs best fixed
+  step 0.2 early stop      119.0 tok/s   4.26 tok/round   -15.4% vs best fixed
+  step 0.3 early stop      126.9 tok/s   4.22 tok/round    -9.8% vs best fixed
+  step 0.4 early stop      135.1 tok/s   4.14 tok/round    -4.0% vs best fixed
+  step 0.5 early stop      142.7 tok/s   4.02 tok/round    +1.4% vs best fixed
+  step 0.6 early stop      149.5 tok/s   3.86 tok/round    +6.3% vs best fixed
+  step 0.7 early stop      153.6 tok/s   3.69 tok/round    +9.2% vs best fixed
+  step 0.8 early stop      156.3 tok/s   3.52 tok/round   +11.1% vs best fixed
+  oracle                   168.8 tok/s   4.27 tok/round   +20.0% vs best fixed
+  measured vs model:
+    adapt5a    measured   143.6  model       -  (8 records)
+    cum30      measured   141.7  model   143.5  (8 records)
+    cum50      measured   146.4  model   149.6  (8 records)
+    spec2      measured   144.6  model   139.0  (8 records)
+    spec3      measured   146.2  model   139.6  (8 records)
+    spec7      measured   115.7  model   115.5  (8 records)
+=== tools: 3852 source rounds; draft ms = 0.15 + 0.38 K; verify ms by K: 1:15.3 2:20.8 3:25.3 4:31.0 5:35.7 6:40.1 7:45.2; other 0.24 ms/round
+  fixed 1                  117.8 tok/s   1.89 tok/round    -7.5% vs best fixed
+  fixed 2                  123.1 tok/s   2.70 tok/round    -3.3% vs best fixed
+  fixed 3                  127.3 tok/s   3.42 tok/round    +0.0% vs best fixed
+  fixed 4                  122.9 tok/s   4.05 tok/round    -3.5% vs best fixed
+  fixed 5                  121.3 tok/s   4.61 tok/round    -4.7% vs best fixed
+  fixed 6                  119.1 tok/s   5.10 tok/round    -6.4% vs best fixed
+  fixed 7                  114.5 tok/s   5.53 tok/round   -10.1% vs best fixed
+  cum 0.1 draft all        118.3 tok/s   5.53 tok/round    -7.1% vs best fixed
+  cum 0.1 early stop       118.5 tok/s   5.53 tok/round    -7.0% vs best fixed
+  cum 0.2 draft all        122.7 tok/s   5.52 tok/round    -3.7% vs best fixed
+  cum 0.2 early stop       123.2 tok/s   5.52 tok/round    -3.3% vs best fixed
+  cum 0.3 draft all        126.1 tok/s   5.49 tok/round    -1.0% vs best fixed
+  cum 0.3 early stop       126.9 tok/s   5.49 tok/round    -0.4% vs best fixed
+  cum 0.4 draft all        129.4 tok/s   5.44 tok/round    +1.6% vs best fixed
+  cum 0.4 early stop       130.5 tok/s   5.44 tok/round    +2.5% vs best fixed
+  cum 0.5 draft all        132.9 tok/s   5.38 tok/round    +4.3% vs best fixed
+  cum 0.5 early stop       134.4 tok/s   5.38 tok/round    +5.5% vs best fixed
+  cum 0.6 draft all        135.8 tok/s   5.27 tok/round    +6.7% vs best fixed
+  cum 0.6 early stop       137.8 tok/s   5.27 tok/round    +8.2% vs best fixed
+  cum 0.7 draft all        138.2 tok/s   5.17 tok/round    +8.5% vs best fixed
+  cum 0.7 early stop       140.7 tok/s   5.17 tok/round   +10.5% vs best fixed
+  cum 0.8 draft all        139.9 tok/s   5.02 tok/round    +9.9% vs best fixed
+  cum 0.8 early stop       142.9 tok/s   5.02 tok/round   +12.2% vs best fixed <
+  step 0.1 early stop      114.6 tok/s   5.53 tok/round   -10.0% vs best fixed
+  step 0.2 early stop      115.3 tok/s   5.53 tok/round    -9.4% vs best fixed
+  step 0.3 early stop      117.8 tok/s   5.52 tok/round    -7.5% vs best fixed
+  step 0.4 early stop      121.2 tok/s   5.50 tok/round    -4.8% vs best fixed
+  step 0.5 early stop      126.3 tok/s   5.46 tok/round    -0.8% vs best fixed
+  step 0.6 early stop      131.5 tok/s   5.38 tok/round    +3.2% vs best fixed
+  step 0.7 early stop      135.6 tok/s   5.29 tok/round    +6.4% vs best fixed
+  step 0.8 early stop      138.7 tok/s   5.18 tok/round    +8.9% vs best fixed
+  oracle                   144.7 tok/s   5.53 tok/round   +13.6% vs best fixed
+  measured vs model:
+    adapt5a    measured   131.0  model       -  (264 records)
+    cum30      measured   122.7  model   126.1  (264 records)
+    cum50      measured   128.5  model   132.9  (264 records)
+    spec2      measured   126.9  model   123.1  (264 records)
+    spec3      measured   132.1  model   127.3  (264 records)
+    spec7      measured   114.9  model   114.5  (264 records)

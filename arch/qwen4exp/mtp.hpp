@@ -63,7 +63,9 @@ public:
     // (the logits of the last forward() row, which must be row `row` of h_out(), at position
     // pos - 1), then k - 1 chained steps at positions pos .., each replaying one captured graph
     // that feeds its own draft and streams to the next.
-    std::vector<int32_t> draft_chain(int row, int pos, int k);
+    // tops (host, k floats; optional): each step's top probability under the head (argmax drafts:
+    // the draft's own; sampled drafts: q's largest, not the drawn draft's), in the same sync.
+    std::vector<int32_t> draft_chain(int row, int pos, int k, float* tops = nullptr);
     // After draft_chain(.., k): each draft's probability under the head (its q for sampled
     // drafts, the top token's softmax for argmax drafts). One host sync.
     std::vector<float> draft_probs(int k);

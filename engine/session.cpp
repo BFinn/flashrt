@@ -76,13 +76,40 @@ struct Session::Impl {
         if (int(acc.size()) != kmax + 1) acc.assign(size_t(kmax + 1), 0.85f);
         float best = -1.0f, pj = 1.0f, tok = 1.0f;
         int bk = 1;
+        const float rho = draft_cost();
         for (int k = 1; k <= kmax; ++k) {
             pj *= acc[size_t(k)];
             tok += pj;
-            const float f = tok / (1.0f + o.spec_cost * float(k));
+            const float f = tok / (1.0f + rho * float(k));
             if (f > best) best = f, bk = k;
         }
         return bk;
+    }
+    // spec_cost 0: the line ms = a + b K through the rounds' wall times (round start to the next round's
+    // start), each round's weight decaying by 1/64 per round; two pseudo-rounds at K = 1 and K = spec_k on
+    // the line a (1 + 0.38 K) through the rounds' mean keep it defined while the rounds share one K
+    struct CostFit {
+        double s = 0, sk = 0, skk = 0, st = 0, skt = 0;
+    } cf;
+    float draft_cost() const {
+        constexpr double r0 = 0.38, w0 = 2.0;
+        if (o.spec_cost > 0.0f) return o.spec_cost;
+        if (cf.s < 1.0) return float(r0);
+        const double a0 = (cf.st / cf.s) / (1.0 + r0 * cf.sk / cf.s);
+        double s = cf.s, sk = cf.sk, skk = cf.skk, st = cf.st, skt = cf.skt;
+        for (const int k : {1, o.spec_k}) {
+            const double t = a0 * (1.0 + r0 * k);
+            s += w0, sk += w0 * k, skk += w0 * k * k, st += w0 * t, skt += w0 * k * t;
+        }
+        const double det = s * skk - sk * sk;
+        if (det <= 1e-9) return float(r0);
+        const double b = (s * skt - sk * st) / det, a = (st - b * sk) / s;
+        return a > 0.0 ? float(std::clamp(b / a, 0.05, 2.0)) : 2.0f;
+    }
+    void learn_cost(int k, double ms) {
+        const double f = 1.0 - 1.0 / 64.0;
+        cf.s = cf.s * f + 1.0, cf.sk = cf.sk * f + k, cf.skk = cf.skk * f + double(k) * k;
+        cf.st = cf.st * f + ms, cf.skt = cf.skt * f + k * ms;
     }
     void learn_depth(int kr, int a) {   // a round that drafted kr and kept a (a < kr: draft a + 1 was rejected)
         const float al = 1.0f / 32.0f;
@@ -219,8 +246,8 @@ struct Session::Impl {
         stage("expert cache and miss server set up");
         std::fprintf(stderr, "flashrt: %s, %d layers, expert cache %d slots (%.1f%%), %s\n", s.arch.c_str(), s.n_layer, cache.n_slots,
                      100.0 * cache.n_slots / (s.n_layer * s.n_expert),
-                     spec ? (std::string("MTP drafts ") + (o.spec_adapt ? "1-" : "") + std::to_string(o.spec_k) + " per round" +
-                             (o.spec_adapt ? " (adaptive)" : "")).c_str()
+                     spec ? (std::string("MTP drafts ") + (o.spec_adapt || o.spec_stop > 0.0f ? "1-" : "") + std::to_string(o.spec_k) +
+                             " per round" + (o.spec_adapt ? " (adaptive)" : o.spec_stop > 0.0f ? " (confident prefix)" : "")).c_str()
                           : "no speculation");
     }
 
@@ -463,7 +490,7 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
     res.prompt_tokens = n;
     const int K = m.mtp ? m.o.spec_k : 0;
     res.drafts_kept.assign(size_t(K > 0 ? K + 1 : 0), 0);
-    if (K > 0 && m.o.spec_adapt) res.drafts_depth.assign(size_t(K + 1), 0);
+    if (K > 0 && (m.o.spec_adapt || m.o.spec_stop > 0.0f)) res.drafts_depth.assign(size_t(K + 1), 0);
 
     // 1. reuse: the whole previous sequence, or the latest checkpoint inside the shared prefix, or
     // nothing
@@ -616,6 +643,15 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
     };
     maybe_switch(y);
     std::vector<int32_t> seqw;
+    const bool learn_ms = K > 0 && m.o.spec_adapt && m.o.spec_cost <= 0.0f;   // the draft cost from the rounds' times
+    int k_last = 0;   // the previous round's depth (0: none yet in this request)
+    Clock::time_point t_round;
+    static const bool round_log = [] {
+        const char* e = std::getenv("FLASHRT_ROUND_LOG");
+        return e && e[0] == '1';
+    }();
+    const bool want_tops = K > 0 && (round_log || m.o.spec_stop > 0.0f);
+    float tops[8] = {};
     while (!done) {
         if (cancel.load()) {
             res.finish = "cancelled";
@@ -638,11 +674,25 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
             continue;
         }
         // this round's depth: K, or the adaptive choice from earlier rounds (never from this round's drafts)
-        const int kr = m.o.spec_adapt ? m.pick_depth() : K;
+        if (learn_ms && k_last > 0) m.learn_cost(k_last, ms_since(t_round));
+        t_round = Clock::now();
+        const int kd = m.o.spec_adapt ? m.pick_depth() : K;   // drafted
+        k_last = kd;
+        const Clock::time_point tr = Clock::now();
         // draft: the pending head rows, then the chain
         m.mtp->forward(m.h_buf, seqw.data() + p - pend + 1, pend, p - pend + 1, pend - 1, m.mtp->chain_logits());
-        const std::vector<int32_t> d = m.mtp->draft_chain(pend - 1, p + 1, kr);
-        seqw.insert(seqw.end(), d.begin(), d.end());
+        const std::vector<int32_t> d = m.mtp->draft_chain(pend - 1, p + 1, kd, want_tops ? tops : nullptr);
+        // verified: all, or (spec_stop) the confident prefix: while the product of the drafts' top
+        // probabilities, the head's estimate that all of them are kept, stays >= spec_stop; at least one.
+        // Only draft-side values decide.
+        int kr = kd;
+        if (m.o.spec_stop > 0.0f) {
+            float c = tops[0];
+            kr = 1;
+            while (kr < kd && (c *= tops[kr]) >= m.o.spec_stop) ++kr;
+        }
+        const double ms_draft = round_log ? ms_since(tr) : 0.0;
+        seqw.insert(seqw.end(), d.begin(), d.begin() + kr);
         // verify, sample every row, keep drafts while they match
         m.fwd->forward_window(seqw.data(), kr + 1, m.logits_win);
         if (r.fail_at == 2) throw std::runtime_error("injected fault in a verify window");
@@ -654,6 +704,12 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
             for (int j = 0; j <= kr; ++j) ys[size_t(j)] = forced(res.generated + j, ys[size_t(j)]);
             while (a < kr && ys[a] == d[a]) ++a;
         }
+        if (round_log) {
+            std::vector<float> e{float(kd), float(kr), float(a), float(std::chrono::duration<double, std::milli>(tr - td).count()),
+                                 float(ms_draft), float(ms_since(tr) - ms_draft)};
+            e.insert(e.end(), tops, tops + kd);
+            res.rounds.push_back(std::move(e));
+        }
         bool cut = false;   // the round was cut at the switch token: not a rejection, so not learned from
         if (!switched)   // keep nothing after the switch token: the rest was drawn in the old phase
             for (int j = 0; j < a; ++j)
@@ -662,10 +718,8 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
                     cut = true;
                     break;
                 }
-        if (m.o.spec_adapt) {
-            ++res.drafts_depth[size_t(kr)];
-            if (!cut) m.learn_depth(kr, a);
-        }
+        if (!res.drafts_depth.empty()) ++res.drafts_depth[size_t(kr)];
+        if (m.o.spec_adapt && !cut) m.learn_depth(kr, a);
         m.fwd->commit(a + 1);
         ck(cudaMemcpyAsync(m.h_buf, m.fwd->streams(), size_t(a + 1) * m.hrow * 4, cudaMemcpyDeviceToDevice, m.fwd->stream()), "h");
         m.seq.insert(m.seq.end(), seqw.begin() + p, seqw.begin() + p + a + 1);
@@ -687,6 +741,7 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
     if (K > 0) ck(cudaMemcpyAsync(m.h_carry, m.h_buf + size_t(pend - 1) * m.hrow, m.hrow * 4, cudaMemcpyDeviceToDevice, m.fwd->stream()), "h");
     ck(cudaStreamSynchronize(m.fwd->stream()), "generate");
     res.decode_ms = ms_since(td);
+    if (K > 0 && m.o.spec_adapt) res.drafts_cost = m.draft_cost();
     res.cache_hits = m.host.hits - hits0;
     res.cache_misses = m.host.misses + m.host.gpu_misses - misses0;
     res.miss_ms = (m.host.cpu_s - cpu0) * 1e3;

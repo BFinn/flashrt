@@ -20,6 +20,7 @@ Each file is one run of one arm (its lines carry the arm's label). Prints, per c
 --md prints Markdown tables for the README. Standard library only.
 """
 import argparse
+import gzip
 import json
 import statistics
 import sys
@@ -30,7 +31,7 @@ def load(paths):
     for path in paths:
         per = {}
         label = None
-        with open(path) as fh:
+        with (gzip.open(path, "rt") if path.endswith(".gz") else open(path)) as fh:
             for line in fh:
                 line = line.strip()
                 if not line:

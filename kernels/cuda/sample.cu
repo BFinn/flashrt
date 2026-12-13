@@ -135,6 +135,9 @@ __global__ void __launch_bounds__(kThreads) k_draft_row(const float* x, int V, c
         }
         q_n[step] = n;
         v[1] = ids ? ids[top_i[c]] : top_i[c];
+        // q's top probability: a property of q's shape, fixed before the draw, so a rule may stop the
+        // chain on it and speculative sampling stays exact (sw153; argmax drafts record the same)
+        reinterpret_cast<float*>(v)[2] = prob[0];
     }
 }
 

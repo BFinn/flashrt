@@ -35,9 +35,15 @@ struct SessionOptions {
     // per round, 1 + sum_j P(L >= j), over the round's relative cost, 1 + spec_cost * K. P(L >= j) comes from
     // running estimates of each draft position's acceptance, kept across requests. The choice uses earlier
     // rounds only, so sampled drafting stays exact. spec_cost: one draft's cost over a round's base cost
-    // (sw150, Flash-Next: 0.34-0.48 by corpus).
+    // (sw150, Flash-Next: 0.34-0.48 by corpus). 0 (--spec-cost auto, sw153): learned from the rounds' own
+    // wall time, a line ms = a + b K fitted over the recent rounds; the cost is b / a.
     bool spec_adapt = false;
     float spec_cost = 0.38f;
+    // Confident prefix (sw153): draft spec_k, then verify the leading j drafts while the product of
+    // their steps' top probabilities under the head stays >= spec_stop (at least one). Argmax drafts:
+    // each draft's own probability. Sampled drafts: q's largest, a property of q's shape fixed before
+    // the draw, so speculative sampling stays exact. 0 = off; not with spec_adapt.
+    float spec_stop = 0.0f;
     int max_ctx = 262144;
     bool kv_q8 = true;
     int kv_hot = 4096;                // q8 host KV with this many GPU blocks per layer (0 = all in VRAM)
@@ -94,6 +100,10 @@ struct GenerateResult {
     long drafts_proposed = 0, drafts_accepted = 0;
     std::vector<long> drafts_kept;    // speculative: rounds by the drafts they kept (0 .. K; empty without MTP)
     std::vector<long> drafts_depth;   // adaptive depth: rounds by the drafts they proposed (0 .. K; empty otherwise)
+    float drafts_cost = 0.0f;         // adaptive depth: the draft cost in use at the end (learned with spec_cost 0)
+    // FLASHRT_ROUND_LOG=1: one entry per round, [drafted, verified, kept, start ms (from the decode's
+    // start), draft ms, verify ms, each draft's top probability under the head...]
+    std::vector<std::vector<float>> rounds;
     long cache_hits = 0, cache_misses = 0;   // routed experts in the decode: in the VRAM cache, or not
     double miss_ms = 0;               // the host's time computing those misses
     int cache_slots = 0;              // the expert cache's slots after the request

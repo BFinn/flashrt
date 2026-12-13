@@ -2,7 +2,7 @@
 // flashrt-engine: the engine process. Speaks the JSON-lines protocol of docs/design.md on stdin
 // and stdout (one object per line); logs go to stderr.
 //
-//   flashrt-engine MODEL.gguf [--mtp DRAFT.gguf [--spec K] [--spec-adapt [--spec-cost C]] [--draft-vocab RANKS] [--draft-vocab-n N] [--mtp-bits B]]
+//   flashrt-engine MODEL.gguf [--mtp DRAFT.gguf [--spec K] [--spec-adapt [--spec-cost C|auto] | --spec-stop P] [--draft-vocab RANKS] [--draft-vocab-n N] [--mtp-bits B]]
 //                  [--ctx N] [--kv-hot BLOCKS] [--kv q8|f16 (f16 needs --kv-hot 0)] [--workers W] [--reserve-mib R]
 //                  [--swap-budget N] [--cache-admit A] [--cache-margin M] [--cache-seed-scale S]
 //                  [--cache-tail-tokens N --cache-tail-weight W] [--cache-prior FILE] [--cache-check]
@@ -135,7 +135,7 @@ int main(int argc, char** argv) {
     std::ios::sync_with_stdio(false);
     if (argc < 2) {
         std::fprintf(stderr,
-                     "usage: flashrt-engine MODEL.gguf [--mtp DRAFT.gguf [--spec K] [--spec-adapt [--spec-cost C]] [--draft-vocab RANKS]\n"
+                     "usage: flashrt-engine MODEL.gguf [--mtp DRAFT.gguf [--spec K] [--spec-adapt [--spec-cost C|auto] | --spec-stop P] [--draft-vocab RANKS]\n"
                      "       [--draft-vocab-n N] [--mtp-bits 2|4|8]]\n"
                      "       [--ctx N] [--kv q8|f16] [--kv-hot BLOCKS] [--workers N] [--reserve-mib MIB]\n"
                      "       [--swap-budget N] [--cache-admit A] [--cache-margin M] [--cache-seed-scale S]\n"
@@ -158,7 +158,11 @@ int main(int argc, char** argv) {
         if (a == "--mtp") o.mtp = next();
         else if (a == "--spec") o.spec_k = std::atoi(next());
         else if (a == "--spec-adapt") o.spec_adapt = true;
-        else if (a == "--spec-cost") o.spec_cost = float(std::atof(next()));
+        else if (a == "--spec-cost") {
+            const std::string v = next();
+            o.spec_cost = v == "auto" ? 0.0f : float(std::atof(v.c_str()));   // auto: learned from the rounds' times (sw153)
+        }
+        else if (a == "--spec-stop") o.spec_stop = float(std::atof(next()));   // verify the confident prefix (sw153)
         else if (a == "--draft-vocab") o.draft_vocab = next();
         else if (a == "--draft-vocab-n") o.draft_vocab_n = std::atoi(next());
         else if (a == "--mtp-bits") o.mtp_bits = std::atoi(next());
@@ -187,8 +191,16 @@ int main(int argc, char** argv) {
         else if (a == "--cache-check") o.cache_check = true;
         else { std::fprintf(stderr, "unknown argument %s\n", a.c_str()); return 2; }
     }
-    if (o.spec_adapt && !(o.spec_cost > 0.0f && o.spec_cost < 10.0f)) {
-        std::fprintf(stderr, "--spec-cost must be in (0, 10)\n");
+    if (o.spec_adapt && !(o.spec_cost >= 0.0f && o.spec_cost < 10.0f)) {
+        std::fprintf(stderr, "--spec-cost must be auto or in (0, 10)\n");
+        return 2;
+    }
+    if (o.spec_k < 0 || o.spec_k > 7) {   // a verify window of up to 8 tokens (kMaxGraphTokens)
+        std::fprintf(stderr, "--spec takes 0..7\n");
+        return 2;
+    }
+    if (!(o.spec_stop >= 0.0f && o.spec_stop < 1.0f) || (o.spec_stop > 0.0f && o.spec_adapt)) {
+        std::fprintf(stderr, "--spec-stop takes a probability in (0, 1), and not with --spec-adapt\n");
         return 2;
     }
     if (!o.kv_q8 && o.kv_hot > 0) {   // the hot set keeps the KV in host RAM as q8
@@ -277,10 +289,20 @@ int main(int argc, char** argv) {
                 for (long c : res.drafts_kept) kept.push(int64_t(c));
                 drafts.set("kept", kept);
             }
-            if (!res.drafts_depth.empty()) {   // adaptive depth: entry k = rounds that drafted k
+            if (!res.drafts_depth.empty()) {   // adaptive depth or --spec-stop: entry k = rounds that verified k
                 Json depth = Json::array();
                 for (long c : res.drafts_depth) depth.push(int64_t(c));
                 drafts.set("depth", depth);
+                if (res.drafts_cost > 0.0f) drafts.set("cost", double(res.drafts_cost));
+            }
+            if (!res.rounds.empty()) {   // FLASHRT_ROUND_LOG=1: GenerateResult::rounds
+                Json rounds = Json::array();
+                for (const auto& e : res.rounds) {
+                    Json row = Json::array();
+                    for (size_t i = 0; i < e.size(); ++i) row.push(i < 3 ? Json(int64_t(e[i])) : Json(std::round(double(e[i]) * 1e4) / 1e4));
+                    rounds.push(row);
+                }
+                drafts.set("rounds", rounds);
             }
             Json done = event("done", id);
             if (!res.first_top.empty()) {
