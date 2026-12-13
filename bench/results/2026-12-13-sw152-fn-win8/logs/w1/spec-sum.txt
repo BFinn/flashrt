@@ -1,0 +1,72 @@
+=== agent
+Measured:
+arm          K  tok/s per run   mean  tokens/round  ms/round  misses/token  hit %  vs spec3
+adapt5c50  1-5  121.6 / 121.5  121.6         1.946     16.01          92.8   83.7     +1.6%
+adapt5     1-5  122.6 / 122.1  122.4         2.232     18.21         103.5   83.2     +2.3%
+spec3        3          119.7  119.7         2.670     22.28         114.0   84.2          
+spec4f       4  110.1 / 110.0  110.0         2.895     26.23         133.6   83.9     -8.0%
+spec4o       4    97.8 / 97.9   97.8         2.890     29.46         133.2   84.0    -18.2%
+spec5f       5          100.8  100.8         3.047     30.13         158.2   83.3    -15.8%
+
+Depth curve from the K = 5 arm (1284 rounds); ms/round = 11.32 + 3.93 K:
+K  P(L >= K)  tokens/round (pred.)  tok/s (pred.)  tokens/round (meas.)  tok/s (meas.)
+1      0.727                 1.727          113.3                                     
+2      0.509                 2.237          116.7                                     
+3      0.350                 2.586          112.0                 2.670          119.7
+4      0.262                 2.848          105.4                 2.895          110.0
+5      0.199                 3.047           98.4                 3.047          100.8
+
+=== code
+Measured:
+arm          K  tok/s per run   mean  tokens/round  ms/round  misses/token  hit %  vs spec3
+adapt5c50  1-5  182.4 / 182.1  182.2         5.067     27.66          92.1   82.2     +4.9%
+adapt5     1-5  182.6 / 180.8  181.7         5.293     28.97          93.6   82.2     +4.6%
+spec3        3          173.7  173.7         3.829     22.01          88.0   82.5          
+spec4f       4  179.3 / 179.0  179.1         4.676     25.95          91.5   82.3     +3.1%
+spec4o       4  159.0 / 159.0  159.0         4.682     29.28          91.2   82.3     -8.4%
+spec5f       5          181.6  181.6         5.436     29.73          95.4   82.1     +4.5%
+
+Depth curve from the K = 5 arm (1277 rounds); ms/round = 11.29 + 3.86 K:
+K  P(L >= K)  tokens/round (pred.)  tok/s (pred.)  tokens/round (meas.)  tok/s (meas.)
+1      0.971                 1.971          130.1                                     
+2      0.943                 2.914          153.2                                     
+3      0.891                 3.805          166.3                 3.829          173.7
+4      0.839                 4.644          173.6                 4.676          179.1
+5      0.792                 5.436          177.6                 5.436          181.6
+
+=== reasoning
+Measured:
+arm          K  tok/s per run   mean  tokens/round  ms/round  misses/token  hit %  vs spec3
+adapt5c50  1-5  146.4 / 146.3  146.3         2.562     17.51          84.1   85.0     +0.2%
+adapt5     1-5  146.2 / 146.3  146.3         2.907     19.87          91.5   84.6     +0.2%
+spec3        3          146.0  146.0         3.114     21.32          94.5   84.7          
+spec4f       4  140.0 / 139.7  139.9         3.516     25.13         106.4   84.4     -4.2%
+spec4o       4  124.0 / 124.0  124.0         3.521     28.40         106.2   84.4    -15.1%
+spec5f       5          132.8  132.8         3.836     28.87         118.6   84.2     -9.0%
+
+Depth curve from the K = 5 arm (3853 rounds); ms/round = 10.83 + 3.77 K:
+K  P(L >= K)  tokens/round (pred.)  tok/s (pred.)  tokens/round (meas.)  tok/s (meas.)
+1      0.823                 1.823          124.8                                     
+2      0.672                 2.494          135.7                                     
+3      0.542                 3.036          137.0                 3.114          146.0
+4      0.440                 3.477          134.1                 3.516          139.9
+5      0.359                 3.836          129.1                 3.836          132.8
+
+=== tools
+Measured:
+arm          K  tok/s per run   mean  tokens/round  ms/round  misses/token  hit %  vs spec3
+adapt5c50  1-5  132.2 / 132.2  132.2         3.797     28.55         155.1   71.4     -0.1%
+adapt5     1-5  132.4 / 131.5  131.9         4.190     31.59         162.6   70.7     -0.3%
+spec3        3          132.3  132.3         3.530     26.63         149.2   72.6          
+spec4f       4  130.2 / 130.1  130.1         4.187     32.03         165.1   71.3     -1.6%
+spec4o       4  117.5 / 117.5  117.5         4.175     35.39         165.3   71.4    -11.2%
+spec5f       5          126.8  126.8         4.751     37.19         180.1   70.5     -4.2%
+
+Depth curve from the K = 5 arm (2236 rounds); ms/round = 11.69 + 5.28 K:
+K  P(L >= K)  tokens/round (pred.)  tok/s (pred.)  tokens/round (meas.)  tok/s (meas.)
+1      0.903                 1.903          112.1                                     
+2      0.826                 2.728          122.6                                     
+3      0.752                 3.480          126.4                 3.530          132.3
+4      0.669                 4.150          126.5                 4.187          130.1
+5      0.601                 4.751          124.7                 4.751          126.8
+

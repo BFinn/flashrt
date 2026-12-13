@@ -100,6 +100,8 @@ struct LinearOut {
     const float* p0 = nullptr;
     const float* p1 = nullptr;
 };
+// the widest verify window the fused hc mix and GDN kernels take (sw152: 8; FLASHRT_WIN_FUSED8=0: 4, as before)
+int fused_window_max();
 bool linear_multi_ok(const LinearOut* outs, int n, int T);
 void linear_multi(const BlockCtx& c, const LinearOut* outs, int n, const float* x, int T);
 // Decode epilogue fusions (sw74): a producer kernel writes the q8_1 activations of the next
@@ -118,7 +120,7 @@ void linear_shared(const BlockCtx& c, const GpuTensor* const* Ws, float* const* 
 // no inject). Writes mixed [T][d_model], inject [T][hc] (for which < 2), and optionally xn
 // [T][hc*d_model] (the grouped-norm output).
 void hc_mix(const BlockCtx& c, int il, int which, const float* x, int T, float* mixed, float* inject, float* xn_out = nullptr);
-// Test hook (tests/test_hc_decode): the decode hc mix on raw pointers, hc == 4, T <= 4; down as
+// Test hook (tests/test_hc_decode): the decode hc mix on raw pointers, hc == 4, T <= 8; down as
 // Q8P ([rank][4 n] int8, then fp16 scales per 32), inject and up BF16. part: [T][4][rank + 4].
 // With comb_out ([T][n]) and comb_inject ([T][4]), x is first combined (x += out * 2 sigmoid(inject / 4)).
 void hc_decode_raw(int T, float* x, const float* w_norm, const void* down_q8p, const void* inject_bf16, const void* up_bf16, float* xn,

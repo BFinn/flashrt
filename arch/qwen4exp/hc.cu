@@ -627,8 +627,10 @@ bool hc_fused_launch(const float* x, const float* w_norm, WD Wd, WI Wi, WU Wu, f
                      float* inject, int n, int hc, int rank, int n_inj, float eps, cudaStream_t st, HcComb comb = {}, void* xq = nullptr) {
     const int rows = rank + n_inj;
     const size_t smem = size_t(TT) * n * 4;
+    // the 96 KB opt-in always: the static arrays count against the 48 KB default too (sw152: Qwen4's
+    // T = 6 needs exactly 48 KB dynamic, which with them did not launch)
     static bool attr = false;
-    if (!attr && smem > 48 * 1024) {
+    if (!attr) {
         ck(cudaFuncSetAttribute(k_hc_down<TT, WD, WI>, cudaFuncAttributeMaxDynamicSharedMemorySize, 96 * 1024), "hc_down smem");
         attr = true;
     }
@@ -655,7 +657,7 @@ bool hc_fused_launch(const float* x, const float* w_norm, WD Wd, WI Wi, WU Wu, f
         auto down2_launch = [&](auto rpw_c) {
             constexpr int R = decltype(rpw_c)::value;
             static bool attr2 = false;
-            if (!attr2 && smem > 48 * 1024) {
+            if (!attr2) {
                 ck(cudaFuncSetAttribute(k_hc_down2<TT, WD, WI, R>, cudaFuncAttributeMaxDynamicSharedMemorySize, 96 * 1024), "hc_down2 smem");
                 attr2 = true;
             }
@@ -760,7 +762,11 @@ void hc_decode_raw(int T, float* x, const float* w_norm, const void* down_q8p, c
         case 1: hc_fused_launch<1>(x, w_norm, wd, wi, wu, xn, part, mixed, inject, n, 4, rank, 4, eps, st, cb); break;
         case 2: hc_fused_launch<2>(x, w_norm, wd, wi, wu, xn, part, mixed, inject, n, 4, rank, 4, eps, st, cb); break;
         case 3: hc_fused_launch<3>(x, w_norm, wd, wi, wu, xn, part, mixed, inject, n, 4, rank, 4, eps, st, cb); break;
-        default: hc_fused_launch<4>(x, w_norm, wd, wi, wu, xn, part, mixed, inject, n, 4, rank, 4, eps, st, cb); break;
+        case 4: hc_fused_launch<4>(x, w_norm, wd, wi, wu, xn, part, mixed, inject, n, 4, rank, 4, eps, st, cb); break;
+        case 5: hc_fused_launch<5>(x, w_norm, wd, wi, wu, xn, part, mixed, inject, n, 4, rank, 4, eps, st, cb); break;
+        case 6: hc_fused_launch<6>(x, w_norm, wd, wi, wu, xn, part, mixed, inject, n, 4, rank, 4, eps, st, cb); break;
+        case 7: hc_fused_launch<7>(x, w_norm, wd, wi, wu, xn, part, mixed, inject, n, 4, rank, 4, eps, st, cb); break;
+        default: hc_fused_launch<8>(x, w_norm, wd, wi, wu, xn, part, mixed, inject, n, 4, rank, 4, eps, st, cb); break;
     }
     ck(cudaGetLastError(), "hc_decode_raw");
 }
@@ -803,7 +809,7 @@ void hc_mix_impl(const BlockCtx& c, int il, int which, float* x, const float* co
                         (w_up.type == ggml_type::kQ8_0 || (w_up.type == ggml_type::kQ6_K && s.hc_rank % 256 == 0)) && hcd % 32 == 0;
     const bool v4 = n % 4 == 0 && n / 4 <= 1024 && (n / 4) % 32 == 0;
     const bool prefill_bf16 = v4 && T >= kGemmMinTokens && bf_or_q8 && (!w_inj || w_inj->type == kBF16);
-    const bool decode_fused = T <= 4 && hc == 4 && s.hc_rank % 64 == 0 && T * s.hc_rank <= 4096 && n % 8 == 0 &&
+    const bool decode_fused = T <= fused_window_max() && hc == 4 && s.hc_rank % 64 == 0 && T * s.hc_rank <= 4096 && n % 8 == 0 &&
                               size_t(T) * n * 4 <= 96 * 1024 &&
                               ((bf_or_q8 && (!w_inj || w_inj->type == kBF16)) || native);
     if (comb_out && !(prefill_bf16 && hc == 4) && !decode_fused) {   // not fused: the combine first
@@ -850,7 +856,11 @@ void hc_mix_impl(const BlockCtx& c, int il, int which, float* x, const float* co
             case 1: run(std::integral_constant<int, 1>{}); break;
             case 2: run(std::integral_constant<int, 2>{}); break;
             case 3: run(std::integral_constant<int, 3>{}); break;
-            default: run(std::integral_constant<int, 4>{}); break;
+            case 4: run(std::integral_constant<int, 4>{}); break;
+            case 5: run(std::integral_constant<int, 5>{}); break;
+            case 6: run(std::integral_constant<int, 6>{}); break;
+            case 7: run(std::integral_constant<int, 7>{}); break;
+            default: run(std::integral_constant<int, 8>{}); break;
         }
         ck(cudaGetLastError(), "hc_mix");
         c.scratch.q8_of = qd && xq ? mixed : nullptr;

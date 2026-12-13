@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // The decode hyper-connection mix (hc_decode_raw: norm, down + inject, up, silu gate, gated mean)
 // against a double-precision CPU reference, at Flash-Next's shape (4 streams of 2,560, rank 320) and
-// Qwen4-35B-A3B's (4 x 2,048, rank 256; down Q8P, inject and up BF16), for T = 1..4; then its time with the weights rotated through
+// Qwen4-35B-A3B's (4 x 2,048, rank 256; down Q8P, inject and up BF16), for T = 1..8 (verify windows up to 8, sw152); then its time with the weights rotated through
 // > 256 MB of copies, so they come from VRAM as in a decode step, against the bytes it must read.
 //
 //   test_hc_decode
@@ -36,7 +36,7 @@ uint16_t f2bf(float f) {   // round to nearest even
 }  // namespace
 
 int run_shape(const int n, const int rank) {
-    constexpr int HC = 4, NI = 4;
+    constexpr int HC = 4, NI = 4, TMAX = 8;
     const int W4 = HC * n;
     const float eps = 1e-6f;
     std::printf("n %d, rank %d\n", n, rank);
@@ -50,7 +50,7 @@ int run_shape(const int n, const int rank) {
     std::vector<uint16_t> wi(size_t(NI) * W4), wu(size_t(W4) * rank);
     for (auto& v : wi) v = f2bf(0.01f * nd(rng));
     for (auto& v : wu) v = f2bf(0.05f * nd(rng));
-    std::vector<float> wn(W4), x(size_t(4) * W4);
+    std::vector<float> wn(W4), x(size_t(TMAX) * W4);
     for (auto& v : wn) v = 1.0f + 0.1f * nd(rng);
     for (auto& v : x) v = nd(rng);
     const size_t down_bytes = dq.size() + ds.size() * 2, inj_bytes = wi.size() * 2, up_bytes = wu.size() * 2;
@@ -67,10 +67,10 @@ int run_shape(const int n, const int rank) {
     float *dx, *dwn, *xn, *part, *mixed, *inject;
     CUDA_CHECK(cudaMalloc(&dx, x.size() * 4));
     CUDA_CHECK(cudaMalloc(&dwn, wn.size() * 4));
-    CUDA_CHECK(cudaMalloc(&xn, size_t(4) * W4 * 4));
-    CUDA_CHECK(cudaMalloc(&part, size_t(4) * HC * (rank + NI) * 4));
-    CUDA_CHECK(cudaMalloc(&mixed, size_t(4) * n * 4));
-    CUDA_CHECK(cudaMalloc(&inject, size_t(4) * NI * 4));
+    CUDA_CHECK(cudaMalloc(&xn, size_t(TMAX) * W4 * 4));
+    CUDA_CHECK(cudaMalloc(&part, size_t(TMAX) * HC * (rank + NI + 1) * 4));   // + the combine weights after the partials
+    CUDA_CHECK(cudaMalloc(&mixed, size_t(TMAX) * n * 4));
+    CUDA_CHECK(cudaMalloc(&inject, size_t(TMAX) * NI * 4));
     CUDA_CHECK(cudaMemcpy(dx, x.data(), x.size() * 4, cudaMemcpyHostToDevice));
     CUDA_CHECK(cudaMemcpy(dwn, wn.data(), wn.size() * 4, cudaMemcpyHostToDevice));
     cudaStream_t st;
@@ -83,7 +83,7 @@ int run_shape(const int n, const int rank) {
     cudaEvent_t e0, e1;
     CUDA_CHECK(cudaEventCreate(&e0));
     CUDA_CHECK(cudaEventCreate(&e1));
-    for (int T = 1; T <= 4; ++T) {
+    for (int T = 1; T <= TMAX; ++T) {
         run(T, 0);
         CUDA_CHECK(cudaStreamSynchronize(st));
         std::vector<float> gm(size_t(T) * n), gi(size_t(T) * NI);
@@ -140,14 +140,14 @@ int run_shape(const int n, const int rank) {
     // place); checked against the same reference on the combined x
     {
         float *dco, *dci;
-        CUDA_CHECK(cudaMalloc(&dco, size_t(4) * n * 4));
-        CUDA_CHECK(cudaMalloc(&dci, size_t(4) * HC * 4));
-        std::vector<float> co(size_t(4) * n), ci(size_t(4) * HC);
+        CUDA_CHECK(cudaMalloc(&dco, size_t(TMAX) * n * 4));
+        CUDA_CHECK(cudaMalloc(&dci, size_t(TMAX) * HC * 4));
+        std::vector<float> co(size_t(TMAX) * n), ci(size_t(TMAX) * HC);
         for (auto& v : co) v = nd(rng);
         for (auto& v : ci) v = nd(rng);
         CUDA_CHECK(cudaMemcpy(dco, co.data(), co.size() * 4, cudaMemcpyHostToDevice));
         CUDA_CHECK(cudaMemcpy(dci, ci.data(), ci.size() * 4, cudaMemcpyHostToDevice));
-        for (int T = 1; T <= 4; ++T) {
+        for (int T = 1; T <= TMAX; ++T) {
             CUDA_CHECK(cudaMemcpy(dx, x.data(), x.size() * 4, cudaMemcpyHostToDevice));
             char* p = sets[0];
             hc_decode_raw(T, dx, dwn, p, p + down_bytes, p + down_bytes + inj_bytes, xn, part, mixed, inject, n, rank, eps, st, dco, dci);

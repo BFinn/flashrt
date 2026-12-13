@@ -325,7 +325,7 @@ __global__ void k_gdn_delta_norm(const float* S_in, float* S_out, float* S_bak, 
 __device__ unsigned g_gdn_hist_ctr[256];
 // AB false (sw145, Flash-Next: BF16 alpha / beta): the gated alpha and beta come from the launch before
 // (linear_multi's k_bf16_multi with the gates), read after the wait (g_in, b_in).
-// TT tokens (sw147: 1 for decode; 2-4 for verify windows). With a window (y_out): the conv outputs,
+// TT tokens (sw147: 1 for decode; 2-4 for verify windows; sw152: up to 8). With a window (y_out): the conv outputs,
 // g and beta are written where gdn_rewind reads them (q / k by the key group's first block, v by
 // its owner, gates by the head's first block), and the state before the window into S_bak.
 template <int DK, bool AB, int TT>
@@ -1186,6 +1186,15 @@ bool gdn_prefetch() {
 }
 }  // namespace
 
+// sw152: verify windows of 5-8 tokens take the fused kernels too (hc mix, GDN); 4 before
+int fused_window_max() {
+    static const int v = [] {
+        const char* e = std::getenv("FLASHRT_WIN_FUSED8");
+        return e && e[0] == '0' ? 4 : 8;
+    }();
+    return v;
+}
+
 void gdn_mixer(const BlockCtx& c, int il, const float* x, int T, GdnState& st, float* out, float* o_inner, GdnWindow* win) {
     const Spec& s = c.s;
     const int ch = gdn_channels(s), H = s.ssm_heads, dk = s.ssm_state, inner = H * dk;
@@ -1247,8 +1256,8 @@ void gdn_mixer(const BlockCtx& c, int il, const float* x, int T, GdnState& st, f
     const size_t yq_off = (gemv::q8_1_bytes(w_qkv.cols(), T) + 255) & ~size_t(255);
     // Qwen4 (Q8_0 alpha / beta): computed in the kernel; Flash-Next (BF16): by linear_multi first (sw145)
     const bool fused_ab = conv_ab && w_qkv.cols() == 2048;
-    // one token, or a verify window of up to 4 (sw147: then it also writes what gdn_rewind reads)
-    const bool fused = (fused_ab || ab_fused) && conv_l2 && delta_norm && T <= 4 && H % s.ssm_groups == 0 && s.ssm_groups <= 256 &&
+    // one token, or a verify window of up to 8 (sw147: 4; then it also writes what gdn_rewind reads)
+    const bool fused = (fused_ab || ab_fused) && conv_l2 && delta_norm && T <= fused_window_max() && H % s.ssm_groups == 0 && s.ssm_groups <= 256 &&
                        s.ssm_conv <= 4 && yq_off + gemv::q8_1_bytes(inner, T) <= c.scratch.q8_bytes && gdn_fused_on();
     void* yq_buf = fused ? static_cast<void*>(static_cast<uint8_t*>(c.scratch.q8) + yq_off) : c.scratch.q8;
     if (fused && !fused_ab) linear_multi(c, ab, 2, x, T);   // alpha, beta and their gates
@@ -1270,7 +1279,11 @@ void gdn_mixer(const BlockCtx& c, int il, const float* x, int T, GdnState& st, f
                 case 1: go(ab_c, std::integral_constant<int, 1>{}); break;
                 case 2: go(ab_c, std::integral_constant<int, 2>{}); break;
                 case 3: go(ab_c, std::integral_constant<int, 3>{}); break;
-                default: go(ab_c, std::integral_constant<int, 4>{}); break;
+                case 4: go(ab_c, std::integral_constant<int, 4>{}); break;
+                case 5: go(ab_c, std::integral_constant<int, 5>{}); break;
+                case 6: go(ab_c, std::integral_constant<int, 6>{}); break;
+                case 7: go(ab_c, std::integral_constant<int, 7>{}); break;
+                default: go(ab_c, std::integral_constant<int, 8>{}); break;
             }
         };
         if (fused_ab) by_t(std::true_type{});
