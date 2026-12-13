@@ -18,13 +18,13 @@ What a second machine needs, besides the model files, to repeat the published co
 The window 9 settings for it are in `bench/results/2026-09-27-w9-validation` (`--moe-expert-cache
 48 --moe-expert-cache-inserts 2`, `LLAMA_MOE_CACHE_ADMIT=3`, `LLAMA_MOE_CACHE_WINDOW=32`).
 
-**Strata** (the other reference engine; flashrt's clean-room rule applies: read its docs, not its
-source):
+**Strata** (the other reference engine; MIT since 2026-09-28; flashrt's clean-room rule for it was
+dropped on 2026-12-13, see `docs/clean-room.md`):
 - repository github.com/Niko1221/Strata, main at **f02dc49dfa4859427701e558d0d5ec8bf340e936**
   (engine 0.1.6, 2026-09-27);
 - with its PRs #19 (`3e0836f`, sampling: min_p and penalties) and #18 (`a40fe52`, serve:
   max_tokens) merged locally (`bf3eacf`);
-- a local change to `setup.py`, not inspected under the clean-room rule;
+- a local change to `setup.py`, not inspected (it was set up under the clean-room rule);
 - tuned flags `--vram-reserve-mib 1024 --pcie-frac 0.35 --pool-workers 8`.
 
 **Wikitext-2** (the KLD gate's text and the decode prompt) is not committed. It is CC BY-SA, from the

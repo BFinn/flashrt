@@ -165,7 +165,7 @@ code all apply. What blocks it today is the table in `docs/interfaces.md`:
 | GDN key dim 128, conv <= 8 | 128, 4 | fine |
 | Cache/miss bookkeeping in every decode step | not needed when all experts are resident | a "resident" MoE path: identity slot table, no miss records, no host traffic |
 
-Clean-room rule stays: Strata's *ideas* (above) are fine; its `src/` is not opened.
+Clean-room rule (until 2026-12-13): Strata's *ideas* (above) were used; its `src/` was not opened. The rule was dropped on 2026-12-13 (Strata is MIT; `docs/clean-room.md`).
 llama.cpp (MIT, `model: qwen4` #33626, merged 2026-12-04) may be vendored/consulted as before.
 
 ## 4. Phases and gates

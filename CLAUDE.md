@@ -9,7 +9,7 @@ Read these before writing code:
 - `docs/design.md`: architecture, engine protocol, phase gates and their status.
 - `docs/background.md`: what was measured before flashrt existed, and which ideas were rejected.
 - `docs/interfaces.md`: how generic flashrt is, and the C++ seams.
-- `docs/clean-room.md`: what may and may not be copied.
+- `docs/clean-room.md`: what may be copied, and with which notices.
 
 Machine-specific setup (where to build and measure, paths, box rules) lives in
 `CLAUDE.local.md`, which is not committed.
@@ -27,11 +27,11 @@ cargo test --release --manifest-path server/Cargo.toml
 
 ## Rules
 
-- **Clean room.**
-  - Strata's ideas are fine, its source code is not. Do not open Strata's `src/` while
-    writing flashrt code.
-  - These may be vendored with their notices: ggml, llama.cpp and ik_llama.cpp (MIT), vLLM
-    and SGLang (Apache-2.0), CUTLASS (BSD).
+- **Third-party code** (`docs/clean-room.md`; the clean-room rule for Strata was dropped on
+  2026-12-13, as Strata is MIT).
+  - These may be copied or adapted with their notices: ggml, llama.cpp, ik_llama.cpp, Strata and
+    Basalt (MIT), vLLM and SGLang (Apache-2.0), CUTLASS (BSD). Record the source commit in the
+    file's header.
 - **Every speed claim comes from `bench/`,** with the arm, depth, run count and date.
   - Each run's script, logs and a README go in `bench/results/<date>-<topic>/`.
   - Quote measured numbers, not estimates, unless an estimate is labelled as one.

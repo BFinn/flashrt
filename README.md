@@ -268,11 +268,11 @@ tools/           fr_bench, fr_kld, fr_parity, probes and microbenchmarks
 tests/           kernel and component tests (ctest)
 bench/           benchmark drivers, KLD and server smoke scripts, results
 third_party/     vendored ggml (MIT)
-docs/            design, engine, sweet spots, clean-room policy
+docs/            design, engine, sweet spots, third-party code policy
 ```
 
 ## License
 
 Apache-2.0: see [LICENSE](LICENSE) and [NOTICE](NOTICE). `third_party/ggml` is ggml/llama.cpp
 code under the MIT license, vendored unmodified. Contributions follow the
-[clean-room policy](docs/clean-room.md).
+[third-party code policy](docs/clean-room.md).

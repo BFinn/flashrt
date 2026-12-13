@@ -132,8 +132,8 @@ toolchain there, and the box rules, are in `CLAUDE.local.md`). Do not build duri
    run `bench/scrub.py`, and update `docs/engine.md` (runbook, known issues) and `design.md` if
    the protocol moved.
 
-## Clean room
+## Third-party code
 
 The tokenizer's pre-tokenizer pattern comes from llama.cpp (MIT). Parsers and API handling from
-vLLM or SGLang (Apache-2.0) may be vendored with their notices. Strata's source may not be
-opened (`docs/clean-room.md`).
+vLLM or SGLang (Apache-2.0), or from Strata or Basalt (MIT), may be copied with their notices
+(`docs/clean-room.md`).
