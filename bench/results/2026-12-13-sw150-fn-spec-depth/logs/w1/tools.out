@@ -1,0 +1,12 @@
+sw150-tools simple_python: 12/12 right this run, 1.4 s per item
+sw150-tools multiple: 12/12 right this run, 1.4 s per item
+sw150-tools parallel: 4/12 right this run, 1.8 s per item
+sw150-tools parallel_multiple: 8/12 right this run, 2.0 s per item
+sw150-tools irrelevance: 6/12 right this run, 1.9 s per item
+sw150-tools live_simple: 11/12 right this run, 1.5 s per item
+sw150-tools live_multiple: 9/12 right this run, 1.5 s per item
+sw150-tools live_parallel: 9/12 right this run, 1.5 s per item
+sw150-tools live_parallel_multiple: 4/12 right this run, 1.6 s per item
+sw150-tools live_irrelevance: 7/12 right this run, 1.6 s per item
+sw150-tools live_relevance: 10/12 right this run, 1.8 s per item
+sw150-tools: done

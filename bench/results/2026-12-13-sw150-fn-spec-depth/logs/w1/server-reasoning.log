@@ -1,0 +1,20 @@
+flashrt: GPU weights loaded in 0.8 s
+flashrt: experts read into the host arena and registered in 7.7 s
+flashrt: the PLE table (26.82 GiB) stays on the SSD: available 20.55 GiB < table + reserve 8.0 GiB
+flashrt: forward pass set up in 1.2 s
+flashrt: MTP head loaded in 5.2 s
+flashrt: 8 prefill checkpoints of 112.7 MiB in host RAM
+flashrt: buffers and checkpoints allocated in 0.3 s
+flashrt: expert cache and miss server set up in 0.0 s
+flashrt: qwen4exp, 48 layers, expert cache 7655 slots (31.1%), MTP drafts 2 per round
+2026-12-13T16:33:17.354329Z  INFO flashrt_server::engine: engine ready version=0.1.0 arch=qwen4exp max_context=262144 features=["stop", "sampling", "prefix_reuse", "phase_sampling", "mtp"]
+2026-12-13T16:33:17.354395Z  INFO flashrt_server: writing request traces to $BENCH/sw150/traces/reasoning
+2026-12-13T16:33:17.354467Z  INFO flashrt_server: listening on 127.0.0.1:8090
+2026-12-13T16:33:23.860987Z  INFO flashrt_server::chat: r0: prompt 99 (reused 0) in 1227 ms, 687 tokens in 4677 ms, Stop
+2026-12-13T16:34:19.894247Z  INFO flashrt_server::chat: r1: prompt 209 (reused 0) in 1624 ms, 8192 tokens in 54407 ms, Length
+2026-12-13T16:34:35.756364Z  INFO flashrt_server::chat: r2: prompt 178 (reused 0) in 1368 ms, 2173 tokens in 14492 ms, Stop
+2026-12-13T16:35:02.631031Z  INFO flashrt_server::chat: r3: prompt 123 (reused 0) in 952 ms, 3726 tokens in 25921 ms, Stop
+2026-12-13T16:35:02.688268Z  INFO flashrt_server: shutting down
+2026-12-13T16:35:03.558579Z  INFO flashrt_server::engine: engine output ended
+2026-12-13T16:35:07.363590Z  INFO flashrt_server::engine: engine exited: signal: 15 (SIGTERM)
+2026-12-13T16:35:07.363628Z ERROR flashrt_server: the engine is down (exit code 1); exiting in 3 s
