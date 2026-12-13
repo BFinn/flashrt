@@ -1,6 +1,8 @@
 # sw149: MTP draft depth on real traffic, Qwen4-35B-A3B (plan, 2026-12-10)
 
-**Status: Phase 0 and W1 (corpora) done, 2026-12-10; W2-W5 to run.** Numbers marked *(est.)* are
+**Status: Phase 0, W1 (corpora, 2026-12-10) and W2 (depth curve, 2026-12-13) done; W3-W5 to
+run. W2 answers the question no: more drafts lose on every corpus, and the curve points to 1
+draft, not more (W3 tests it).** Numbers marked *(est.)* are
 estimates, not measurements.
 
 **Question.** Does Qwen4-35B-A3B on flashrt decode faster with more than 2 MTP drafts per round on
@@ -209,6 +211,69 @@ The control (wikitext) is in fr_bench, not recorded here.
   W2 reports misses per token per arm, as the Measures list says.
 - **Code and tools have the most tokens,** and they are the corpora where the plan expects deeper
   drafts to pay.
+
+## W2, depth curve: done (2026-12-13, 17:45-18:12)
+
+`w2.sh`, `logs/w2.out`, `logs/w2/` (`spec-sum.txt`, `spec-sum.md`). `spec_replay.py`, forced,
+over W1's four corpora, one engine process per run (Phase 0's build `1d69717`, `--ctx 131072`),
+order spec 7, 2, 2, 7. Every forced token came back as sent. Expert cache 7,014 slots at spec 2
+and 7,006 at spec 7. The two runs of each arm agree to 0.3 tok/s or better, so run-to-run spread
+is far below every difference below.
+
+**Measured** (decode tok/s, mean of 2 runs; misses = routed experts not in the VRAM cache, per
+generated token):
+
+| Corpus | spec 2 tok/s | spec 7 tok/s | spec 7 vs 2 | tokens/round 2 / 7 | ms/round 2 / 7 | misses/token 2 / 7 |
+|---|---:|---:|---:|---|---|---|
+| code | 260.7 | 123.2 | -52.7% | 2.566 / 2.912 | 9.85 / 23.64 | 8.1 / 31.9 |
+| tools | 205.7 | 82.2 | -60.0% | 2.395 / 2.601 | 11.73 / 31.89 | 16.3 / 69.8 |
+| agent | 133.2 | 52.4 | -60.7% | 2.435 / 2.660 | 18.68 / 51.97 | 40.2 / 134.1 |
+| reasoning | 269.4 | 132.1 | -50.9% | 2.370 / 2.573 | 8.80 / 19.47 | 3.4 / 16.6 |
+
+**Depth curve** from spec 7's drafts kept per round: P(L >= j), the share of rounds whose first j
+drafts all match.
+
+| Corpus | rounds | P(L>=1) | P(L>=2) | P(L>=3) | P(L>=4) | P(L>=5) |
+|---|---:|---:|---:|---:|---:|---:|
+| code | 6,610 | 0.921 | 0.624 | 0.249 | 0.082 | 0.026 |
+| tools | 10,488 | 0.896 | 0.504 | 0.154 | 0.037 | 0.008 |
+| agent | 382 | 0.969 | 0.497 | 0.178 | 0.016 | 0.000 |
+| reasoning | 8,330 | 0.864 | 0.489 | 0.166 | 0.042 | 0.009 |
+
+The curve predicts spec 2's tokens per round within 0.8% on every corpus (code 2.546 predicted,
+2.566 measured; tools 2.400 / 2.395; agent 2.466 / 2.435; reasoning 2.353 / 2.370), so the
+prediction from one deep run holds.
+
+**Why the prediction was wrong.** Both of its inputs were off:
+- **A draft costs 2-7 ms per round, not 1.0-1.4.** The straight lines through spec 2 and 7
+  give 2.76 (code), 4.03 (tools), 6.66 (agent) and 2.13 (reasoning) ms per extra draft. The cost
+  is expert-cache misses: each verify row routes its own experts, and misses per token grow
+  about 4x from spec 2 to spec 7. The longer the context and the more varied the text, the
+  worse: the agent corpus misses most. sw135's verify times came from fr_bench on wikitext at
+  2K, with a warm cache.
+- **The third draft survives in 15-25% of rounds,** against the ~31% needed even at the old
+  cost (code 0.249, the best). Structured output is not near Basalt's 94% per draft here: the
+  first draft is kept in 86-97% of rounds, the second in about 50-62%.
+
+**Prediction for W3** *(est.)*, from the curve and the straight line extrapolated to K = 1,
+outside the two measured depths:
+
+| Corpus | spec 1 (pred.) | spec 2 (meas.) | spec 1 vs 2 (pred.) |
+|---|---:|---:|---:|
+| code | 271.1 | 260.7 | +4% |
+| tools | 246.5 | 205.7 | +20% |
+| agent | 163.8 | 133.2 | +23% |
+| reasoning | 279.5 | 269.4 | +4% |
+
+Treat these with care: the line's intercept implies plain decode at 4.33 ms per token on code
+(231 tok/s), faster than any plain decode measured on this box (sw140: 203.7 tok/s on wikitext
+at 2K). If the true cost per draft is smaller at low K than the line says, spec 1's gain shrinks
+or disappears. W3 measures it.
+
+**W3 changes accordingly.** The plan's arms were spec 2, the best K, K - 1 and K + 1, and plain.
+With K = 1 they reduce to **plain, spec 1 and spec 2**, forced on all four corpora, ABBA (plain,
+spec 1, spec 2, spec 2, spec 1, plain). The fr_bench wikitext control runs spec 1 / 2 and plain
+with `--teacher`, 6 windows, both orders, instead of spec 2 / 3 / 4.
 
 ## Decisions, fixed in advance
 

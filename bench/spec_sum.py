@@ -7,7 +7,8 @@
 Each file is one run of one arm (its lines carry the arm's label). Prints, per corpus:
 
 1. Measured: per arm, the tok/s of every run (file) and their mean, tokens per round, ms per round,
-   and the difference from --base in percent (from the means). The spread between runs of the
+   expert-cache misses per generated token and the hit rate (deeper windows route more distinct
+   experts), and the difference from --base in percent (from the means). The spread between runs of the
    same arm is the bar a difference has to clear.
 2. Depth curve: from the arm with the deepest drafts (its `drafts.kept` histogram), P(L >= j), the
    share of rounds that would keep at least j drafts, and the tokens per round that K drafts would
@@ -36,8 +37,11 @@ def load(paths):
                     continue
                 r = json.loads(line)
                 label = r["label"]
-                s = per.setdefault(r["corpus"], {"tokens": 0, "decode_ms": 0.0, "kept": []})
+                s = per.setdefault(r["corpus"], {"tokens": 0, "decode_ms": 0.0, "kept": [], "hits": 0, "misses": 0})
                 s["tokens"] += r["generated"] or 0
+                c = r.get("cache") or {}
+                s["hits"] += c.get("hits") or 0
+                s["misses"] += c.get("misses") or 0
                 s["decode_ms"] += r["decode_ms"] or 0.0
                 k = (r.get("drafts") or {}).get("kept") or []
                 if len(s["kept"]) < len(k):
@@ -102,17 +106,21 @@ def main():
             rounds = sum(kept)
             tokens = sum(s["tokens"] for s in rs)
             dms = sum(s["decode_ms"] for s in rs)
+            hits, misses = sum(s["hits"] for s in rs), sum(s["misses"] for s in rs)
             arms[label] = {"tps": tps, "mean": statistics.mean(tps), "kept": kept, "K": depth(kept),
                            "tpr": sum((i + 1) * c for i, c in enumerate(kept)) / rounds if rounds else None,
-                           "ms_round": dms / rounds if rounds else (dms / tokens if tokens else None)}
+                           "ms_round": dms / rounds if rounds else (dms / tokens if tokens else None),
+                           "mpt": misses / tokens if tokens else None,
+                           "hit": hits / (hits + misses) if hits + misses else None}
         base = arms.get(a.base)
         rows = []
         for label, m in arms.items():
             vs = f"{100 * (m['mean'] / base['mean'] - 1):+.1f}%" if base and label != a.base else ""
             rows.append([label, m["K"], " / ".join(f"{t:.1f}" for t in m["tps"]), f"{m['mean']:.1f}",
-                         f"{m['tpr']:.3f}" if m["tpr"] else "", f"{m['ms_round']:.2f}" if m["ms_round"] else "", vs])
+                         f"{m['tpr']:.3f}" if m["tpr"] else "", f"{m['ms_round']:.2f}" if m["ms_round"] else "",
+                         f"{m['mpt']:.1f}" if m["mpt"] is not None else "", f"{100 * m['hit']:.1f}" if m["hit"] is not None else "", vs])
         print("Measured:" if not a.md else "Measured:\n")
-        table(["arm", "K", "tok/s per run", "mean", "tokens/round", "ms/round", f"vs {a.base}"], rows, a.md)
+        table(["arm", "K", "tok/s per run", "mean", "tokens/round", "ms/round", "misses/token", "hit %", f"vs {a.base}"], rows, a.md)
 
         deepest = max((m for m in arms.values() if m["kept"]), key=lambda m: m["K"], default=None)
         if not deepest:

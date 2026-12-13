@@ -1,0 +1,12 @@
+corpus code: 40 requests, 9631 output tokens
+corpus tools: 132 requests, 13743 output tokens
+corpus agent: 12 requests, 520 output tokens
+corpus reasoning: 4 requests, 10718 output tokens
+engine ready after 5.2 s: {'ev': 'ready', 'version': '0.1.0', 'arch': 'qwen4exp', 'max_context': 131072, 'features': ['stop', 'sampling', 'prefix_reuse', 'phase_sampling', 'mtp']}
+
+spec2 (forced), engine args: --mtp $MODELS/qwen4-35b-a3b/mtp-Qwen4-35B-A3B-Q8_0.gguf --spec 2 --draft-vocab $HOME/src/flashrt-sw149/bench/reference/mtp-vocab-ranks.txt --ctx 131072
+corpus       requests   tokens  decode s    tok/s tok/round  drafts kept per round
+code               40     9631     36.94    260.8     2.566  [241, 1148, 2363]
+tools             132    13743     66.82    205.7     2.395  [544, 2362, 2793]
+agent              12      520      3.90    133.2     2.435  [5, 108, 96]
+reasoning           4    10718     39.79    269.4     2.370  [588, 1670, 2262]

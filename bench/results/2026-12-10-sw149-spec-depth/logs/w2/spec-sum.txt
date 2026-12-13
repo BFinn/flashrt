@@ -1,0 +1,64 @@
+=== agent
+Measured:
+arm    K  tok/s per run   mean  tokens/round  ms/round  misses/token  hit %  vs spec2
+spec2  2  133.2 / 133.2  133.2         2.435     18.68          40.2   89.6          
+spec7  7    52.4 / 52.4   52.4         2.660     51.97         134.1   85.7    -60.7%
+
+Depth curve from the K = 7 arm (382 rounds); ms/round = 5.36 + 6.66 K:
+K  P(L >= K)  tokens/round (pred.)  tok/s (pred.)  tokens/round (meas.)  tok/s (meas.)
+1      0.969                 1.969          163.8                                     
+2      0.497                 2.466          132.0                 2.435          133.2
+3      0.178                 2.644          104.3                                     
+4      0.016                 2.660           83.1                                     
+5      0.000                 2.660           68.8                                     
+6      0.000                 2.660           58.7                                     
+7      0.000                 2.660           51.2                 2.660           52.4
+
+=== code
+Measured:
+arm    K  tok/s per run   mean  tokens/round  ms/round  misses/token  hit %  vs spec2
+spec2  2  260.8 / 260.6  260.7         2.566      9.85           8.1   97.8          
+spec7  7  123.4 / 123.1  123.2         2.912     23.64          31.9   96.4    -52.7%
+
+Depth curve from the K = 7 arm (6610 rounds); ms/round = 4.33 + 2.76 K:
+K  P(L >= K)  tokens/round (pred.)  tok/s (pred.)  tokens/round (meas.)  tok/s (meas.)
+1      0.921                 1.921          271.1                                     
+2      0.624                 2.546          258.5                 2.566          260.7
+3      0.249                 2.794          221.7                                     
+4      0.082                 2.876          187.2                                     
+5      0.026                 2.902          160.1                                     
+6      0.008                 2.910          139.3                                     
+7      0.002                 2.912          123.1                 2.912          123.2
+
+=== reasoning
+Measured:
+arm    K  tok/s per run   mean  tokens/round  ms/round  misses/token  hit %  vs spec2
+spec2  2  269.4 / 269.3  269.4         2.370      8.80           3.4   99.2          
+spec7  7  132.2 / 132.1  132.1         2.573     19.47          16.6   98.3    -50.9%
+
+Depth curve from the K = 7 arm (8330 rounds); ms/round = 4.53 + 2.13 K:
+K  P(L >= K)  tokens/round (pred.)  tok/s (pred.)  tokens/round (meas.)  tok/s (meas.)
+1      0.864                 1.864          279.5                                     
+2      0.489                 2.353          267.3                 2.370          269.4
+3      0.166                 2.520          230.4                                     
+4      0.042                 2.562          196.0                                     
+5      0.009                 2.571          169.1                                     
+6      0.002                 2.573          148.4                                     
+7      0.000                 2.573          132.1                 2.573          132.1
+
+=== tools
+Measured:
+arm    K  tok/s per run   mean  tokens/round  ms/round  misses/token  hit %  vs spec2
+spec2  2  205.7 / 205.6  205.7         2.395     11.73          16.3   95.9          
+spec7  7    82.2 / 82.2   82.2         2.601     31.89          69.8   92.9    -60.0%
+
+Depth curve from the K = 7 arm (10488 rounds); ms/round = 3.66 + 4.03 K:
+K  P(L >= K)  tokens/round (pred.)  tok/s (pred.)  tokens/round (meas.)  tok/s (meas.)
+1      0.896                 1.896          246.5                                     
+2      0.504                 2.400          204.7                 2.395          205.7
+3      0.154                 2.554          162.1                                     
+4      0.037                 2.591          130.9                                     
+5      0.008                 2.600          109.1                                     
+6      0.001                 2.601           93.4                                     
+7      0.000                 2.601           81.6                 2.601           82.2
+
