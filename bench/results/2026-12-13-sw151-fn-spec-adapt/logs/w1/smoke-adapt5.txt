@@ -1,0 +1,21 @@
+flashrt: GPU weights loaded in 0.8 s
+flashrt: experts read into the host arena and registered in 7.7 s
+flashrt: the PLE table (26.82 GiB) stays on the SSD: available 20.60 GiB < table + reserve 8.0 GiB
+flashrt: forward pass set up in 1.2 s
+flashrt: MTP head loaded in 5.1 s
+flashrt: 8 prefill checkpoints of 112.7 MiB in host RAM
+flashrt: buffers and checkpoints allocated in 0.3 s
+flashrt: expert cache and miss server set up in 0.0 s
+flashrt: qwen4exp, 48 layers, expert cache 7646 slots (31.1%), MTP drafts 1-5 per round (adaptive)
+flashrt: prefill of 2047 tokens in chunks of 2047 (9917 MiB free)
+flashrt: prefill of 2047 tokens in chunks of 2047 (9739 MiB free)
+ready after 15.2 s: {'ev': 'ready', 'version': '0.1.0', 'arch': 'qwen4exp', 'max_context': 262144, 'features': ['stop', 'sampling', 'prefix_reuse', 'phase_sampling', 'mtp']}
+r1: prompt 2048 (reused 0) in 1.3 s, 64 tokens in 0.53 s (121.1 tok/s), finish length, drafts {'proposed': 70, 'accepted': 30, 'kept': [12, 15, 6, 1, 0, 0], 'depth': [0, 6, 20, 8, 0, 0]}, first tokens [279, 1216, 60299, 321, 469, 581, 16248, 5493]
+PASS r1 generates: 64 tokens, finish length
+r2: prompt 2144 (reused 2112) in 0.3 s, 64 tokens in 0.44 s (144.5 tok/s), finish length, drafts {'proposed': 50, 'accepted': 33, 'kept': [5, 17, 8, 0, 0, 0], 'depth': [0, 10, 20, 0, 0, 0]}, first tokens [19, 641, 733, 220, 22, 18, 21, 1116]
+FAIL r2 reuses the previous sequence: reused 2112, want 2111
+r3: prompt 2160 (reused 2143) in 0.2 s, 64 tokens in 0.46 s (139.1 tok/s), finish length, drafts {'proposed': 44, 'accepted': 27, 'kept': [11, 25, 1, 0, 0, 0], 'depth': [0, 30, 7, 0, 0, 0]}, first tokens [359, 276, 1116, 694, 4490, 641, 2532, 1503]
+PASS r3 reuses r2's prompt: reused 2143, want 2143
+r4: prompt 2048 (reused 0) in 1.0 s, 7 tokens in 0.05 s (127.5 tok/s), finish cancelled, drafts {'proposed': 4, 'accepted': 2, 'kept': [2, 2, 0, 0, 0, 0], 'depth': [0, 4, 0, 0, 0, 0]}, first tokens [279, 1216, 60299, 321, 243693, 13211, 1116]
+PASS r4 is cancelled: finish cancelled
+PASS quit: engine exited with 0

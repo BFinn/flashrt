@@ -37,13 +37,15 @@ def load(paths):
                     continue
                 r = json.loads(line)
                 label = r["label"]
-                s = per.setdefault(r["corpus"], {"tokens": 0, "decode_ms": 0.0, "kept": [], "hits": 0, "misses": 0})
+                s = per.setdefault(r["corpus"], {"tokens": 0, "decode_ms": 0.0, "kept": [], "hits": 0, "misses": 0, "adaptive": False})
                 s["tokens"] += r["generated"] or 0
                 c = r.get("cache") or {}
                 s["hits"] += c.get("hits") or 0
                 s["misses"] += c.get("misses") or 0
                 s["decode_ms"] += r["decode_ms"] or 0.0
                 k = (r.get("drafts") or {}).get("kept") or []
+                if (r.get("drafts") or {}).get("depth"):   # adaptive depth (sw151): rounds of mixed depth
+                    s["adaptive"] = True
                 if len(s["kept"]) < len(k):
                     s["kept"] += [0] * (len(k) - len(s["kept"]))
                 for i, c in enumerate(k):
@@ -107,7 +109,8 @@ def main():
             tokens = sum(s["tokens"] for s in rs)
             dms = sum(s["decode_ms"] for s in rs)
             hits, misses = sum(s["hits"] for s in rs), sum(s["misses"] for s in rs)
-            arms[label] = {"tps": tps, "mean": statistics.mean(tps), "kept": kept, "K": depth(kept),
+            adaptive = any(s["adaptive"] for s in rs)
+            arms[label] = {"tps": tps, "mean": statistics.mean(tps), "kept": kept, "K": depth(kept), "adaptive": adaptive,
                            "tpr": sum((i + 1) * c for i, c in enumerate(kept)) / rounds if rounds else None,
                            "ms_round": dms / rounds if rounds else (dms / tokens if tokens else None),
                            "mpt": misses / tokens if tokens else None,
@@ -116,23 +119,26 @@ def main():
         rows = []
         for label, m in arms.items():
             vs = f"{100 * (m['mean'] / base['mean'] - 1):+.1f}%" if base and label != a.base else ""
-            rows.append([label, m["K"], " / ".join(f"{t:.1f}" for t in m["tps"]), f"{m['mean']:.1f}",
+            rows.append([label, f"1-{m['K']}" if m["adaptive"] else m["K"], " / ".join(f"{t:.1f}" for t in m["tps"]), f"{m['mean']:.1f}",
                          f"{m['tpr']:.3f}" if m["tpr"] else "", f"{m['ms_round']:.2f}" if m["ms_round"] else "",
                          f"{m['mpt']:.1f}" if m["mpt"] is not None else "", f"{100 * m['hit']:.1f}" if m["hit"] is not None else "", vs])
         print("Measured:" if not a.md else "Measured:\n")
         table(["arm", "K", "tok/s per run", "mean", "tokens/round", "ms/round", "misses/token", "hit %", f"vs {a.base}"], rows, a.md)
 
-        deepest = max((m for m in arms.values() if m["kept"]), key=lambda m: m["K"], default=None)
+        # the depth curve and the cost line come from fixed-depth arms only: an adaptive arm's
+        # histogram mixes rounds of different depths
+        fixed = {lb: m for lb, m in arms.items() if not m["adaptive"]}
+        deepest = max((m for m in fixed.values() if m["kept"]), key=lambda m: m["K"], default=None)
         if not deepest:
             continue
         kept, K = deepest["kept"], deepest["K"]
         n = sum(kept)
         ge = [sum(kept[j:]) / n for j in range(K + 1)]   # ge[j] = P(L >= j)
         tpr = [1 + sum(ge[1:k + 1]) for k in range(K + 1)]
-        line = fit_line([(m["K"], m["ms_round"]) for m in arms.values() if m["K"] > 0 and m["ms_round"]])
+        line = fit_line([(m["K"], m["ms_round"]) for m in fixed.values() if m["K"] > 0 and m["ms_round"]])
         rows = []
         for k in range(1, K + 1):
-            measured = next((m for m in arms.values() if m["K"] == k), None)
+            measured = next((m for m in fixed.values() if m["K"] == k), None)
             pred = f"{1000 * tpr[k] / (line[0] + line[1] * k):.1f}" if line else ""
             rows.append([k, f"{ge[k]:.3f}", f"{tpr[k]:.3f}", pred,
                          f"{measured['tpr']:.3f}" if measured and measured["tpr"] else "",

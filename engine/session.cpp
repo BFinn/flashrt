@@ -68,6 +68,27 @@ bool cuda_usable() {
 
 struct Session::Impl {
     SessionOptions o;
+    // adaptive draft depth (o.spec_adapt): acc[j], the running estimate of P(draft j kept | drafts 1..j-1
+    // kept), j = 1..spec_k; kept across requests
+    std::vector<float> acc;
+    int pick_depth() {
+        const int kmax = o.spec_k;
+        if (int(acc.size()) != kmax + 1) acc.assign(size_t(kmax + 1), 0.85f);
+        float best = -1.0f, pj = 1.0f, tok = 1.0f;
+        int bk = 1;
+        for (int k = 1; k <= kmax; ++k) {
+            pj *= acc[size_t(k)];
+            tok += pj;
+            const float f = tok / (1.0f + o.spec_cost * float(k));
+            if (f > best) best = f, bk = k;
+        }
+        return bk;
+    }
+    void learn_depth(int kr, int a) {   // a round that drafted kr and kept a (a < kr: draft a + 1 was rejected)
+        const float al = 1.0f / 32.0f;
+        for (int j = 1; j <= std::min(a + 1, kr); ++j) acc[size_t(j)] += al * ((j <= a ? 1.0f : 0.0f) - acc[size_t(j)]);
+        for (int j = kr + 1; j <= o.spec_k; ++j) acc[size_t(j)] += al * (acc[size_t(kr)] - acc[size_t(j)]);   // unseen: toward the deepest seen
+    }
     Gguf g;
     Spec s;
     WeightPlan plan;
@@ -198,7 +219,9 @@ struct Session::Impl {
         stage("expert cache and miss server set up");
         std::fprintf(stderr, "flashrt: %s, %d layers, expert cache %d slots (%.1f%%), %s\n", s.arch.c_str(), s.n_layer, cache.n_slots,
                      100.0 * cache.n_slots / (s.n_layer * s.n_expert),
-                     spec ? ("MTP drafts " + std::to_string(o.spec_k) + " per round").c_str() : "no speculation");
+                     spec ? (std::string("MTP drafts ") + (o.spec_adapt ? "1-" : "") + std::to_string(o.spec_k) + " per round" +
+                             (o.spec_adapt ? " (adaptive)" : "")).c_str()
+                          : "no speculation");
     }
 
     ~Impl() {
@@ -440,6 +463,7 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
     res.prompt_tokens = n;
     const int K = m.mtp ? m.o.spec_k : 0;
     res.drafts_kept.assign(size_t(K > 0 ? K + 1 : 0), 0);
+    if (K > 0 && m.o.spec_adapt) res.drafts_depth.assign(size_t(K + 1), 0);
 
     // 1. reuse: the whole previous sequence, or the latest checkpoint inside the shared prefix, or
     // nothing
@@ -613,32 +637,40 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
             maybe_switch(y);
             continue;
         }
+        // this round's depth: K, or the adaptive choice from earlier rounds (never from this round's drafts)
+        const int kr = m.o.spec_adapt ? m.pick_depth() : K;
         // draft: the pending head rows, then the chain
         m.mtp->forward(m.h_buf, seqw.data() + p - pend + 1, pend, p - pend + 1, pend - 1, m.mtp->chain_logits());
-        const std::vector<int32_t> d = m.mtp->draft_chain(pend - 1, p + 1, K);
+        const std::vector<int32_t> d = m.mtp->draft_chain(pend - 1, p + 1, kr);
         seqw.insert(seqw.end(), d.begin(), d.end());
         // verify, sample every row, keep drafts while they match
-        m.fwd->forward_window(seqw.data(), K + 1, m.logits_win);
+        m.fwd->forward_window(seqw.data(), kr + 1, m.logits_win);
         if (r.fail_at == 2) throw std::runtime_error("injected fault in a verify window");
         int a = 0;
         std::vector<int32_t> ys;
-        if (sampled) ys = m.spec_pick(m.logits_win, K + 1, p + 1, sp, r.seed, a);
+        if (sampled) ys = m.spec_pick(m.logits_win, kr + 1, p + 1, sp, r.seed, a);
         else {
-            ys = m.pick(m.logits_win, K + 1, p + 1, sp, r.seed);
-            for (int j = 0; j <= K; ++j) ys[size_t(j)] = forced(res.generated + j, ys[size_t(j)]);
-            while (a < K && ys[a] == d[a]) ++a;
+            ys = m.pick(m.logits_win, kr + 1, p + 1, sp, r.seed);
+            for (int j = 0; j <= kr; ++j) ys[size_t(j)] = forced(res.generated + j, ys[size_t(j)]);
+            while (a < kr && ys[a] == d[a]) ++a;
         }
+        bool cut = false;   // the round was cut at the switch token: not a rejection, so not learned from
         if (!switched)   // keep nothing after the switch token: the rest was drawn in the old phase
             for (int j = 0; j < a; ++j)
                 if (ys[j] == r.switch_id) {
                     a = j;
+                    cut = true;
                     break;
                 }
+        if (m.o.spec_adapt) {
+            ++res.drafts_depth[size_t(kr)];
+            if (!cut) m.learn_depth(kr, a);
+        }
         m.fwd->commit(a + 1);
         ck(cudaMemcpyAsync(m.h_buf, m.fwd->streams(), size_t(a + 1) * m.hrow * 4, cudaMemcpyDeviceToDevice, m.fwd->stream()), "h");
         m.seq.insert(m.seq.end(), seqw.begin() + p, seqw.begin() + p + a + 1);
         pend = a + 1;
-        res.drafts_proposed += K;
+        res.drafts_proposed += kr;
         res.drafts_accepted += a;
         ++res.drafts_kept[size_t(a)];
         for (int j = 0; j <= a && !done; ++j) {

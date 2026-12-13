@@ -30,7 +30,14 @@ struct SessionOptions {
     int draft_vocab_n = 32768;
     int mtp_bits = 0;                 // the head's experts: 8, 4 or 2; 0 = 2 for a Q2_0 target (frees VRAM for cache slots; same
                                       // acceptance, sw65), 8 otherwise (Qwen4-35B-A3B: 2.02 against 1.88 tokens per round, sw135)
-    int spec_k = 2;                   // drafts per round (0 = plain decoding)
+    int spec_k = 2;                   // drafts per round (0 = plain decoding); with spec_adapt, the most per round
+    // Adaptive draft depth (sw151): each round drafts the K in 1..spec_k that maximizes the expected tokens
+    // per round, 1 + sum_j P(L >= j), over the round's relative cost, 1 + spec_cost * K. P(L >= j) comes from
+    // running estimates of each draft position's acceptance, kept across requests. The choice uses earlier
+    // rounds only, so sampled drafting stays exact. spec_cost: one draft's cost over a round's base cost
+    // (sw150, Flash-Next: 0.34-0.48 by corpus).
+    bool spec_adapt = false;
+    float spec_cost = 0.38f;
     int max_ctx = 262144;
     bool kv_q8 = true;
     int kv_hot = 4096;                // q8 host KV with this many GPU blocks per layer (0 = all in VRAM)
@@ -86,6 +93,7 @@ struct GenerateResult {
     std::string finish;               // "stop", "length", "cancelled"
     long drafts_proposed = 0, drafts_accepted = 0;
     std::vector<long> drafts_kept;    // speculative: rounds by the drafts they kept (0 .. K; empty without MTP)
+    std::vector<long> drafts_depth;   // adaptive depth: rounds by the drafts they proposed (0 .. K; empty otherwise)
     long cache_hits = 0, cache_misses = 0;   // routed experts in the decode: in the VRAM cache, or not
     double miss_ms = 0;               // the host's time computing those misses
     int cache_slots = 0;              // the expert cache's slots after the request

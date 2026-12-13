@@ -127,9 +127,12 @@ def main():
     check("r1 generates", e1.get("ev") == "done" and e1["generated"] >= 1, f"{e1.get('generated')} tokens, finish {e1.get('finish')}")
     prompt2 = prompt1 + t1 + ids[a.n:a.n + 32]
     _, e2 = run("r2", prompt2)
-    # the whole previous sequence: r1's prompt and its tokens but the last, which was sampled, not run
+    # the whole previous sequence: r1's prompt and its tokens but the last, which was sampled, not run;
+    # or all of them, when speculation ended r1 on a kept draft, which the target has already run
     want2 = len(prompt1) + len(t1) - 1
-    check("r2 reuses the previous sequence", e2.get("reused") == want2, f"reused {e2.get('reused')}, want {want2}")
+    spec1 = (e1.get("drafts") or {}).get("proposed", 0) > 0
+    ok2 = e2.get("reused") == want2 or (spec1 and e2.get("reused") == want2 + 1)
+    check("r2 reuses the previous sequence", ok2, f"reused {e2.get('reused')}, want {want2}{' or ' + str(want2 + 1) if spec1 else ''}")
     _, e3 = run("r3", prompt2 + ids[a.n + 32:a.n + 48])
     # r2's end-of-prompt checkpoint holds the state before its last prompt token (that token runs for its logits)
     check("r3 reuses r2's prompt", e3.get("reused") == len(prompt2) - 1, f"reused {e3.get('reused')}, want {len(prompt2) - 1}")

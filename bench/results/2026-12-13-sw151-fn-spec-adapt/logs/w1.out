@@ -1,0 +1,157 @@
+START 19:58:34
+
+== A1 GPU ctest (19:58:34)
+100% tests passed, 0 tests failed out of 22
+
+== A2 engine smoke (19:59:41)
+engine_smoke plain rc=0
+engine_smoke mtp2 rc=0
+engine_smoke adapt5 rc=1
+engine_smoke --reuse rc=0
+
+== B run 1: spec2, forced, all corpora (20:02:01)
+rc=0
+spec2 (forced), engine args: --mtp $MODELS/flashnext-gsq-q2_0/mtp-Flash-Next-Q8_0-noembd.gguf --spec 2 --draft-vocab $HOME/src/flashrt-sw150/bench/reference/mtp-vocab-ranks.txt
+corpus       requests   tokens  decode s    tok/s tok/round  drafts kept per round
+code               40     6895     43.17    159.7     2.927  [56, 61, 2238]
+tools             132    10540     81.37    129.5     2.775  [303, 250, 3247]
+agent              12     3900     31.01    125.8     2.318  [407, 335, 942]
+reasoning           4    14778    100.41    147.2     2.564  [853, 810, 4102]
+flashrt: expert cache and miss server set up in 0.0 s
+
+== B run 2: adapt5, forced, all corpora (20:11:02)
+rc=0
+adapt5 (forced), engine args: --mtp $MODELS/flashnext-gsq-q2_0/mtp-Flash-Next-Q8_0-noembd.gguf --spec 5 --spec-adapt --draft-vocab $HOME/src/flashrt-sw150/bench/reference/mtp-vocab-ranks.txt
+corpus       requests   tokens  decode s    tok/s tok/round  drafts kept per round
+code               40     6895     42.35    162.8     5.280  [38, 39, 84, 115, 118, 920]
+tools             132    10540     84.95    124.1     4.173  [239, 279, 416, 431, 215, 957]
+agent              12     3900     31.71    123.0     2.268  [408, 495, 786, 18, 16, 0]
+reasoning           4    14778    101.35    145.8     2.922  [798, 757, 1678, 1696, 130, 0]
+flashrt: expert cache and miss server set up in 0.0 s
+
+== B run 3: spec4, forced, all corpora (20:20:07)
+rc=0
+spec4 (forced), engine args: --mtp $MODELS/flashnext-gsq-q2_0/mtp-Flash-Next-Q8_0-noembd.gguf --spec 4 --draft-vocab $HOME/src/flashrt-sw150/bench/reference/mtp-vocab-ranks.txt
+corpus       requests   tokens  decode s    tok/s tok/round  drafts kept per round
+code               40     6895     43.35    159.0     4.682  [38, 33, 73, 74, 1263]
+tools             132    10540     89.67    117.5     4.175  [237, 183, 197, 201, 1717]
+agent              12     3900     39.89     97.8     2.890  [342, 307, 226, 114, 364]
+reasoning           4    14778    119.30    123.9     3.521  [695, 620, 555, 458, 1869]
+flashrt: expert cache and miss server set up in 0.0 s
+
+== B run 4: spec5, forced, all corpora (20:29:44)
+rc=0
+spec5 (forced), engine args: --mtp $MODELS/flashnext-gsq-q2_0/mtp-Flash-Next-Q8_0-noembd.gguf --spec 5 --draft-vocab $HOME/src/flashrt-sw150/bench/reference/mtp-vocab-ranks.txt
+corpus       requests   tokens  decode s    tok/s tok/round  drafts kept per round
+code               40     6895     42.65    161.7     5.455  [36, 33, 65, 62, 62, 1014]
+tools             132    10540     91.74    114.9     4.748  [220, 170, 161, 197, 146, 1345]
+agent              12     3900     43.36     89.9     3.051  [337, 299, 200, 110, 85, 253]
+reasoning           4    14778    125.23    118.0     3.849  [678, 577, 481, 398, 323, 1383]
+flashrt: expert cache and miss server set up in 0.0 s
+
+== B run 5: spec5, forced, all corpora (20:39:33)
+rc=0
+spec5 (forced), engine args: --mtp $MODELS/flashnext-gsq-q2_0/mtp-Flash-Next-Q8_0-noembd.gguf --spec 5 --draft-vocab $HOME/src/flashrt-sw150/bench/reference/mtp-vocab-ranks.txt
+corpus       requests   tokens  decode s    tok/s tok/round  drafts kept per round
+code               40     6895     42.67    161.6     5.455  [36, 33, 65, 62, 62, 1014]
+tools             132    10540     91.81    114.8     4.748  [220, 170, 161, 197, 146, 1345]
+agent              12     3900     43.33     90.0     3.051  [337, 299, 200, 110, 85, 253]
+reasoning           4    14778    125.24    118.0     3.849  [678, 577, 481, 398, 323, 1383]
+flashrt: expert cache and miss server set up in 0.0 s
+
+== B run 6: spec4, forced, all corpora (20:49:21)
+rc=0
+spec4 (forced), engine args: --mtp $MODELS/flashnext-gsq-q2_0/mtp-Flash-Next-Q8_0-noembd.gguf --spec 4 --draft-vocab $HOME/src/flashrt-sw150/bench/reference/mtp-vocab-ranks.txt
+corpus       requests   tokens  decode s    tok/s tok/round  drafts kept per round
+code               40     6895     43.32    159.1     4.682  [38, 33, 73, 74, 1263]
+tools             132    10540     89.61    117.6     4.175  [237, 183, 197, 201, 1717]
+agent              12     3900     39.85     97.9     2.890  [342, 307, 226, 114, 364]
+reasoning           4    14778    119.23    123.9     3.521  [695, 620, 555, 458, 1869]
+flashrt: expert cache and miss server set up in 0.0 s
+
+== B run 7: adapt5, forced, all corpora (20:58:58)
+rc=0
+adapt5 (forced), engine args: --mtp $MODELS/flashnext-gsq-q2_0/mtp-Flash-Next-Q8_0-noembd.gguf --spec 5 --spec-adapt --draft-vocab $HOME/src/flashrt-sw150/bench/reference/mtp-vocab-ranks.txt
+corpus       requests   tokens  decode s    tok/s tok/round  drafts kept per round
+code               40     6895     42.28    163.1     5.280  [38, 39, 84, 115, 118, 920]
+tools             132    10540     84.98    124.0     4.173  [239, 279, 416, 431, 215, 957]
+agent              12     3900     31.70    123.0     2.268  [408, 495, 786, 18, 16, 0]
+reasoning           4    14778    101.36    145.8     2.922  [798, 757, 1678, 1696, 130, 0]
+flashrt: expert cache and miss server set up in 0.0 s
+
+== B run 8: spec2, forced, all corpora (21:08:03)
+rc=0
+spec2 (forced), engine args: --mtp $MODELS/flashnext-gsq-q2_0/mtp-Flash-Next-Q8_0-noembd.gguf --spec 2 --draft-vocab $HOME/src/flashrt-sw150/bench/reference/mtp-vocab-ranks.txt
+corpus       requests   tokens  decode s    tok/s tok/round  drafts kept per round
+code               40     6895     43.13    159.9     2.927  [56, 61, 2238]
+tools             132    10540     81.32    129.6     2.775  [303, 250, 3247]
+agent              12     3900     30.98    125.9     2.318  [407, 335, 942]
+reasoning           4    14778    100.35    147.3     2.564  [853, 810, 4102]
+flashrt: expert cache and miss server set up in 0.0 s
+spec_sum rc=0
+=== agent
+Measured:
+arm     K  tok/s per run   mean  tokens/round  ms/round  misses/token  hit %  vs spec2
+adapt5  5  123.0 / 123.0  123.0         2.268     18.40         102.7   83.4     -2.3%
+spec2   2  125.8 / 125.9  125.8         2.318     18.40          98.7   84.1          
+spec4   4    97.8 / 97.9   97.8         2.890     29.47         133.2   84.0    -22.3%
+spec5   5    89.9 / 90.0   90.0         3.051     33.76         153.6   83.8    -28.5%
+
+Depth curve from the K = 5 arm (3446 rounds); ms/round = 14.77 + 2.56 K:
+K  P(L >= K)  tokens/round (pred.)  tok/s (pred.)  tokens/round (meas.)  tok/s (meas.)
+1      0.763                 1.763          101.7                                     
+2      0.476                 2.239          112.6                 2.318          125.8
+3      0.020                 2.259          100.6                                     
+4      0.009                 2.268           90.7                 2.890           97.8
+5      0.000                 2.268           82.3                 2.268          123.0
+
+=== code
+Measured:
+arm     K  tok/s per run   mean  tokens/round  ms/round  misses/token  hit %  vs spec2
+adapt5  5  162.8 / 163.1  162.9         5.280     32.20          93.8   82.1     +2.0%
+spec2   2  159.7 / 159.9  159.8         2.927     18.32          86.2   82.5          
+spec4   4  159.0 / 159.1  159.1         4.682     29.26          91.2   82.3     -0.4%
+spec5   5  161.7 / 161.6  161.6         5.455     33.54          95.3   82.1     +1.2%
+
+Depth curve from the K = 5 arm (2628 rounds); ms/round = 8.94 + 4.85 K:
+K  P(L >= K)  tokens/round (pred.)  tok/s (pred.)  tokens/round (meas.)  tok/s (meas.)
+1      0.971                 1.971          143.0                                     
+2      0.941                 2.912          156.3                 2.927          159.8
+3      0.877                 3.790          161.4                                     
+4      0.790                 4.580          161.7                 4.682          159.1
+5      0.700                 5.280          159.1                 5.280          162.9
+
+=== reasoning
+Measured:
+arm     K  tok/s per run   mean  tokens/round  ms/round  misses/token  hit %  vs spec2
+adapt5  5  145.8 / 145.8  145.8         2.922     20.03          91.3   84.6     -1.0%
+spec2   2  147.2 / 147.3  147.2         2.564     17.41          83.1   85.2          
+spec4   4  123.9 / 123.9  123.9         3.521     28.42         106.2   84.4    -15.8%
+spec5   5  118.0 / 118.0  118.0         3.849     32.61         118.3   84.2    -19.8%
+
+Depth curve from the K = 5 arm (10118 rounds); ms/round = 12.74 + 2.97 K:
+K  P(L >= K)  tokens/round (pred.)  tok/s (pred.)  tokens/round (meas.)  tok/s (meas.)
+1      0.842                 1.842          117.3                                     
+2      0.693                 2.535          135.7                 2.564          147.2
+3      0.361                 2.896          133.8                                     
+4      0.026                 2.922          118.7                 3.521          123.9
+5      0.000                 2.922          105.9                 2.922          145.8
+
+=== tools
+Measured:
+arm     K  tok/s per run   mean  tokens/round  ms/round  misses/token  hit %  vs spec2
+adapt5  5  124.1 / 124.0  124.1         4.173     33.49         162.5   70.6     -4.3%
+spec2   2  129.5 / 129.6  129.6         2.775     21.41         133.6   74.3          
+spec4   4  117.5 / 117.6  117.6         4.175     35.36         165.3   71.4     -9.3%
+spec5   5  114.9 / 114.8  114.8         4.748     40.99         180.6   70.5    -11.4%
+
+Depth curve from the K = 5 arm (5074 rounds); ms/round = 11.70 + 5.28 K:
+K  P(L >= K)  tokens/round (pred.)  tok/s (pred.)  tokens/round (meas.)  tok/s (meas.)
+1      0.906                 1.906          112.2                                     
+2      0.796                 2.702          121.4                 2.775          129.6
+3      0.632                 3.333          121.1                                     
+4      0.462                 3.795          115.7                 4.175          117.6
+5      0.377                 4.173          109.5                 4.173          124.1
+
+ALLDONE 21:17:04
+RESTARTED_LIVE flashrt-server 21:17:04
