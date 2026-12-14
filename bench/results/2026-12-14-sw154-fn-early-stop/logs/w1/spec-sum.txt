@@ -1,0 +1,60 @@
+=== agent
+Measured:
+arm         K  tok/s per run   mean  tokens/round  ms/round  misses/token  hit %  vs spec2
+cum60e    1-7  125.5 / 125.7  125.6         2.392     18.98         100.4   82.7     +1.4%
+cum80all  1-7  115.5 / 115.7  115.6         2.224     19.17          93.5   83.1     -6.7%
+cum80e    1-7  126.1 / 126.1  126.1         2.225     17.57          93.4   83.2     +1.8%
+spec2       2  123.7 / 124.0  123.9         2.310     18.63          98.5   84.2          
+spec3       3  119.6 / 119.5  119.6         2.675     22.34         113.7   84.2     -3.5%
+
+Depth curve from the K = 3 arm (2920 rounds); ms/round = 11.20 + 3.71 K:
+K  P(L >= K)  tokens/round (pred.)  tok/s (pred.)  tokens/round (meas.)  tok/s (meas.)
+1      0.755                 1.755          117.7                                     
+2      0.536                 2.292          123.0                 2.310          123.9
+3      0.384                 2.675          119.7                 2.675          119.6
+
+=== code
+Measured:
+arm         K  tok/s per run   mean  tokens/round  ms/round  misses/token  hit %  vs spec2
+cum60e    1-7  184.8 / 185.1  184.9         6.421     34.43          94.7   81.8    +17.9%
+cum80all  1-7  185.5 / 185.7  185.6         6.116     32.71          91.4   81.9    +18.3%
+cum80e    1-7  187.2 / 187.2  187.2         6.116     32.42          91.4   81.9    +19.3%
+spec2       2  156.9 / 156.9  156.9         2.925     18.65          86.4   82.4          
+spec3       3  173.1 / 173.0  173.1         3.833     22.11          87.8   82.5    +10.3%
+
+Depth curve from the K = 3 arm (3604 rounds); ms/round = 11.74 + 3.46 K:
+K  P(L >= K)  tokens/round (pred.)  tok/s (pred.)  tokens/round (meas.)  tok/s (meas.)
+1      0.976                 1.976          130.0                                     
+2      0.952                 2.928          157.0                 2.925          156.9
+3      0.905                 3.833          173.4                 3.833          173.1
+
+=== reasoning
+Measured:
+arm         K  tok/s per run   mean  tokens/round  ms/round  misses/token  hit %  vs spec2
+cum60e    1-7  153.4 / 153.5  153.4         3.404     22.18          89.0   84.4     +6.0%
+cum80all  1-7  145.7 / 145.9  145.8         3.073     21.07          83.5   84.5     +0.8%
+cum80e    1-7  154.3 / 154.3  154.3         3.082     19.97          83.4   84.5     +6.6%
+spec2       2  144.6 / 144.8  144.7         2.560     17.69          83.2   85.2          
+spec3       3  145.8 / 145.8  145.8         3.118     21.38          94.5   84.6     +0.8%
+
+Depth curve from the K = 3 arm (9480 rounds); ms/round = 10.29 + 3.70 K:
+K  P(L >= K)  tokens/round (pred.)  tok/s (pred.)  tokens/round (meas.)  tok/s (meas.)
+1      0.845                 1.845          131.9                                     
+2      0.703                 2.548          144.1                 2.560          144.7
+3      0.570                 3.118          145.8                 3.118          145.8
+
+=== tools
+Measured:
+arm         K  tok/s per run   mean  tokens/round  ms/round  misses/token  hit %  vs spec2
+cum60e    1-7  132.6 / 132.7  132.6         5.159     38.65         169.6   69.5     +4.3%
+cum80all  1-7  133.8 / 134.1  134.0         4.831     35.94         159.0   69.8     +5.3%
+cum80e    1-7  136.2 / 136.2  136.2         4.831     35.35         159.0   69.8     +7.1%
+spec2       2  127.3 / 127.1  127.2         2.774     21.80         133.8   74.2          
+spec3       3  131.9 / 131.8  131.8         3.542     26.81         149.0   72.6     +3.7%
+
+Depth curve from the K = 3 arm (5964 rounds); ms/round = 11.79 + 5.00 K:
+K  P(L >= K)  tokens/round (pred.)  tok/s (pred.)  tokens/round (meas.)  tok/s (meas.)
+1      0.922                 1.922          114.4                                     
+2      0.846                 2.768          127.0                 2.774          127.2
+3      0.774                 3.542          132.1                 3.542          131.8
+

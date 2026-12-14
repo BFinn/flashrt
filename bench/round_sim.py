@@ -118,7 +118,7 @@ def main():
     runs = load(a.files)
     if a.src not in runs:
         sys.exit(f"no runs labelled {a.src}")
-    grid = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]
+    grid = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95]
     for corpus in sorted(runs[a.src]):
         costs = fit_costs(runs, corpus)
         src = rounds_of(runs[a.src][corpus])
@@ -129,10 +129,10 @@ def main():
         for k in range(1, 8):
             rows.append((f"fixed {k}", *simulate(src, costs, lambda t, a_, kd, k=k: (k, k))))
         for p in grid:
-            rows.append((f"cum {p:.1f} draft all", *simulate(src, costs, cum_rule(p, False))))
-            rows.append((f"cum {p:.1f} early stop", *simulate(src, costs, cum_rule(p, True))))
+            rows.append((f"cum {p:.2f} draft all", *simulate(src, costs, cum_rule(p, False))))
+            rows.append((f"cum {p:.2f} early stop", *simulate(src, costs, cum_rule(p, True))))
         for p in grid:
-            rows.append((f"step {p:.1f} early stop", *simulate(src, costs, step_rule(p, True))))
+            rows.append((f"step {p:.2f} early stop", *simulate(src, costs, step_rule(p, True))))
         rows.append(("oracle", *simulate(src, costs, lambda t, a_, kd: (min(a_ + 1, kd), min(a_ + 1, kd)))))
         best_fixed = max(r[1] for r in rows if r[0].startswith("fixed"))
         for name, tps, tpr in rows:

@@ -65,7 +65,9 @@ public:
     // that feeds its own draft and streams to the next.
     // tops (host, k floats; optional): each step's top probability under the head (argmax drafts:
     // the draft's own; sampled drafts: q's largest, not the drawn draft's), in the same sync.
-    std::vector<int32_t> draft_chain(int row, int pos, int k, float* tops = nullptr);
+    // stop > 0 (needs tops): stop drafting at the first step where the product of the top
+    // probabilities so far falls below stop; a host sync per step. Returns the drafts made (1..k).
+    std::vector<int32_t> draft_chain(int row, int pos, int k, float* tops = nullptr, float stop = 0.0f);
     // After draft_chain(.., k): each draft's probability under the head (its q for sampled
     // drafts, the top token's softmax for argmax drafts). One host sync.
     std::vector<float> draft_probs(int k);

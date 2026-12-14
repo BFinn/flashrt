@@ -1,0 +1,44 @@
+=== agent
+Measured:
+arm        K  tok/s per run   mean  tokens/round  ms/round  misses/token  hit %  vs sspec2
+scum80e  1-7  126.4 / 127.3  126.8         2.373     18.65          85.5   84.9      +2.2%
+sspec2     2  123.9 / 124.3  124.1         2.373     19.13          95.3   84.3           
+
+Depth curve from the K = 2 arm (3286 rounds):
+K  P(L >= K)  tokens/round (pred.)  tok/s (pred.)  tokens/round (meas.)  tok/s (meas.)
+1      0.782                 1.782                                                    
+2      0.591                 2.373                                2.373          124.1
+
+=== code
+Measured:
+arm        K  tok/s per run   mean  tokens/round  ms/round  misses/token  hit %  vs sspec2
+scum80e  1-7  180.3 / 175.8  178.0         5.760     32.09          97.4   81.2     +16.0%
+sspec2     2  152.8 / 154.2  153.5         2.908     18.95          91.6   81.5           
+
+Depth curve from the K = 2 arm (4740 rounds):
+K  P(L >= K)  tokens/round (pred.)  tok/s (pred.)  tokens/round (meas.)  tok/s (meas.)
+1      0.970                 1.970                                                    
+2      0.938                 2.908                                2.908          153.5
+
+=== reasoning
+Measured:
+arm        K  tok/s per run   mean  tokens/round  ms/round  misses/token  hit %  vs sspec2
+scum80e  1-7  150.2 / 144.1  147.2         2.808     19.08          84.9   84.7      +4.0%
+sspec2     2  140.9 / 142.0  141.4         2.532     17.90          87.8   84.6           
+
+Depth curve from the K = 2 arm (11672 rounds):
+K  P(L >= K)  tokens/round (pred.)  tok/s (pred.)  tokens/round (meas.)  tok/s (meas.)
+1      0.844                 1.844                                                    
+2      0.688                 2.532                                2.532          141.4
+
+=== tools
+Measured:
+arm        K  tok/s per run   mean  tokens/round  ms/round  misses/token  hit %  vs sspec2
+scum80e  1-7  128.8 / 129.5  129.2         4.423     34.02         165.8   69.6      +4.0%
+sspec2     2  124.1 / 124.3  124.2         2.717     21.88         139.0   73.8           
+
+Depth curve from the K = 2 arm (7757 rounds):
+K  P(L >= K)  tokens/round (pred.)  tok/s (pred.)  tokens/round (meas.)  tok/s (meas.)
+1      0.901                 1.901                                                    
+2      0.816                 2.717                                2.717          124.2
+

@@ -510,7 +510,7 @@ __global__ void k_chain_next(const int32_t* v, int32_t* dp, int32_t* drafts) {
 }
 }  // namespace
 
-std::vector<int32_t> MtpHead::draft_chain(int row, int pos, int k, float* tops) {
+std::vector<int32_t> MtpHead::draft_chain(int row, int pos, int k, float* tops, float stop) {
     if (k < 1 || k > 8) throw std::runtime_error("draft_chain: 1..8 drafts");
     const int n = s_.d_model, hc = s_.hc_count;
     const int32_t* ids_dev =
@@ -556,7 +556,22 @@ std::vector<int32_t> MtpHead::draft_chain(int row, int pos, int k, float* tops) 
             cudaGraphDestroy(g);
             chain_scratch_version_ = dec_.scratch.version;
         }
-        for (int j = 1; j < k; ++j) ck(cudaGraphLaunch(graph, stream_), "launch MTP graph");
+        if (stop > 0.0f && tops) {   // one step at a time: each step's top probability decides the next (sw153)
+            float* p_host = reinterpret_cast<float*>(amax_host_ + 8);
+            ck(cudaMemcpyAsync(p_host, chain_drafts_ + 8, 4, cudaMemcpyDeviceToHost, stream_), "draft p");
+            ck(cudaStreamSynchronize(stream_), "draft p");
+            float c = p_host[0];
+            int made = 1;
+            while (made < k) {
+                ck(cudaGraphLaunch(graph, stream_), "launch MTP graph");
+                ck(cudaMemcpyAsync(p_host + made, chain_drafts_ + 8 + made, 4, cudaMemcpyDeviceToHost, stream_), "draft p");
+                ck(cudaStreamSynchronize(stream_), "draft p");
+                c *= p_host[made++];
+                if (c < stop) break;
+            }
+            k = made;
+        } else
+            for (int j = 1; j < k; ++j) ck(cudaGraphLaunch(graph, stream_), "launch MTP graph");
     }
     ck(cudaMemcpyAsync(amax_host_, chain_drafts_, tops ? 16 * 4 : size_t(k) * 4, cudaMemcpyDeviceToHost, stream_), "drafts to host");
     ck(cudaStreamSynchronize(stream_), "draft chain");

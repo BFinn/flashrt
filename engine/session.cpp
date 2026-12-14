@@ -651,6 +651,11 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
         return e && e[0] == '1';
     }();
     const bool want_tops = K > 0 && (round_log || m.o.spec_stop > 0.0f);
+    static const bool draft_all = [] {   // FLASHRT_STOP_DRAFT_ALL=1: --spec-stop drafts spec_k every round (the sw153 A/B)
+        const char* e = std::getenv("FLASHRT_STOP_DRAFT_ALL");
+        return e && e[0] == '1';
+    }();
+    const float chain_stop = draft_all ? 0.0f : m.o.spec_stop;
     float tops[8] = {};
     while (!done) {
         if (cancel.load()) {
@@ -676,20 +681,22 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
         // this round's depth: K, or the adaptive choice from earlier rounds (never from this round's drafts)
         if (learn_ms && k_last > 0) m.learn_cost(k_last, ms_since(t_round));
         t_round = Clock::now();
-        const int kd = m.o.spec_adapt ? m.pick_depth() : K;   // drafted
+        const int kd = m.o.spec_adapt ? m.pick_depth() : K;   // the most drafts this round
         k_last = kd;
         const Clock::time_point tr = Clock::now();
         // draft: the pending head rows, then the chain
         m.mtp->forward(m.h_buf, seqw.data() + p - pend + 1, pend, p - pend + 1, pend - 1, m.mtp->chain_logits());
-        const std::vector<int32_t> d = m.mtp->draft_chain(pend - 1, p + 1, kd, want_tops ? tops : nullptr);
+        // with spec_stop the chain stops at the first step the rule below would not verify
+        const std::vector<int32_t> d = m.mtp->draft_chain(pend - 1, p + 1, kd, want_tops ? tops : nullptr, chain_stop);
+        const int nd = int(d.size());   // drafts made
         // verified: all, or (spec_stop) the confident prefix: while the product of the drafts' top
         // probabilities, the head's estimate that all of them are kept, stays >= spec_stop; at least one.
         // Only draft-side values decide.
-        int kr = kd;
+        int kr = nd;
         if (m.o.spec_stop > 0.0f) {
             float c = tops[0];
             kr = 1;
-            while (kr < kd && (c *= tops[kr]) >= m.o.spec_stop) ++kr;
+            while (kr < nd && (c *= tops[kr]) >= m.o.spec_stop) ++kr;
         }
         const double ms_draft = round_log ? ms_since(tr) : 0.0;
         seqw.insert(seqw.end(), d.begin(), d.begin() + kr);
@@ -705,9 +712,9 @@ GenerateResult Session::run(const GenerateRequest& r, const std::function<void(i
             while (a < kr && ys[a] == d[a]) ++a;
         }
         if (round_log) {
-            std::vector<float> e{float(kd), float(kr), float(a), float(std::chrono::duration<double, std::milli>(tr - td).count()),
+            std::vector<float> e{float(nd), float(kr), float(a), float(std::chrono::duration<double, std::milli>(tr - td).count()),
                                  float(ms_draft), float(ms_since(tr) - ms_draft)};
-            e.insert(e.end(), tops, tops + kd);
+            e.insert(e.end(), tops, tops + nd);
             res.rounds.push_back(std::move(e));
         }
         bool cut = false;   // the round was cut at the switch token: not a rejection, so not learned from

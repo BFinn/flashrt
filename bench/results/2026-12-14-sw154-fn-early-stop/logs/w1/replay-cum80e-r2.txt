@@ -1,0 +1,12 @@
+corpus code: 40 requests, 6895 output tokens
+corpus tools: 132 requests, 10540 output tokens
+corpus agent: 12 requests, 3900 output tokens
+corpus reasoning: 4 requests, 14778 output tokens
+engine ready after 15.3 s: {'ev': 'ready', 'version': '0.1.0', 'arch': 'qwen4exp', 'max_context': 262144, 'features': ['stop', 'sampling', 'prefix_reuse', 'phase_sampling', 'mtp']}
+
+cum80e (forced), engine args: --mtp $MODELS/flashnext-gsq-q2_0/mtp-Flash-Next-Q8_0-noembd.gguf --spec 7 --spec-stop 0.8 --draft-vocab $HOME/src/flashrt-sw153/bench/reference/mtp-vocab-ranks.txt
+corpus       requests   tokens  decode s    tok/s tok/round  drafts kept per round
+code               40     6895     36.83    187.2     6.116  [41, 124, 94, 64, 58, 68, 73, 614]
+tools             132    10540     77.40    136.2     4.831  [243, 447, 198, 202, 131, 117, 128, 723]
+agent              12     3900     30.93    126.1     2.225  [476, 955, 144, 56, 32, 28, 11, 59]
+reasoning           4    14778     95.76    154.3     3.082  [903, 1986, 480, 360, 308, 218, 148, 393]
